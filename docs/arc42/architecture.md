@@ -98,7 +98,7 @@ flowchart LR
 | WireGuard server   | VPS  | endpoint of the tunnel, listens on UDP 51820                     | done (VM)    |
 | Firewall           | VPS  | nftables, only SSH, 443 and WireGuard, nothing new from the tunnel, rate limits for new SSH and HTTPS connections per IP | done (VM)  |
 | TCP/TLS proxy      | VPS  | nginx `stream` with `ssl_preread`, forwards 443 for known hostnames (`cloud`, `portal`, the bare domain) into the tunnel, adds the PROXY header, limits open connections per IP | done (VM) |
-| WireGuard client   | Pi   | connects to the VPS, keepalive 25 s                              | done (VM)    |
+| WireGuard client   | Pi   | connects to the VPS, keepalive 25 s, preshared key ([ADR 0023](../adr/0023-add-a-preshared-key-to-the-wireguard-tunnel.md)) | done (VM)    |
 | Firewall           | Pi   | nftables, from the tunnel only 443 from the VPS, SSH only from the LAN | done (VM) |
 | Reverse proxy      | Pi   | nginx, reads the PROXY header, TLS termination, certificate, forwards to Nextcloud and the portal, redirects the bare domain to the portal ([ADR 0021](../adr/0021-redirect-the-bare-domain-to-the-portal.md)) | done (VM) |
 | Certificate        | Pi   | `*.<domain>` and `<domain>` in one certificate from Let's Encrypt, DNS-01 through a deSEC subzone (`_acme-challenge` is a CNAME into it), lego from Debian, daily timer with a hook that copies it for nginx; `.test` names keep a self-signed one ([ADR 0020](../adr/0020-get-the-certificate-with-dns-01-through-desec.md)) | done (VM, real domain) |
@@ -177,6 +177,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 ## Secrets
 
 - private keys are generated on the machine that uses them and never leave it
+- exception: the WireGuard preshared key is created on the VPS and copied to the Pi by `deploy.ps1` over SSH, both copies `/etc/wireguard/wg-gw.psk` (`0600 root`) ([ADR 0023](../adr/0023-add-a-preshared-key-to-the-wireguard-tunnel.md))
 - client secret lives in the password manager, expiry date noted; it goes into `occ` through an environment variable (`--clientsecret-env`), never as a command line argument, because the shell history records every command
 - client secret of the portal app: asked for on the terminal by `setup-pi.sh`, written to `/etc/oauth2-proxy/client-secret` (`0640 root:oauth2-proxy`), next to the generated cookie secret
 - deSEC token: asked for by `setup-pi.sh`, written to `/etc/lego/desec-token` (`0600 root`), copy in the password manager; its token policy only allows TXT on `_acme-challenge.acme.<domain>`
@@ -253,6 +254,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0020](../adr/0020-get-the-certificate-with-dns-01-through-desec.md) | Certificate with DNS-01 through deSEC | accepted, names amended by 0021 |
 | [0021](../adr/0021-redirect-the-bare-domain-to-the-portal.md) | Bare domain redirects to the portal | accepted |
 | [0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md) | Checks in GitHub Actions, no deployment from CI | accepted |
+| [0023](../adr/0023-add-a-preshared-key-to-the-wireguard-tunnel.md) | Preshared key for the WireGuard tunnel | accepted |
 
 # 10. Quality Requirements
 
