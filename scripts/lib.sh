@@ -111,12 +111,44 @@ wg_keys() {
     install -m 0644 /etc/wireguard/wg-gw.pub "$REPO_DIR/wg-gw.pub"
 }
 
-# writes wg-gw.conf from stdin (without the PrivateKey line) and (re)starts the tunnel
+# preshared key for wg-gw, mixed into the handshake as a post-quantum layer (ADR 0023)
+# created on the vps; the copy in ~/homelab-gateway is for deploy.ps1, which carries it to the pi
+wg_psk_create() {
+    local owner=${SUDO_USER:-root}
+    if [[ ! -f /etc/wireguard/wg-gw.psk ]]; then
+        log "generating wireguard preshared key"
+        (umask 077 && wg genpsk > /etc/wireguard/wg-gw.psk)
+    fi
+    install -m 0600 -o "$owner" -g "$(id -gn "$owner")" /etc/wireguard/wg-gw.psk "$REPO_DIR/wg-gw.psk"
+}
+
+# pi side: the key from deploy.ps1 (~/homelab-gateway/wg-gw.psk), from WG_PSK or a prompt;
+# an existing key stays when neither file nor WG_PSK is there
+wg_psk_receive() {
+    local src="$REPO_DIR/wg-gw.psk" psk tmp
+    if [[ -f $src ]]; then
+        psk=$(tr -d '\r\n' < "$src")
+        rm -f "$src"
+    elif [[ -f /etc/wireguard/wg-gw.psk && -z ${WG_PSK:-} ]]; then
+        return
+    else
+        ask_secret WG_PSK "WireGuard preshared key (sudo cat /etc/wireguard/wg-gw.psk on the vps)"
+        psk=$WG_PSK
+    fi
+    [[ $psk =~ ^[A-Za-z0-9+/]{43}=$ ]] || die "the preshared key is not a wireguard key (44 characters base64)"
+    tmp=$(mktemp)
+    printf '%s\n' "$psk" > "$tmp"
+    put "$tmp" /etc/wireguard/wg-gw.psk 0600 || true
+    rm -f "$tmp"
+}
+
+# writes wg-gw.conf from stdin (without the PrivateKey and PresharedKey values) and (re)starts the tunnel
 wg_config() {
     local tmp
     tmp=$(mktemp)
     chmod 600 "$tmp"
-    sed "s|^PrivateKey = .*|PrivateKey = $(cat /etc/wireguard/wg-gw.key)|" > "$tmp"
+    sed -e "s|^PrivateKey = .*|PrivateKey = $(cat /etc/wireguard/wg-gw.key)|" \
+        -e "s|^PresharedKey = .*|PresharedKey = $(cat /etc/wireguard/wg-gw.psk)|" > "$tmp"
     if put "$tmp" /etc/wireguard/wg-gw.conf 0600; then
         systemctl enable -q wg-quick@wg-gw
         systemctl restart wg-quick@wg-gw
