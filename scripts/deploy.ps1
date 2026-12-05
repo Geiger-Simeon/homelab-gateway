@@ -1,5 +1,5 @@
 # runs the whole setup from the PC: builds the portal, copies the repo files, runs setup-vps.sh
-# and setup-pi.sh and passes the wireguard public keys between both hosts
+# and setup-pi.sh and passes the wireguard public keys and the preshared key between both hosts
 # usage (from the repo): .\scripts\deploy.ps1 -VpsIp 192.168.178.38 -PiIp 192.168.178.169
 # needs: Debian with SSH server and a sudo user on both hosts, .env filled in, key in ~/.ssh,
 #        node and maven on the PC for the portal build
@@ -94,6 +94,14 @@ Step 'vps, first run (sudo password)'
 Remote $VpsIp 'sudo bash ~/homelab-gateway/scripts/setup-vps.sh' -Tty
 $vpsKey = PubKey $VpsIp
 
+# through memory only, never written to a file on the PC; setup-pi.sh deletes the copy on the pi
+Step 'passing the wireguard preshared key to the pi'
+$psk = (& ssh.exe @sshOpts "$User@$VpsIp" 'cat ~/homelab-gateway/wg-gw.psk')
+if ($LASTEXITCODE -ne 0 -or -not $psk) { throw 'could not read the preshared key on the vps' }
+$psk.Trim() | & ssh.exe @sshOpts "$User@$PiIp" 'umask 077 && cat > ~/homelab-gateway/wg-gw.psk'
+if ($LASTEXITCODE -ne 0) { throw 'could not copy the preshared key to the pi' }
+Remove-Variable psk
+
 Step 'pi (sudo password, then the secrets)'
 Remote $PiIp "sudo env VPS_ENDPOINT=$VpsIp VPS_WG_PUBLIC_KEY=$vpsKey bash ~/homelab-gateway/scripts/setup-pi.sh" -Tty
 $piKey = PubKey $PiIp
@@ -102,8 +110,8 @@ Step 'vps, second run with the pi key (sudo password)'
 Remote $VpsIp "sudo env PI_WG_PUBLIC_KEY=$piKey bash ~/homelab-gateway/scripts/setup-vps.sh" -Tty
 
 Step 'cleanup'
-Remote $VpsIp 'rm -f ~/homelab-gateway/.env'
-Remote $PiIp 'rm -f ~/homelab-gateway/.env'
+Remote $VpsIp 'rm -f ~/homelab-gateway/.env ~/homelab-gateway/wg-gw.psk'
+Remote $PiIp 'rm -f ~/homelab-gateway/.env ~/homelab-gateway/wg-gw.psk'
 
 Write-Host "vps public key: $vpsKey"
 Write-Host "pi public key:  $piKey"

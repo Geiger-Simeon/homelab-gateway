@@ -67,7 +67,7 @@ https://login.microsoftonline.com/<TENANT_ID>/oauth2/v2.0/authorize?client_id=<C
 
 ## Phase 2: WireGuard
 
-Exchange public keys between the VMs by hand (they're not secret).
+Exchange public keys between the VMs by hand (they're not secret). The preshared key is secret: create it on the vps, copy it to the Pi-VM only over SSH (commands in `NOTES.md`).
 
 ### Verify
 
@@ -195,7 +195,7 @@ Configs and commands in `NOTES.md`. Manual parts:
 
 ## Phase 7: Setup scripts
 
-`scripts/deploy.ps1` runs the whole setup from the PC: it installs the SSH key, copies the files, runs `setup-vps.sh`, `setup-pi.sh` and `setup-vps.sh` again, and passes the WireGuard public keys between the hosts.
+`scripts/deploy.ps1` runs the whole setup from the PC: it installs the SSH key, copies the files, runs `setup-vps.sh`, `setup-pi.sh` and `setup-vps.sh` again, and passes the WireGuard public keys and the preshared key between the hosts.
 
 Before the first run:
 

@@ -7,4 +7,5 @@ PrivateKey = <VPS_PRIVATE_KEY>
 [Peer]
 # pi
 PublicKey = <PI_PUBLIC_KEY>
+PresharedKey = <PRESHARED_KEY>
 AllowedIPs = 10.99.0.2/32
