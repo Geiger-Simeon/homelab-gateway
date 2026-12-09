@@ -1,7 +1,13 @@
 // /etc/apt/apt.conf.d/52unattended-upgrades-local on the pi
-// origins stay at the Debian default (security + stable point releases), this only adds the reboot
+// debian default origins plus the raspberry pi repo (kernel, firmware), and a nightly reboot
 // half an hour after the vps, so both don't go down at the same time
 
 Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:30";
 Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+
+// raspberry pi os: kernel and firmware come from their own repo, the debian default misses it
+// no effect on hosts without that repo (test vm)
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Raspberry Pi Foundation,codename=${distro_codename},label=Raspberry Pi Foundation";
+};

@@ -184,7 +184,8 @@ Configs and commands in `NOTES.md`. Manual parts:
 | PC | `ssh <ADMIN_USER>@<IP> "echo ok"` (both VMs) | `ok`, no password prompt |
 | PC | 20 fast TCP connects to 22 on the vps (`NOTES.md`) | 1 to 10 succeed, then dropped for about a minute |
 | Pi-VM | 200 parallel HTTPS connections to the vps (`NOTES.md`) | 30 succeed, nftables counter and `limiting connections` in the nginx log go up |
-| both | `sudo unattended-upgrade --dry-run --debug 2>&1 \| grep -i "allowed origins"` | Debian and Debian-Security origins |
+| both | `sudo unattended-upgrade --dry-run --debug 2>&1 \| grep -i "allowed origins"` | Debian and Debian-Security origins, on the Pi also Raspberry Pi Foundation |
+| Pi | `systemctl list-timers nextcloud-cron.timer` | next run within 5 minutes |
 | both | `systemctl list-timers 'apt-daily*'` | both timers active |
 | browser | `ncadmin` via `/login?direct=1` | TOTP code asked after the password |
 | browser | `<USER>@` via Entra | no TOTP in Nextcloud |

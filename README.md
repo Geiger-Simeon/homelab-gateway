@@ -74,4 +74,4 @@ Running `deploy.ps1` again only applies what changed. With `ACME_DOMAIN` left em
 - [`portal/README.md`](portal/README.md): local development of the portal
 ## Status
 
-Tested end to end in VMs and with the real domain; the real Pi is next. CI runs on every pull request. Still missing for regular operation: monitoring (certificate expiry, availability, vulnerable packages on the hosts).
+Version 1.0.0: running on a Raspberry Pi behind the VPS with the real domain. CI runs on every pull request. Still missing for regular operation: backups and monitoring (certificate expiry, availability, vulnerable packages on the hosts).

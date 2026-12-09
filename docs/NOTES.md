@@ -714,6 +714,8 @@ sudo etckeeper commit "enable unattended-upgrades"
 - the local file only adds the reboot: vps 04:00, Pi-VM 04:30, so both aren't down at the same time; reboots only happen if an update needs one (`/var/run/reboot-required`)
 - timers `apt-daily.timer` and `apt-daily-upgrade.timer` active
 - Nextcloud isn't installed through apt, unattended-upgrades doesn't update it (see below)
+- Raspberry Pi OS: packages from the Raspberry Pi repository (kernel, firmware) need their own origin pattern, added in `52unattended-upgrades-local`; check the name with `apt-cache policy | grep -B1 -A1 'Raspberry Pi'`
+- Nextcloud background jobs: `nextcloud-cron.timer` every 5 minutes instead of AJAX (jobs would only run on page visits)
 
 ### Nextcloud: 2FA for the local admin
 
@@ -885,7 +887,7 @@ echo Q | openssl s_client -connect <NC_DOMAIN>:443 -servername <NC_DOMAIN> -grou
 
 - [ ] fixed DHCP leases for both VMs
 - [x] phase 5: if Nextcloud runs in Docker, revisit the Pi firewall (not needed, Nextcloud runs natively)
-- [ ] go-live: apply the SSH hardening and rate limits on the real VPS before it is reachable (configs ready, phase 6)
+- [x] go-live: apply the SSH hardening and rate limits on the real VPS before it is reachable (applied by deploy.ps1)
 - [x] phase 5: reverse proxy on the Pi has to expect the PROXY header (`listen 443 ssl proxy_protocol`) and take the real IP only from `10.99.0.1`
 - [x] phase 5: write up the install steps (PHP, MariaDB, Nextcloud, certificate, nginx site)
 - [x] phase 6: local admin `ncadmin`: TOTP enforced (group `local-2fa`, ADR 0015)
@@ -896,5 +898,6 @@ echo Q | openssl s_client -connect <NC_DOMAIN>:443 -servername <NC_DOMAIN> -grou
 - [x] after buying the domain: add it as custom domain in Entra, move the users' UPNs to it
 - [ ] own cloud-only admin account instead of the private one
 - [ ] update Nextcloud to 35.0.3 along the documented update path
+- [ ] backup for the Pi (database, config, data)
 - [ ] monitoring: Nextcloud update notification, client secret expiry, rate limit counters, certificate renewal (Let's Encrypt sends no expiry mails anymore)
 - [x] CI pipeline before the go-live (#28)
