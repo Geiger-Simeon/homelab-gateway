@@ -13,7 +13,7 @@
 
     <groupId>homelab</groupId>
     <artifactId>homelab-portal</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>homelab-portal</name>
     <description>API for the homelab start page</description>
 
