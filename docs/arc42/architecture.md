@@ -215,10 +215,11 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 
 ## Updates and monitoring
 
-- Debian packages: unattended-upgrades on both hosts, Debian default origins (security and point releases), reboot if needed at 04:00 (VPS) and 04:30 (Pi), [ADR 0016](../adr/0016-install-updates-automatically-with-a-nightly-reboot.md)
+- Debian packages: unattended-upgrades on both hosts, Debian default origins (security and point releases), on the Pi also the Raspberry Pi repository, reboot if needed at 04:00 (VPS) and 04:30 (Pi), [ADR 0016](../adr/0016-install-updates-automatically-with-a-nightly-reboot.md)
+- Nextcloud background jobs: systemd timer `nextcloud-cron.timer`, every 5 minutes
 - Nextcloud: not installed through apt, updated by hand with the built-in updater after a snapshot / backup; `occ update:check` and the update notification in the admin UI show new versions
 - portal dependencies and the pinned oauth2-proxy: Dependabot and a weekly CI job, see Build and checks
-- planned: uptime monitoring outside the Pi, alerts on available Nextcloud updates, client secret expiry, rate limit counters
+- planned: backups, uptime monitoring outside the Pi, alerts on available Nextcloud updates, client secret expiry, rate limit counters
 
 ## Build and checks
 
@@ -290,6 +291,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | oauth2-proxy is a pinned binary, not updated by unattended-upgrades   | weekly CI job fails when a newer release is out, then bump version and hash in `setup-pi.sh`; listens on loopback only |
 | certificate renewal fails unnoticed, Let's Encrypt sends no expiry mails anymore | daily timer, renewal 30 days ahead, `journalctl -u homelab-cert`; later monitoring |
 | deSEC, or the NS/CNAME records for it at netcup, break                | renewal fails as above; records in `Manual_Setup.md` phase 9 |
+| no backup of the Pi (database, config, data)                           | files are synced to the PC; backup concept (open) |
 | Nextcloud isn't updated by unattended-upgrades                         | `occ update:check`, update notification in the admin UI, documented update path; later monitoring |
 | a nightly automatic reboot leaves a host down                          | snapshots in testing; uptime monitoring outside the Pi (open) |
 | several users behind one IP (CGNAT, office) share the rate limits     | limits far above browser and desktop client needs, counters show drops |
@@ -297,7 +299,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | public share links in Nextcloud work without login                    | password and expiry date (7 days) enforced, no public upload               |
 | VM IPs come from DHCP, a changed IP breaks the tunnel endpoint in testing | fixed leases in the router (open)                                      |
 | Docker on the Pi turns on forwarding and routes published ports through the forward chain, past the input rules | not relevant, Nextcloud runs natively without Docker (phase 5) |
-| SSH on the real VPS is reachable from the internet                    | key only, no root, `AllowUsers`, rate limit (configs ready, apply before go-live) |
+| SSH on the real VPS is reachable from the internet                    | key only, no root, `AllowUsers`, rate limit (applied) |
 | whoever reaches port 443 on the Pi can fake the client IP in the PROXY header | firewall allows 443 only from `10.99.0.1`; reverse proxy trusts the header only from there |
 | SNI filter is no access control, the domain becomes public via certificate transparency | only meant to cut scanner noise, login and updates on the Pi remain the real protection |
 | portal API, reachable directly on the Pi, could be called by another process without the auth proxy | API validates the Entra ID token forwarded by oauth2-proxy (issuer, `aud`, signature) in Spring Security, loopback bind stays as a second layer ([ADR 0018](../adr/0018-validate-the-entra-id-token-in-the-portal-api.md)) |
