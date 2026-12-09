@@ -123,6 +123,14 @@ sudo sh -c 'umask 077; cd /etc/wireguard && wg genkey | tee wg-gw.key | wg pubke
 - don't paste a block starting with `sudo -i`, the remaining lines ran twice (once as root, once as user)
 - check: `sudo ls -l /etc/wireguard` (owner root, `-rw-------`)
 
+Preshared key, only on the vps (ADR 0023):
+
+```bash
+sudo sh -c 'umask 077; wg genpsk > /etc/wireguard/wg-gw.psk'
+```
+
+On the Pi-VM the same value goes into `/etc/wireguard/wg-gw.psk` (`0600 root`); copy it over SSH, not through the clipboard of a shared screen.
+
 ### Config
 
 Templates: `configs/vps/etc/wireguard/wg-gw.conf.example`, `configs/pi/etc/wireguard/wg-gw.conf.example`
@@ -139,6 +147,7 @@ PrivateKey = $(cat /etc/wireguard/wg-gw.key)
 [Peer]
 # pi
 PublicKey = <PI_PUBLIC_KEY>
+PresharedKey = $(cat /etc/wireguard/wg-gw.psk)
 AllowedIPs = 10.99.0.2/32
 EOF'
 ```
@@ -148,7 +157,7 @@ Pi side analogous, with `Endpoint = <VPS_IP>:51820` and `PersistentKeepalive = 2
 Check without printing the key:
 
 ```bash
-sudo grep -v PrivateKey /etc/wireguard/wg-gw.conf
+sudo grep -vE 'PrivateKey|PresharedKey' /etc/wireguard/wg-gw.conf
 ```
 
 ### Start (vps first, then Pi)
@@ -163,7 +172,7 @@ sudo systemctl enable --now wg-quick@wg-gw
 ### Tests
 
 ```bash
-sudo wg show                      # latest handshake, transfer on both sides
+sudo wg show                      # latest handshake, transfer on both sides, "preshared key: (hidden)"
 ping -c 3 10.99.0.1               # from Pi-VM, blocked by the vps firewall since phase 3
 ping -c 3 10.99.0.2               # from vps
 cat /proc/sys/net/ipv4/ip_forward # must be 0
@@ -790,6 +799,7 @@ sudo -u www-data php occ user:auth-tokens:delete <OBJECT_ID> <TOKEN_ID>
 
 - `scripts/setup-vps.sh`, `scripts/setup-pi.sh`, shared helpers in `scripts/lib.sh`, `scripts/deploy.ps1` runs both from the PC; how to run them in `Manual_Setup.md`
 - `deploy.ps1` passes the WireGuard public keys between the hosts (the scripts copy them to `~/homelab-gateway/wg-gw.pub`, `/etc/wireguard` is root only), values from the environment win over `.env`
+- the preshared key goes the same way, but `0600` for the sudo user, through a variable in PowerShell to the Pi (no file on the PC); `setup-pi.sh` deletes its copy, the cleanup step the one on the vps
 - Pi: the data disk is formatted and mounted by the script, only if it is the single empty disk besides the system disk (or `DATA_DISK`), after a prompt
 - they do what phases 2 to 6 describe; the commands above stay as the manual version and explanation
 - idempotent: files are only replaced when they differ, services only reloaded then; keys, database, Nextcloud install and OIDC provider are only created when missing
@@ -857,6 +867,19 @@ Real domain bought at netcup (2026-11-25) together with the VPS; `pi-test` is co
 
 - `before-apex` (`pi-test`), before the bare domain changes
 - `apex-ok` (`pi-test`)
+
+## Post-quantum check (2026-12-05)
+
+After the NSA warning about post-quantum cryptography (December 2026):
+
+- TLS browser to Pi, checked on the production VPS (OpenSSL 3.5.10): `Negotiated TLS1.3 group: X25519MLKEM768`, already hybrid; the chain ends at ISRG Root X2 (ECDSA)
+- WireGuard `wg-gw` only had X25519, now with a preshared key (ADR 0023)
+- still open: SSH key exchange from the Windows client, `--key-type ec384` for lego (new certificate, mind the rate limit)
+
+```bash
+# from the vps, on the Pi itself nginx expects the PROXY header
+echo Q | openssl s_client -connect <NC_DOMAIN>:443 -servername <NC_DOMAIN> -groups X25519MLKEM768 2>&1 | grep -iE "group|temp key|error"
+```
 
 ## Open
 

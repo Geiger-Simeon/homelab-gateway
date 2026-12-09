@@ -120,6 +120,7 @@ wg_keys
 if [[ -z ${VPS_WG_PUBLIC_KEY:-} ]]; then
     warn "VPS_WG_PUBLIC_KEY not set, tunnel config skipped; run setup-vps.sh first and put its key in .env"
 else
+    wg_psk_receive
     wg_config <<CONF
 # /etc/wireguard/wg-gw.conf on the pi, written by setup-pi.sh
 [Interface]
@@ -129,6 +130,7 @@ PrivateKey =
 [Peer]
 # vps
 PublicKey = ${VPS_WG_PUBLIC_KEY}
+PresharedKey = 
 Endpoint = ${VPS_ENDPOINT}:51820
 AllowedIPs = 10.99.0.1/32
 PersistentKeepalive = 25

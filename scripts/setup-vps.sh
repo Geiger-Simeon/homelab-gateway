@@ -17,6 +17,7 @@ apt_install wireguard nftables nginx libnginx-mod-stream curl
 
 log "wireguard"
 wg_keys
+wg_psk_create
 if [[ -z ${PI_WG_PUBLIC_KEY:-} ]]; then
     warn "PI_WG_PUBLIC_KEY not set, tunnel config skipped; run setup-pi.sh, put its key in .env, run this again"
 else
@@ -30,6 +31,7 @@ PrivateKey =
 [Peer]
 # pi
 PublicKey = ${PI_WG_PUBLIC_KEY}
+PresharedKey = 
 AllowedIPs = 10.99.0.2/32
 CONF
 fi
