@@ -1,0 +1,9 @@
+[Unit]
+Description=nextcloud background jobs
+
+[Service]
+Type=oneshot
+User=www-data
+ExecCondition=/usr/bin/php -f /var/www/nextcloud/occ status -e
+ExecStart=/usr/bin/php -f /var/www/nextcloud/cron.php
+KillMode=process

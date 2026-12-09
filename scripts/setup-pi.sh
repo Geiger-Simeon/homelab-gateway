@@ -336,6 +336,17 @@ occ config:app:set core shareapi_expire_after_n_days --value="$NC_SHARE_EXPIRE_D
 occ config:app:set core shareapi_enforce_expire_date --value=yes > /dev/null
 occ config:app:set core shareapi_allow_public_upload --value=no > /dev/null
 
+log "nextcloud cron"
+cron_units=0
+for unit in nextcloud-cron.service nextcloud-cron.timer; do
+    put "$REPO_DIR/configs/pi/etc/systemd/system/$unit" "/etc/systemd/system/$unit" && cron_units=1
+done
+if [[ $cron_units -eq 1 ]]; then
+    systemctl daemon-reload
+fi
+systemctl enable -q --now nextcloud-cron.timer
+occ background:cron > /dev/null
+
 log "oauth2-proxy"
 system_user oauth2-proxy
 proxy_changed=0
