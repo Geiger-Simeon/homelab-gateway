@@ -16,23 +16,27 @@
             "amount": 800,
             "unit": "G",
             "name": "Hähnchenbrustfilet",
-            "note": "in Streifen"
+            "note": "in Streifen",
+            "shopCategory": "FLEISCH"
           },
           {
             "amount": 500,
             "unit": "G",
             "name": "Basmati- oder Jasminreis",
-            "note": "roh"
+            "note": "roh",
+            "shopCategory": "TROCKEN"
           },
           {
             "amount": 400,
             "unit": "G",
-            "name": "Brokkoli"
+            "name": "Brokkoli",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 80,
             "unit": "G",
-            "name": "Erdnüsse"
+            "name": "Erdnüsse",
+            "shopCategory": "TROCKEN"
           }
         ]
       },
@@ -42,36 +46,45 @@
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Sesamöl, geröstet"
+            "name": "Sesamöl, geröstet",
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 4,
             "unit": "EL",
-            "name": "Sojasauce"
+            "name": "Sojasauce",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 2,
             "unit": "ZEHE",
             "name": "Knoblauch",
-            "note": "gepresst"
+            "note": "gepresst",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 1,
             "unit": "TL",
             "name": "Ingwer",
-            "note": "frisch gerieben"
+            "note": "frisch gerieben",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 1,
             "unit": "PRISE",
             "name": "Salz",
-            "scalable": false
+            "scalable": false,
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "PRISE",
             "name": "Pfeffer",
-            "scalable": false
+            "scalable": false,
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       },
@@ -81,7 +94,9 @@
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Sesamöl"
+            "name": "Sesamöl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       },
@@ -91,33 +106,43 @@
           {
             "amount": 300,
             "unit": "ML",
-            "name": "Hühner- oder Gemüsebrühe"
+            "name": "Hühner- oder Gemüsebrühe",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 3,
             "unit": "EL",
-            "name": "Sojasauce"
+            "name": "Sojasauce",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Speisestärke"
+            "name": "Speisestärke",
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 1,
             "unit": "EL",
-            "name": "Honig"
+            "name": "Honig",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Reisessig"
+            "name": "Reisessig",
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 2,
             "unit": "EL",
             "name": "Wasser",
-            "note": "kalt"
+            "note": "kalt",
+            "pantry": true
           }
         ]
       }
@@ -159,69 +184,85 @@
             "amount": 250,
             "unit": "G",
             "name": "rote Linsen",
-            "note": "getrocknet"
+            "note": "getrocknet",
+            "shopCategory": "TROCKEN"
           },
           {
             "amount": 500,
             "unit": "G",
             "name": "Nudeln (Fusilli oder Penne)",
-            "note": "roh"
+            "note": "roh",
+            "shopCategory": "TROCKEN"
           },
           {
             "amount": 800,
             "unit": "G",
-            "name": "gehackte Tomaten"
+            "name": "gehackte Tomaten",
+            "shopCategory": "KONSERVEN"
           },
           {
             "amount": 2,
             "unit": "STUECK",
             "name": "Zwiebel",
-            "note": "gewürfelt"
+            "note": "gewürfelt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 2,
             "unit": "ZEHE",
             "name": "Knoblauch",
-            "note": "gehackt"
+            "note": "gehackt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 4,
             "unit": "EL",
-            "name": "Olivenöl"
+            "name": "Olivenöl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Tomatenmark"
+            "name": "Tomatenmark",
+            "shopCategory": "KONSERVEN"
           },
           {
             "amount": 60,
             "unit": "G",
             "name": "Parmesan",
-            "note": "gerieben"
+            "note": "gerieben",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 1,
             "unit": "TL",
             "name": "Oregano",
-            "note": "getrocknet"
+            "note": "getrocknet",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 400,
             "unit": "ML",
-            "name": "Wasser"
+            "name": "Wasser",
+            "pantry": true
           },
           {
             "amount": 1,
             "unit": "PRISE",
             "name": "Salz",
-            "scalable": false
+            "scalable": false,
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "PRISE",
             "name": "Pfeffer",
-            "scalable": false
+            "scalable": false,
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       }
@@ -255,48 +296,62 @@
           {
             "amount": 1000,
             "unit": "G",
-            "name": "Rindergulasch (Wade oder Schulter)"
+            "name": "Rindergulasch (Wade oder Schulter)",
+            "shopCategory": "FLEISCH"
           },
           {
             "amount": 1500,
             "unit": "G",
             "name": "Kartoffeln",
-            "note": "festkochend"
+            "note": "festkochend",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 500,
             "unit": "G",
-            "name": "Zwiebeln"
+            "name": "Zwiebeln",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 4,
             "unit": "EL",
-            "name": "Öl"
+            "name": "Öl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Tomatenmark"
+            "name": "Tomatenmark",
+            "shopCategory": "KONSERVEN"
           },
           {
-            "name": "Paprikapulver"
+            "name": "Paprikapulver",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 300,
             "amountMax": 350,
             "unit": "ML",
-            "name": "Wasser"
+            "name": "Wasser",
+            "pantry": true
           },
           {
             "amount": 200,
             "unit": "G",
-            "name": "Schmand"
+            "name": "Schmand",
+            "shopCategory": "KUEHLREGAL"
           },
           {
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Pfeffer"
+            "name": "Pfeffer",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       }
@@ -335,58 +390,76 @@
           {
             "amount": 800,
             "unit": "G",
-            "name": "Schweinegeschnetzeltes"
+            "name": "Schweinegeschnetzeltes",
+            "shopCategory": "FLEISCH"
           },
           {
             "amount": 400,
             "unit": "G",
             "name": "Champignons",
-            "note": "in Scheiben"
+            "note": "in Scheiben",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 2,
             "unit": "STUECK",
             "name": "Zwiebel",
-            "note": "gewürfelt"
+            "note": "gewürfelt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 300,
             "unit": "G",
-            "name": "Schmand"
+            "name": "Schmand",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 200,
             "unit": "ML",
-            "name": "Brühe"
+            "name": "Brühe",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 500,
             "unit": "G",
             "name": "Spätzle",
-            "note": "trocken"
+            "note": "trocken",
+            "shopCategory": "TROCKEN"
           },
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Mehl"
+            "name": "Mehl",
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 3,
             "unit": "EL",
-            "name": "Öl"
+            "name": "Öl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Pfeffer"
+            "name": "Pfeffer",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Paprikapulver"
+            "name": "Paprikapulver",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "name": "Petersilie",
-            "note": "optional"
+            "note": "optional",
+            "shopCategory": "OBST_GEMUESE"
           }
         ]
       }
@@ -424,43 +497,56 @@
             "amount": 500,
             "unit": "G",
             "name": "Spätzle",
-            "note": "trocken"
+            "note": "trocken",
+            "shopCategory": "TROCKEN"
           },
           {
             "amount": 300,
             "unit": "G",
             "name": "geriebener Käse",
-            "note": "Emmentaler, Bergkäse oder Gouda"
+            "note": "Emmentaler, Bergkäse oder Gouda",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 200,
             "unit": "G",
-            "name": "Speck- oder Schinkenwürfel"
+            "name": "Speck- oder Schinkenwürfel",
+            "shopCategory": "FLEISCH"
           },
           {
             "amount": 500,
             "unit": "G",
             "name": "Zwiebeln",
-            "note": "in dünnen Ringen"
+            "note": "in dünnen Ringen",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 40,
             "unit": "G",
-            "name": "Butter"
+            "name": "Butter",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Öl"
+            "name": "Öl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Pfeffer"
+            "name": "Pfeffer",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Muskat"
+            "name": "Muskat",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       }
@@ -494,42 +580,49 @@
           {
             "amount": 180,
             "unit": "G",
-            "name": "Couscous"
+            "name": "Couscous",
+            "shopCategory": "TROCKEN"
           },
           {
             "amount": 240,
             "unit": "ML",
             "name": "Wasser",
-            "note": "kochend"
+            "note": "kochend",
+            "pantry": true
           },
           {
             "amount": 2,
             "unit": "DOSE",
             "name": "Thunfisch naturell",
-            "note": "abgetropft"
+            "note": "abgetropft",
+            "shopCategory": "KONSERVEN"
           },
           {
             "amount": 1,
             "unit": "DOSE",
             "name": "Kichererbsen",
-            "note": "abgetropft"
+            "note": "abgetropft",
+            "shopCategory": "KONSERVEN"
           },
           {
             "amount": 100,
             "unit": "G",
-            "name": "Feta"
+            "name": "Feta",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 2,
             "unit": "STUECK",
             "name": "Paprika",
-            "note": "gewürfelt"
+            "note": "gewürfelt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 0.5,
             "unit": "STUECK",
             "name": "Gurke",
-            "note": "gewürfelt"
+            "note": "gewürfelt",
+            "shopCategory": "OBST_GEMUESE"
           }
         ]
       },
@@ -539,22 +632,31 @@
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Olivenöl"
+            "name": "Olivenöl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "STUECK",
             "name": "Zitrone",
-            "note": "Saft"
+            "note": "Saft",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Pfeffer"
+            "name": "Pfeffer",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Oregano"
+            "name": "Oregano",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       }
@@ -587,36 +689,48 @@
             "amount": 2,
             "unit": "DOSE",
             "name": "weiße Bohnen",
-            "note": "abgetropft"
+            "note": "abgetropft",
+            "shopCategory": "KONSERVEN"
           },
           {
             "amount": 100,
             "unit": "G",
-            "name": "Feta"
+            "name": "Feta",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 2,
             "unit": "STUECK",
-            "name": "Tomate"
+            "name": "Tomate",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 0.5,
             "unit": "STUECK",
-            "name": "rote Zwiebel"
+            "name": "rote Zwiebel",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 1,
             "unit": "EL",
-            "name": "Olivenöl"
+            "name": "Olivenöl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Essig"
+            "name": "Essig",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Pfeffer"
+            "name": "Pfeffer",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       },
@@ -626,25 +740,31 @@
           {
             "amount": 500,
             "unit": "G",
-            "name": "Magerquark"
+            "name": "Magerquark",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 0.5,
             "unit": "STUECK",
             "name": "Gurke",
-            "note": "geraspelt und ausgedrückt"
+            "note": "geraspelt und ausgedrückt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 1,
             "amountMax": 2,
             "unit": "ZEHE",
-            "name": "Knoblauch"
+            "name": "Knoblauch",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Wasser"
+            "name": "Wasser",
+            "pantry": true
           }
         ]
       },
@@ -654,7 +774,8 @@
           {
             "amount": 3,
             "unit": "STUECK",
-            "name": "Brötchen"
+            "name": "Brötchen",
+            "shopCategory": "BROT"
           }
         ]
       }
@@ -688,58 +809,74 @@
           {
             "amount": 800,
             "unit": "G",
-            "name": "gemischtes Hackfleisch"
+            "name": "gemischtes Hackfleisch",
+            "shopCategory": "FLEISCH"
           },
           {
             "amount": 1,
             "unit": "STUECK",
-            "name": "Ei"
+            "name": "Ei",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 50,
             "unit": "G",
-            "name": "Semmelbrösel"
+            "name": "Semmelbrösel",
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 1,
             "unit": "STUECK",
             "name": "Zwiebel",
-            "note": "sehr fein gewürfelt"
+            "note": "sehr fein gewürfelt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 2,
             "unit": "ZEHE",
             "name": "Knoblauch",
-            "note": "gepresst"
+            "note": "gepresst",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 1,
             "unit": "TL",
-            "name": "Kreuzkümmel"
+            "name": "Kreuzkümmel",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "TL",
-            "name": "Paprikapulver"
+            "name": "Paprikapulver",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "HANDVOLL",
             "name": "Petersilie",
-            "note": "fein gehackt"
+            "note": "fein gehackt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 1,
             "unit": "TL",
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Pfeffer"
+            "name": "Pfeffer",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Öl"
+            "name": "Öl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       },
@@ -749,37 +886,49 @@
           {
             "amount": 1,
             "unit": "STUECK",
-            "name": "Zwiebel"
+            "name": "Zwiebel",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 2,
             "unit": "ZEHE",
-            "name": "Knoblauch"
+            "name": "Knoblauch",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 800,
             "unit": "G",
-            "name": "gehackte Tomaten"
+            "name": "gehackte Tomaten",
+            "shopCategory": "KONSERVEN"
           },
           {
             "amount": 1,
             "unit": "EL",
-            "name": "Tomatenmark"
+            "name": "Tomatenmark",
+            "shopCategory": "KONSERVEN"
           },
           {
             "amount": 1,
             "unit": "PRISE",
             "name": "Zucker",
-            "scalable": false
+            "scalable": false,
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Pfeffer"
+            "name": "Pfeffer",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
-            "name": "Paprikapulver"
+            "name": "Paprikapulver",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       },
@@ -790,18 +939,22 @@
             "amount": 300,
             "unit": "G",
             "name": "Bulgur",
-            "note": "roh"
+            "note": "roh",
+            "shopCategory": "TROCKEN"
           },
           {
             "amount": 600,
             "unit": "ML",
-            "name": "Wasser"
+            "name": "Wasser",
+            "pantry": true
           },
           {
             "amount": 1,
             "unit": "PRISE",
             "name": "Salz",
-            "scalable": false
+            "scalable": false,
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       }
@@ -838,57 +991,74 @@
           {
             "amount": 90,
             "unit": "G",
-            "name": "Weizenmehl"
+            "name": "Weizenmehl",
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 40,
             "unit": "G",
-            "name": "Schokoproteinpulver"
+            "name": "Schokoproteinpulver",
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 0,
             "amountMax": 30,
             "unit": "G",
-            "name": "Erythrit"
+            "name": "Erythrit",
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 2,
             "unit": "STUECK",
-            "name": "Ei"
+            "name": "Ei",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 130,
             "unit": "ML",
-            "name": "laktosefreie Milch"
+            "name": "laktosefreie Milch",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 25,
             "unit": "ML",
-            "name": "Sonnenblumenöl"
+            "name": "Sonnenblumenöl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 50,
             "unit": "G",
             "name": "Naturjoghurt",
-            "note": "3,5 %"
+            "note": "3,5 %",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 1.5,
             "unit": "TL",
-            "name": "Backpulver"
+            "name": "Backpulver",
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 1,
             "unit": "PRISE",
             "name": "Salz",
-            "scalable": false
+            "scalable": false,
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "name": "Vanille",
-            "note": "optional"
+            "note": "optional",
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
-            "name": "Öl zum Einfetten"
+            "name": "Öl zum Einfetten",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       }
@@ -928,36 +1098,44 @@
             "amount": 6,
             "unit": "STUECK",
             "name": "Ei (M)",
-            "note": "hart gekocht und geschält"
+            "note": "hart gekocht und geschält",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 30,
             "unit": "G",
-            "name": "Backkakao"
+            "name": "Backkakao",
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 160,
             "unit": "G",
-            "name": "Magerquark"
+            "name": "Magerquark",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 20,
             "unit": "ML",
             "name": "Milch",
-            "note": "1,5 %"
+            "note": "1,5 %",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 40,
             "amountMax": 60,
             "unit": "G",
-            "name": "Erythrit"
+            "name": "Erythrit",
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 1,
             "unit": "PRISE",
             "name": "Salz",
             "note": "optional",
-            "scalable": false
+            "scalable": false,
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       }
@@ -992,60 +1170,76 @@
           {
             "amount": 800,
             "unit": "G",
-            "name": "mageres Rinderhackfleisch"
+            "name": "mageres Rinderhackfleisch",
+            "shopCategory": "FLEISCH"
           },
           {
             "amount": 20,
             "unit": "G",
-            "name": "Olivenöl"
+            "name": "Olivenöl",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "STUECK",
             "name": "Zwiebel",
-            "note": "gewürfelt"
+            "note": "gewürfelt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 2,
             "unit": "STUECK",
             "name": "Karotte",
-            "note": "gewürfelt"
+            "note": "gewürfelt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 2,
             "unit": "STUECK",
             "name": "Staudenselleriestange",
-            "note": "gewürfelt"
+            "note": "gewürfelt",
+            "shopCategory": "OBST_GEMUESE"
           },
           {
             "amount": 800,
             "unit": "G",
-            "name": "Tomatensauce"
+            "name": "Tomatensauce",
+            "shopCategory": "KONSERVEN"
           },
           {
             "amount": 2,
             "unit": "EL",
-            "name": "Tomatenmark"
+            "name": "Tomatenmark",
+            "shopCategory": "KONSERVEN"
           },
           {
             "amount": 1,
             "unit": "TL",
-            "name": "Knoblauchpulver"
+            "name": "Knoblauchpulver",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "TL",
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "TL",
-            "name": "italienische Kräuter"
+            "name": "italienische Kräuter",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 0.5,
             "unit": "TL",
-            "name": "schwarzer Pfeffer"
+            "name": "schwarzer Pfeffer",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       },
@@ -1055,33 +1249,43 @@
           {
             "amount": 600,
             "unit": "G",
-            "name": "Hüttenkäse"
+            "name": "Hüttenkäse",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 80,
             "unit": "G",
             "name": "Parmesan",
-            "note": "gerieben"
+            "note": "gerieben",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 1,
             "unit": "TL",
-            "name": "Knoblauchpulver"
+            "name": "Knoblauchpulver",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "TL",
-            "name": "Salz"
+            "name": "Salz",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 1,
             "unit": "TL",
-            "name": "italienische Kräuter"
+            "name": "italienische Kräuter",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           },
           {
             "amount": 0.5,
             "unit": "TL",
-            "name": "schwarzer Pfeffer"
+            "name": "schwarzer Pfeffer",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       },
@@ -1091,13 +1295,15 @@
           {
             "amount": 16,
             "unit": "STUECK",
-            "name": "Lasagneblatt"
+            "name": "Lasagneblatt",
+            "shopCategory": "TROCKEN"
           },
           {
             "amount": 200,
             "unit": "G",
             "name": "Mozzarella",
-            "note": "gerieben"
+            "note": "gerieben",
+            "shopCategory": "KUEHLREGAL"
           }
         ]
       }
@@ -1133,39 +1339,49 @@
             "amount": 450,
             "unit": "G",
             "name": "Mehl",
-            "note": "plus etwas zum Ausrollen"
+            "note": "plus etwas zum Ausrollen",
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 1,
             "unit": "PACKUNG",
-            "name": "Vanillepuddingpulver"
+            "name": "Vanillepuddingpulver",
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 30,
             "unit": "G",
-            "name": "frische Hefe"
+            "name": "frische Hefe",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 60,
             "unit": "G",
-            "name": "Zucker"
+            "name": "Zucker",
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 50,
             "unit": "G",
             "name": "Butter",
-            "note": "weich"
+            "note": "weich",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 300,
             "unit": "G",
-            "name": "Milch"
+            "name": "Milch",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 1,
             "unit": "PRISE",
             "name": "Salz",
-            "scalable": false
+            "scalable": false,
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       },
@@ -1176,18 +1392,23 @@
             "amount": 200,
             "unit": "G",
             "name": "Butter",
-            "note": "zimmerwarm"
+            "note": "zimmerwarm",
+            "shopCategory": "KUEHLREGAL"
           },
           {
             "amount": 200,
             "unit": "G",
-            "name": "Zucker"
+            "name": "Zucker",
+            "pantry": true,
+            "shopCategory": "BACKZUTATEN"
           },
           {
             "amount": 4,
             "amountMax": 6,
             "unit": "TL",
-            "name": "Zimt"
+            "name": "Zimt",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       },
@@ -1195,7 +1416,9 @@
         "name": "Zum Bestreuen",
         "ingredients": [
           {
-            "name": "Zimt-Zucker"
+            "name": "Zimt-Zucker",
+            "pantry": true,
+            "shopCategory": "GEWUERZE"
           }
         ]
       }

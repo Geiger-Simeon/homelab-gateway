@@ -63,6 +63,10 @@ public class Recipe {
     @Column(name = "carbs_per_serving")
     private Integer carbsPerServing;
 
+    // bumped by RecipePhotos on every upload, null without photo; also busts the browser cache
+    @Column(name = "photo_version", insertable = false, updatable = false)
+    private Integer photoVersion;
+
     @ElementCollection
     @CollectionTable(name = "recipe_tag", joinColumns = @JoinColumn(name = "recipe_id"))
     @Enumerated(EnumType.STRING)
@@ -127,6 +131,10 @@ public class Recipe {
         return carbsPerServing;
     }
 
+    public Integer photoVersion() {
+        return photoVersion;
+    }
+
     public Set<RecipeTag> tags() {
         return tags;
     }
@@ -165,7 +173,8 @@ public class Recipe {
             final String groupName = RecipeInput.blankToNull(group.name());
             for (final RecipeInput.Line line : group.ingredients()) {
                 ingredients.add(new Ingredient(groupName, line.amount(), line.amountMax(), line.unit(),
-                        line.name().strip(), RecipeInput.blankToNull(line.note()), line.scalable()));
+                        line.name().strip(), RecipeInput.blankToNull(line.note()), line.scalable(), line.pantry(),
+                        line.shopCategory()));
             }
         }
 

@@ -54,6 +54,8 @@ public record RecipeInput(
      * @param amount    empty for "nach Bedarf", e.g. salt and pepper
      * @param amountMax upper end of a range ("1 bis 2 Zehen")
      * @param scalable  false keeps the amount when the servings change (a pinch of salt), defaults to true
+     * @param pantry    usually at home, unticked when added to the shopping list
+     * @param shopCategory aisle for the shopping list, empty means "Sonstiges"
      */
     public record Line(
             @DecimalMin("0") @Digits(integer = 8, fraction = 2) BigDecimal amount,
@@ -61,10 +63,13 @@ public record RecipeInput(
             Unit unit,
             @NotBlank @Size(max = 120) String name,
             @Size(max = 120) String note,
-            Boolean scalable) {
+            Boolean scalable,
+            Boolean pantry,
+            ShopCategory shopCategory) {
 
         public Line {
             scalable = scalable == null || scalable;
+            pantry = pantry != null && pantry;
         }
 
         @AssertTrue(message = "amount and unit go together")

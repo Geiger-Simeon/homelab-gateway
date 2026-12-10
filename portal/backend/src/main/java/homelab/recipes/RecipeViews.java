@@ -28,12 +28,13 @@ public final class RecipeViews {
             Integer proteinPerServing,
             Integer fatPerServing,
             Integer carbsPerServing,
-            List<RecipeTag> tags) {
+            List<RecipeTag> tags,
+            Integer photoVersion) {
 
         static Summary of(final Recipe r) {
             return new Summary(r.id(), r.title(), r.category(), r.servings(), r.durationMinutes(),
                     r.kcalPerServing(), r.proteinPerServing(), r.fatPerServing(), r.carbsPerServing(),
-                    sortedTags(r));
+                    sortedTags(r), r.photoVersion());
         }
     }
 
@@ -49,6 +50,7 @@ public final class RecipeViews {
             Integer fatPerServing,
             Integer carbsPerServing,
             List<RecipeTag> tags,
+            Integer photoVersion,
             List<Group> ingredientGroups,
             List<String> steps,
             List<String> notes) {
@@ -56,7 +58,8 @@ public final class RecipeViews {
         static Detail of(final Recipe r) {
             return new Detail(r.id(), r.version(), r.title(), r.category(), r.servings(), r.durationMinutes(),
                     r.kcalPerServing(), r.proteinPerServing(), r.fatPerServing(), r.carbsPerServing(),
-                    sortedTags(r), groups(r.ingredients()), List.copyOf(r.steps()), List.copyOf(r.notes()));
+                    sortedTags(r), r.photoVersion(), groups(r.ingredients()), List.copyOf(r.steps()),
+                    List.copyOf(r.notes()));
         }
     }
 
@@ -64,7 +67,7 @@ public final class RecipeViews {
     }
 
     public record Line(BigDecimal amount, BigDecimal amountMax, Unit unit, String name, String note,
-                       boolean scalable) {
+                       boolean scalable, boolean pantry, ShopCategory shopCategory) {
     }
 
     public record Option(String id, String label) {
@@ -76,14 +79,16 @@ public final class RecipeViews {
     /**
      * The fixed schema the form offers, so the frontend doesn't keep its own copy of the labels.
      */
-    public record Schema(List<Option> categories, List<Option> tags, List<UnitOption> units) {
+    public record Schema(List<Option> categories, List<Option> tags, List<UnitOption> units,
+                         List<Option> shopCategories) {
 
         static Schema current() {
             return new Schema(
                     Arrays.stream(Category.values()).map(c -> new Option(c.name(), c.label())).toList(),
                     Arrays.stream(RecipeTag.values()).map(t -> new Option(t.name(), t.label())).toList(),
                     Arrays.stream(Unit.values())
-                            .map(u -> new UnitOption(u.name(), u.label(), u.plural())).toList());
+                            .map(u -> new UnitOption(u.name(), u.label(), u.plural())).toList(),
+                    Arrays.stream(ShopCategory.values()).map(c -> new Option(c.name(), c.label())).toList());
         }
     }
 
@@ -104,7 +109,8 @@ public final class RecipeViews {
                 lines = new ArrayList<>();
                 groups.add(new Group(current, lines));
             }
-            lines.add(new Line(strip(i.amount()), strip(i.amountMax()), i.unit(), i.name(), i.note(), i.scalable()));
+            lines.add(new Line(strip(i.amount()), strip(i.amountMax()), i.unit(), i.name(), i.note(), i.scalable(),
+                    i.pantry(), i.shopCategory()));
         }
         return groups.stream().map(g -> new Group(g.name(), List.copyOf(g.ingredients()))).toList();
     }

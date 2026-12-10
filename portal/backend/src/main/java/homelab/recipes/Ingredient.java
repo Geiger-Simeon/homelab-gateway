@@ -39,11 +39,21 @@ public class Ingredient {
     @Column(nullable = false)
     private boolean scalable = true;
 
+    // usually at home, unticked when added to the shopping list
+    @Column(nullable = false)
+    private boolean pantry;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "shop_category", length = 20)
+    private ShopCategory shopCategory;
+
     protected Ingredient() {
     }
 
     public Ingredient(final String groupName, final BigDecimal amount, final BigDecimal amountMax, final Unit unit,
-                      final String name, final String note, final boolean scalable) {
+                      final String name, final String note, final boolean scalable, final boolean pantry,
+                      final ShopCategory shopCategory) {
         this.groupName = groupName;
         this.amount = amount;
         this.amountMax = amountMax;
@@ -51,6 +61,8 @@ public class Ingredient {
         this.name = name;
         this.note = note;
         this.scalable = scalable;
+        this.pantry = pantry;
+        this.shopCategory = shopCategory;
     }
 
     public String groupName() {
@@ -79,5 +91,13 @@ public class Ingredient {
 
     public boolean scalable() {
         return scalable;
+    }
+
+    public boolean pantry() {
+        return pantry;
+    }
+
+    public ShopCategory shopCategory() {
+        return shopCategory;
     }
 }

@@ -1,13 +1,19 @@
 package homelab.recipes;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
 
+import homelab.auth.UserId;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,10 +31,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/recipes")
 public class RecipeController {
 
-    private final RecipeService service;
+    private static final CacheControl PHOTO_CACHE = CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable();
 
-    public RecipeController(final RecipeService service) {
+    private final RecipeService service;
+    private final RecipePhotos photos;
+    private final KcalFilters filters;
+
+    public RecipeController(final RecipeService service, final RecipePhotos photos, final KcalFilters filters) {
         this.service = service;
+        this.photos = photos;
+        this.filters = filters;
     }
 
     @GetMapping
@@ -39,6 +51,48 @@ public class RecipeController {
     @GetMapping("/schema")
     public RecipeViews.Schema schema() {
         return RecipeViews.Schema.current();
+    }
+
+    @GetMapping("/filters")
+    public KcalFilters.Filters getFilters(@AuthenticationPrincipal final Jwt jwt) {
+        return new KcalFilters.Filters(filters.get(UserId.of(jwt)));
+    }
+
+    @PutMapping("/filters")
+    public KcalFilters.Filters putFilters(@AuthenticationPrincipal final Jwt jwt,
+                                          @Valid @RequestBody final KcalFilters.Filters body) {
+        return new KcalFilters.Filters(filters.replace(UserId.of(jwt), body.filters()));
+    }
+
+    /**
+     * The frontend adds {@code ?v=<photoVersion>}, so the long cache is safe: a new upload is a new URL.
+     */
+    @GetMapping("/{id}/photo")
+    public ResponseEntity<byte[]> photo(@PathVariable final long id) {
+        return photos.get(id)
+                .map(p -> ResponseEntity.ok().cacheControl(PHOTO_CACHE)
+                        .contentType(MediaType.parseMediaType(p.contentType())).body(p.data()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping(path = "/{id}/photo", consumes = {"image/jpeg", "image/png", "image/webp"})
+    public ResponseEntity<PhotoVersion> putPhoto(@PathVariable final long id, @RequestBody final byte[] data) {
+        return photos.put(id, data)
+                .map(v -> ResponseEntity.ok(new PhotoVersion(v)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}/photo")
+    public ResponseEntity<Void> deletePhoto(@PathVariable final long id) {
+        return photos.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+    public record PhotoVersion(int photoVersion) {
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ProblemDetail badImage(final IllegalArgumentException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     @GetMapping("/{id}")

@@ -94,8 +94,8 @@ public class RecipeSeedMigration implements JavaMigration {
 
         try (PreparedStatement ps = c.prepareStatement("""
                 INSERT INTO recipe_ingredient (recipe_id, sort_order, group_name, amount, amount_max, unit, name,
-                                               note, scalable)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""")) {
+                                               note, scalable, pantry, shop_category)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")) {
             int order = 0;
             for (final RecipeInput.Group group : r.ingredientGroups()) {
                 for (final RecipeInput.Line line : group.ingredients()) {
@@ -108,6 +108,8 @@ public class RecipeSeedMigration implements JavaMigration {
                     ps.setString(7, line.name());
                     ps.setString(8, RecipeInput.blankToNull(line.note()));
                     ps.setBoolean(9, line.scalable());
+                    ps.setBoolean(10, line.pantry());
+                    ps.setString(11, line.shopCategory() == null ? null : line.shopCategory().name());
                     ps.executeUpdate();
                 }
             }

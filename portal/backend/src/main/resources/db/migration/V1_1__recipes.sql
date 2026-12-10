@@ -11,6 +11,7 @@ CREATE TABLE recipe (
     protein_per_serving INT,
     fat_per_serving     INT,
     carbs_per_serving   INT,
+    photo_version       INT,
     PRIMARY KEY (id)
 );
 
@@ -31,6 +32,8 @@ CREATE TABLE recipe_ingredient (
     name       VARCHAR(120)  NOT NULL,
     note       VARCHAR(120),
     scalable   BOOLEAN       NOT NULL,
+    pantry     BOOLEAN       NOT NULL,
+    shop_category VARCHAR(20),
     PRIMARY KEY (recipe_id, sort_order),
     CONSTRAINT fk_recipe_ingredient_recipe FOREIGN KEY (recipe_id) REFERENCES recipe (id) ON DELETE CASCADE
 );
