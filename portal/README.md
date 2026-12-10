@@ -41,6 +41,20 @@ cd portal/frontend && npm run build    # -> dist/portal/browser and dist/start/b
 cd portal/backend && mvn package       # -> target/homelab-portal-<version>.jar
 ```
 
+### End-to-end tests
+
+Playwright in `e2e` ([ADR 0028](../docs/adr/0028-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)): the backend in the `dev` profile, the production build behind `e2e/serve.mjs`, which stands in for nginx (portal on port 4300, start page on 4301, `/api` to 8081, headers from [`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)). Every test fails on console errors, CSP violations included. Desktop and mobile viewport, one worker, since all tests are the same dev user.
+
+```bash
+cd portal/frontend && npm ci
+cd ../e2e && npm ci && npx playwright install chromium
+npm test                 # builds the frontend, starts backend and serve.mjs, runs all tests
+npm test -- --ui         # interactive, with time travel through each step
+npm run report           # html report of the last run
+```
+
+A backend or `serve.mjs` that is already running is reused outside CI, after a frontend change rebuild with `npm run build` in `frontend` and restart `serve.mjs`. New tests go into `e2e/tests`, import `test` and `expect` from `./fixtures` and bring their own data (the recipe book is shared, the shopping list and the diary belong to the dev user).
+
 The production build doesn't inline critical CSS (`inlineCritical: false` in `angular.json`). With inlining Angular needs an inline script to switch the full stylesheet on, and the CSP on the Pi ([`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)) blocks inline scripts, so the page would only get the critical part of the styles.
 
 ## API
