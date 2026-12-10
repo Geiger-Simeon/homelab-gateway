@@ -109,6 +109,52 @@ describe('Home', () => {
     expect(panel).not.toContain('Veraltet');
   });
 
+  it('given checks for both disks, when the page loads, then both get the disk icon', async () => {
+    // given
+    const status: SystemStatus = {
+      ...SYSTEM,
+      checks: [
+        { id: 'disk-system', label: 'Systemlaufwerk', value: '41 % von 31,3 GB', state: 'OK' },
+        { id: 'disk-data', label: 'Datenlaufwerk', value: '83 % von 983 GB', state: 'WARN' },
+        { id: 'something', label: 'Neu', value: 'x', state: 'INFO' },
+      ],
+    };
+
+    // when
+    const el = await render(ADMIN);
+    http.expectOne('/api/services').flush(SERVICES);
+    http.expectOne('/api/system').flush(status);
+    await settle();
+
+    // then
+    const icons = [...el.querySelectorAll('hl-system-panel mat-icon')].map((i) =>
+      i.getAttribute('data-mat-icon-name'),
+    );
+    expect(icons).toEqual(['disk', 'disk', 'server']);
+  });
+
+  it('given pi and vps checks, when the page loads, then each host gets a heading', async () => {
+    // given
+    const status: SystemStatus = {
+      ...SYSTEM,
+      checks: [
+        { id: 'services', label: 'Dienste', value: 'Alle aktiv', state: 'OK', group: 'Pi' },
+        { id: 'services', label: 'Dienste', value: 'nginx weg', state: 'FAIL', group: 'VPS' },
+      ],
+    };
+
+    // when
+    const el = await render(ADMIN);
+    http.expectOne('/api/services').flush(SERVICES);
+    http.expectOne('/api/system').flush(status);
+    await settle();
+
+    // then
+    const groups = [...el.querySelectorAll('hl-system-panel .group')];
+    expect(groups.map((g) => g.querySelector('h3')?.textContent?.trim())).toEqual(['Pi', 'VPS']);
+    expect(groups[1].textContent).toContain('nginx weg');
+  });
+
   it('given a stale system status, when the page loads, then it is marked as outdated', async () => {
     // given
     const status = { ...SYSTEM, stale: true };
