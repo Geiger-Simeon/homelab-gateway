@@ -22,15 +22,13 @@ const WHOLE_UNITS = new Set(['STUECK', 'DOSE', 'PACKUNG', 'BUND']);
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShoppingList {
-  private readonly api = inject(ShoppingApi);
+  protected readonly api = inject(ShoppingApi);
   private readonly snack = inject(MatSnackBar);
   private readonly schema = toSignal(inject(RecipeApi).schema());
 
   protected readonly view = signal<ShoppingView | null>(null);
   protected readonly failed = signal(false);
   protected readonly clearArmed = signal(false);
-
-  protected readonly open = computed(() => this.view()?.items.filter((i) => !i.done).length ?? 0);
 
   protected readonly sources = computed(() => {
     const sums = new Map<string, number>();

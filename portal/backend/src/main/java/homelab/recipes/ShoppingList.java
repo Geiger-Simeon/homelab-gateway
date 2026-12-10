@@ -2,8 +2,6 @@ package homelab.recipes;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 
 import jakarta.validation.Valid;
@@ -14,6 +12,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +23,12 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class ShoppingList {
+
+    private static final String ITEM_COLUMNS = "id, name, unit, amount, amount_max, shop_category, done";
+
+    private static final RowMapper<Item> ITEM = (rs, n) -> new Item(rs.getLong(1), rs.getString(2),
+            unit(rs.getString(3)), RecipeViews.strip(rs.getBigDecimal(4)), RecipeViews.strip(rs.getBigDecimal(5)),
+            category(rs.getString(6)), rs.getBoolean(7));
 
     private final JdbcClient jdbc;
 
@@ -57,14 +62,8 @@ public class ShoppingList {
 
     @Transactional(readOnly = true)
     public View get(final String owner) {
-        final List<Item> items = jdbc.sql("""
-                        SELECT id, name, unit, amount, amount_max, shop_category, done
-                        FROM shopping_item WHERE owner = ? ORDER BY id""")
-                .param(owner)
-                .query((rs, n) -> new Item(rs.getLong(1), rs.getString(2), unit(rs.getString(3)),
-                        strip(rs.getBigDecimal(4)), strip(rs.getBigDecimal(5)), category(rs.getString(6)),
-                        rs.getBoolean(7)))
-                .list();
+        final List<Item> items = jdbc.sql("SELECT " + ITEM_COLUMNS + " FROM shopping_item WHERE owner = ? ORDER BY id")
+                .param(owner).query(ITEM).list();
         final List<Source> sources = jdbc.sql("SELECT title, servings FROM shopping_source WHERE owner = ? ORDER BY id")
                 .param(owner)
                 .query((rs, n) -> new Source(rs.getString(1), rs.getInt(2)))
@@ -84,11 +83,12 @@ public class ShoppingList {
 
     private void merge(final String owner, final Line line) {
         final String name = line.name().strip();
-        final Optional<Item> existing = get(owner).items().stream()
-                .filter(i -> i.name().toLowerCase(Locale.ROOT).equals(name.toLowerCase(Locale.ROOT))
-                        && Objects.equals(i.unit(), line.unit())
-                        && (i.amount() == null) == (line.amount() == null))
-                .findFirst();
+        // same name (case-insensitive) and unit, and either both or neither have an amount
+        final Optional<Item> existing = jdbc.sql("SELECT " + ITEM_COLUMNS + " FROM shopping_item"
+                        + " WHERE owner = ? AND LOWER(name) = LOWER(?) AND COALESCE(unit, '') = ?"
+                        + " AND (amount IS NULL) = ? ORDER BY id LIMIT 1")
+                .params(owner, name, line.unit() == null ? "" : line.unit().name(), line.amount() == null)
+                .query(ITEM).optional();
         if (existing.isEmpty()) {
             jdbc.sql("""
                             INSERT INTO shopping_item (owner, name, unit, amount, amount_max, shop_category, done)
@@ -154,9 +154,5 @@ public class ShoppingList {
 
     private static ShopCategory category(final String value) {
         return value == null ? null : ShopCategory.valueOf(value);
-    }
-
-    private static BigDecimal strip(final BigDecimal value) {
-        return value == null ? null : new BigDecimal(value.stripTrailingZeros().toPlainString());
     }
 }

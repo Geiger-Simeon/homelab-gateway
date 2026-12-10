@@ -112,11 +112,11 @@ public final class RecipeViews {
             lines.add(new Line(strip(i.amount()), strip(i.amountMax()), i.unit(), i.name(), i.note(), i.scalable(),
                     i.pantry(), i.shopCategory()));
         }
-        return groups.stream().map(g -> new Group(g.name(), List.copyOf(g.ingredients()))).toList();
+        return groups;
     }
 
     // 250.00 from DECIMAL(10,2) goes out as 250
-    private static BigDecimal strip(final BigDecimal value) {
+    static BigDecimal strip(final BigDecimal value) {
         return value == null ? null : new BigDecimal(value.stripTrailingZeros().toPlainString());
     }
 }

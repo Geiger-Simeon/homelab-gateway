@@ -26,9 +26,9 @@
       }
 
       <div class="actions">
-        <button mat-flat-button type="button" [disabled]="open() === 0" (click)="copy()">
+        <button mat-flat-button type="button" [disabled]="!api.open()" (click)="copy()">
           <mat-icon svgIcon="copy" />
-          Für Todoist kopieren ({{ open() }})
+          Für Todoist kopieren ({{ api.open() }})
         </button>
         <button mat-stroked-button type="button" (click)="clearDone()">Abgehakte entfernen</button>
         <button mat-button type="button" class="danger" (click)="clearAll()">

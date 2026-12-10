@@ -321,34 +321,8 @@ export class RecipeForm {
     }
   }
 
+  // category and servings are set once the form is valid; the server strips the text fields
   private body(): RecipeInput {
-    const v = this.form.getRawValue();
-    return {
-      version: this.version,
-      title: v.title.trim(),
-      category: v.category as Category,
-      servings: v.servings ?? 1,
-      durationMinutes: v.durationMinutes,
-      kcalPerServing: v.kcalPerServing,
-      proteinPerServing: v.proteinPerServing,
-      fatPerServing: v.fatPerServing,
-      carbsPerServing: v.carbsPerServing,
-      tags: v.tags,
-      ingredientGroups: v.ingredientGroups.map((g) => ({
-        name: g.name.trim() || null,
-        ingredients: g.ingredients.map((l) => ({
-          amount: l.amount,
-          amountMax: l.amountMax,
-          unit: l.unit,
-          name: l.name.trim(),
-          note: l.note.trim() || null,
-          scalable: l.scalable,
-          pantry: l.pantry,
-          shopCategory: l.shopCategory,
-        })),
-      })),
-      steps: v.steps.map((s) => s.trim()),
-      notes: v.notes.map((n) => n.trim()),
-    };
+    return { ...this.form.getRawValue(), version: this.version } as RecipeInput;
   }
 }

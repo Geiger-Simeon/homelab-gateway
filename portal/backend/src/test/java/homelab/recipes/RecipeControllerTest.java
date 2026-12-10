@@ -4,6 +4,8 @@ import java.util.List;
 
 import homelab.auth.SecurityConfig;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -68,18 +70,35 @@ class RecipeControllerTest {
 
     @Test
     void givenNoToken_whenListingRecipes_thenUnauthorized() throws Exception {
-        mvc.perform(get("/api/recipes")).andExpect(status().isUnauthorized());
+        // given
+        final var request = get("/api/recipes");
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isUnauthorized());
     }
 
     @Test
     void givenUserWithoutRecipeRole_whenListingRecipes_thenForbidden() throws Exception {
-        mvc.perform(get("/api/recipes").with(user("app-nextcloud"))).andExpect(status().isForbidden());
+        // given
+        final var request = get("/api/recipes").with(user("app-nextcloud"));
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isForbidden());
     }
 
     @Test
     void givenSeededDatabase_whenListingRecipes_thenAllSeedRecipesSortedByTitle() throws Exception {
+        // given
+        final var request = get("/api/recipes").with(cook());
+
         // when
-        final var result = mvc.perform(get("/api/recipes").with(cook()));
+        final var result = mvc.perform(request);
 
         // then
         result.andExpect(status().isOk())
@@ -91,22 +110,32 @@ class RecipeControllerTest {
     }
 
     @Test
-    void givenCalorieRoleOnly_whenReadingRecipes_thenAllowedButWritingIsForbidden() throws Exception {
-        mvc.perform(get("/api/recipes").with(user("app-kalorien"))).andExpect(status().isOk());
+    void givenCalorieRoleOnly_whenReadingAndWritingRecipes_thenReadAllowedWriteForbidden() throws Exception {
+        // given
+        final var read = get("/api/recipes").with(user("app-kalorien"));
+        final var write = post("/api/recipes").with(user("app-kalorien"))
+                .contentType(MediaType.APPLICATION_JSON).content(NEW_RECIPE);
 
-        mvc.perform(post("/api/recipes").with(user("app-kalorien"))
-                        .contentType(MediaType.APPLICATION_JSON).content(NEW_RECIPE))
-                .andExpect(status().isForbidden());
+        // when
+        final var readResult = mvc.perform(read);
+        final var writeResult = mvc.perform(write);
+
+        // then
+        readResult.andExpect(status().isOk());
+        writeResult.andExpect(status().isForbidden());
     }
 
     @Test
     void givenNewRecipe_whenCreating_thenStoredWithGroupsAndTrimmedText() throws Exception {
+        // given
+        final var request = post("/api/recipes").with(cook())
+                .contentType(MediaType.APPLICATION_JSON).content(NEW_RECIPE);
+
         // when
-        final var created = mvc.perform(post("/api/recipes").with(cook())
-                .contentType(MediaType.APPLICATION_JSON).content(NEW_RECIPE));
+        final var result = mvc.perform(request);
 
         // then
-        created.andExpect(status().isCreated())
+        result.andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.title").value("Testauflauf"))
                 .andExpect(jsonPath("$.tags", contains("EINFRIERBAR", "VEGETARISCH")))
@@ -118,8 +147,7 @@ class RecipeControllerTest {
                 .andExpect(jsonPath("$.ingredientGroups[1].ingredients[0].amountMax").value(2))
                 .andExpect(jsonPath("$.ingredientGroups[1].ingredients[1].scalable").value(false))
                 .andExpect(jsonPath("$.steps", hasSize(2)));
-
-        final long id = id(created.andReturn().getResponse().getContentAsString());
+        final long id = JSON.readTree(result.andReturn().getResponse().getContentAsString()).get("id").asLong();
         mvc.perform(get("/api/recipes/" + id).with(cook()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ingredientGroups[0].ingredients[0].note").value("roh"));
@@ -131,10 +159,11 @@ class RecipeControllerTest {
         final JsonNode recipe = create();
         final String body = NEW_RECIPE.replace("\"title\": \"  Testauflauf  \"",
                 "\"version\": " + recipe.get("version").asLong() + ", \"title\": \"Neuer Titel\"");
+        final var request = put("/api/recipes/" + recipe.get("id").asLong()).with(cook())
+                .contentType(MediaType.APPLICATION_JSON).content(body);
 
         // when
-        final var result = mvc.perform(put("/api/recipes/" + recipe.get("id").asLong()).with(cook())
-                .contentType(MediaType.APPLICATION_JSON).content(body));
+        final var result = mvc.perform(request);
 
         // then
         result.andExpect(status().isOk())
@@ -146,12 +175,12 @@ class RecipeControllerTest {
     void givenOutdatedVersion_whenUpdating_thenConflict() throws Exception {
         // given
         final JsonNode recipe = create();
-        final String body = NEW_RECIPE.replace("\"title\"",
-                "\"version\": " + (recipe.get("version").asLong() + 5) + ", \"title\"");
+        final var request = put("/api/recipes/" + recipe.get("id").asLong()).with(cook())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(withVersion(recipe.get("version").asLong() + 5));
 
         // when
-        final var result = mvc.perform(put("/api/recipes/" + recipe.get("id").asLong()).with(cook())
-                .contentType(MediaType.APPLICATION_JSON).content(body));
+        final var result = mvc.perform(request);
 
         // then
         result.andExpect(status().isConflict());
@@ -159,37 +188,38 @@ class RecipeControllerTest {
 
     @Test
     void givenUnknownId_whenUpdating_thenNotFound() throws Exception {
-        mvc.perform(put("/api/recipes/999999").with(cook())
-                        .contentType(MediaType.APPLICATION_JSON).content(NEW_RECIPE.replace("\"title\"", "\"version\": 0, \"title\"")))
-                .andExpect(status().isNotFound());
+        // given
+        final var request = put("/api/recipes/999999").with(cook())
+                .contentType(MediaType.APPLICATION_JSON).content(withVersion(0));
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isNotFound());
     }
 
-    @Test
-    void givenBlankTitle_whenCreating_thenBadRequest() throws Exception {
-        mvc.perform(post("/api/recipes").with(cook()).contentType(MediaType.APPLICATION_JSON)
-                        .content(NEW_RECIPE.replace("  Testauflauf  ", " ")))
-                .andExpect(status().isBadRequest());
-    }
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            // blank title
+            "\"  Testauflauf  \"|\" \"",
+            // amount without unit
+            "{\"name\": \"Salz\"}|{\"amount\": 1, \"name\": \"Salz\"}",
+            // upper end of the range below the amount
+            "\"amount\": 1, \"amountMax\": 2|\"amount\": 3, \"amountMax\": 2",
+            // tag outside the fixed schema
+            "\"VEGETARISCH\"|\"BACKEN\""
+    })
+    void givenInvalidRecipe_whenCreating_thenBadRequest(final String valid, final String invalid) throws Exception {
+        // given
+        final var request = post("/api/recipes").with(cook()).contentType(MediaType.APPLICATION_JSON)
+                .content(NEW_RECIPE.replace(valid, invalid));
 
-    @Test
-    void givenAmountWithoutUnit_whenCreating_thenBadRequest() throws Exception {
-        mvc.perform(post("/api/recipes").with(cook()).contentType(MediaType.APPLICATION_JSON)
-                        .content(NEW_RECIPE.replace("{\"name\": \"Salz\"}", "{\"amount\": 1, \"name\": \"Salz\"}")))
-                .andExpect(status().isBadRequest());
-    }
+        // when
+        final var result = mvc.perform(request);
 
-    @Test
-    void givenRangeBelowAmount_whenCreating_thenBadRequest() throws Exception {
-        mvc.perform(post("/api/recipes").with(cook()).contentType(MediaType.APPLICATION_JSON)
-                        .content(NEW_RECIPE.replace("\"amount\": 1, \"amountMax\": 2", "\"amount\": 3, \"amountMax\": 2")))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void givenUnknownTag_whenCreating_thenBadRequest() throws Exception {
-        mvc.perform(post("/api/recipes").with(cook()).contentType(MediaType.APPLICATION_JSON)
-                        .content(NEW_RECIPE.replace("\"VEGETARISCH\"", "\"BACKEN\"")))
-                .andExpect(status().isBadRequest());
+        // then
+        result.andExpect(status().isBadRequest());
     }
 
     @Test
@@ -198,18 +228,25 @@ class RecipeControllerTest {
         final long id = create().get("id").asLong();
 
         // when
-        mvc.perform(delete("/api/recipes/" + id).with(cook())).andExpect(status().isNoContent());
+        final var result = mvc.perform(delete("/api/recipes/" + id).with(cook()));
 
         // then
+        result.andExpect(status().isNoContent());
         mvc.perform(get("/api/recipes/" + id).with(cook())).andExpect(status().isNotFound());
         mvc.perform(get("/api/recipes").with(cook()))
                 .andExpect(jsonPath("$[*].id", not(hasItem((int) id))));
     }
 
     @Test
-    void whenGettingSchema_thenFixedCategoriesTagsAndUnits() throws Exception {
-        mvc.perform(get("/api/recipes/schema").with(cook()))
-                .andExpect(status().isOk())
+    void givenRecipeRole_whenGettingSchema_thenFixedCategoriesTagsAndUnits() throws Exception {
+        // given
+        final var request = get("/api/recipes/schema").with(cook());
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isOk())
                 .andExpect(jsonPath("$.categories[*].label", hasItem("Dessert")))
                 .andExpect(jsonPath("$.tags[*].id", contains("EINFRIERBAR", "KALT", "VEGETARISCH")))
                 .andExpect(jsonPath("$.units[?(@.id == 'ZEHE')].plural").value(contains("Zehen")));
@@ -223,8 +260,8 @@ class RecipeControllerTest {
         return JSON.readTree(body);
     }
 
-    private static long id(final String body) {
-        return JSON.readTree(body).get("id").asLong();
+    private static String withVersion(final long version) {
+        return NEW_RECIPE.replace("\"title\"", "\"version\": " + version + ", \"title\"");
     }
 
     private static JwtRequestPostProcessor cook() {

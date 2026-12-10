@@ -1,5 +1,6 @@
 package homelab.recipes;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import homelab.auth.SecurityConfig;
@@ -61,11 +62,15 @@ class ShoppingAndExtrasTest {
 
     @Test
     void givenTwoRecipes_whenAddingToShoppingList_thenSameIngredientsAddUp() throws Exception {
-        mvc.perform(post("/api/shopping").with(user("a")).contentType(MediaType.APPLICATION_JSON).content(ADD_PASTA))
-                .andExpect(status().isOk());
+        // given
+        add("a", ADD_PASTA);
 
-        mvc.perform(post("/api/shopping").with(user("a")).contentType(MediaType.APPLICATION_JSON).content(ADD_SAUCE))
-                .andExpect(status().isOk())
+        // when
+        final var result = mvc.perform(post("/api/shopping").with(user("a"))
+                .contentType(MediaType.APPLICATION_JSON).content(ADD_SAUCE));
+
+        // then
+        result.andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(3)))
                 .andExpect(jsonPath("$.items[0].name").value("Zwiebel"))
                 .andExpect(jsonPath("$.items[0].amount").value(3))
@@ -78,74 +83,105 @@ class ShoppingAndExtrasTest {
 
     @Test
     void givenOtherUsersList_whenReadingOrChanging_thenNotVisible() throws Exception {
-        final String body = mvc.perform(post("/api/shopping").with(user("a"))
-                        .contentType(MediaType.APPLICATION_JSON).content(ADD_PASTA))
-                .andReturn().getResponse().getContentAsString();
-        final long id = JsonMapper.builder().build().readTree(body).get("items").get(0).get("id").asLong();
+        // given
+        final long id = add("a", ADD_PASTA);
 
-        mvc.perform(get("/api/shopping").with(user("b"))).andExpect(jsonPath("$.items", hasSize(0)));
-        mvc.perform(patch("/api/shopping/items/" + id).with(user("b"))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"done\": true}"))
-                .andExpect(status().isNotFound());
-        mvc.perform(delete("/api/shopping/items/" + id).with(user("b"))).andExpect(status().isNotFound());
+        // when
+        final var read = mvc.perform(get("/api/shopping").with(user("b")));
+        final var tick = mvc.perform(patch("/api/shopping/items/" + id).with(user("b"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"done\": true}"));
+        final var remove = mvc.perform(delete("/api/shopping/items/" + id).with(user("b")));
+
+        // then
+        read.andExpect(jsonPath("$.items", hasSize(0)));
+        tick.andExpect(status().isNotFound());
+        remove.andExpect(status().isNotFound());
     }
 
     @Test
-    void givenTickedItems_whenClearingDone_thenOnlyOpenItemsStay() throws Exception {
-        final String body = mvc.perform(post("/api/shopping").with(user("a"))
-                        .contentType(MediaType.APPLICATION_JSON).content(ADD_PASTA))
-                .andReturn().getResponse().getContentAsString();
-        final long id = JsonMapper.builder().build().readTree(body).get("items").get(0).get("id").asLong();
-
+    void givenTickedItem_whenClearingDoneThenAll_thenOpenItemsStayUntilAllCleared() throws Exception {
+        // given
+        final long id = add("a", ADD_PASTA);
         mvc.perform(patch("/api/shopping/items/" + id).with(user("a"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"done\": true}"))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(delete("/api/shopping").param("done", "true").with(user("a")))
-                .andExpect(jsonPath("$.items", hasSize(2)))
-                .andExpect(jsonPath("$.sources", hasSize(1)));
+        // when
+        final var clearDone = mvc.perform(delete("/api/shopping").param("done", "true").with(user("a")));
+        final var clearAll = mvc.perform(delete("/api/shopping").with(user("a")));
 
-        mvc.perform(delete("/api/shopping").with(user("a")))
-                .andExpect(jsonPath("$.items", hasSize(0)))
+        // then
+        clearDone.andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.sources", hasSize(1)));
+        clearAll.andExpect(jsonPath("$.items", hasSize(0)))
                 .andExpect(jsonPath("$.sources", hasSize(0)));
     }
 
     @Test
     void givenCalorieRoleOnly_whenUsingShoppingList_thenForbidden() throws Exception {
-        mvc.perform(get("/api/shopping").with(jwtWith("a", "app-kalorien"))).andExpect(status().isForbidden());
+        // given
+        final var request = get("/api/shopping").with(jwtWith("a", "app-kalorien"));
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isForbidden());
     }
 
     @Test
     void givenNoSavedFilters_whenGettingFilters_thenDefaults() throws Exception {
-        mvc.perform(get("/api/recipes/filters").with(user("a")))
-                .andExpect(jsonPath("$.filters", hasSize(2)))
+        // given
+        final var request = get("/api/recipes/filters").with(user("a"));
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(jsonPath("$.filters", hasSize(2)))
                 .andExpect(jsonPath("$.filters[0].name").value("Mittagessen"))
                 .andExpect(jsonPath("$.filters[0].kcalMin").value(500));
     }
 
     @Test
     void givenSavedEmptyFilters_whenGettingFilters_thenStaysEmptyAndOtherUsersKeepDefaults() throws Exception {
+        // given
         mvc.perform(put("/api/recipes/filters").with(user("a"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"filters\": []}"))
                 .andExpect(status().isOk());
 
-        mvc.perform(get("/api/recipes/filters").with(user("a"))).andExpect(jsonPath("$.filters", hasSize(0)));
-        mvc.perform(get("/api/recipes/filters").with(user("b"))).andExpect(jsonPath("$.filters", hasSize(2)));
+        // when
+        final var own = mvc.perform(get("/api/recipes/filters").with(user("a")));
+        final var other = mvc.perform(get("/api/recipes/filters").with(user("b")));
+
+        // then
+        own.andExpect(jsonPath("$.filters", hasSize(0)));
+        other.andExpect(jsonPath("$.filters", hasSize(2)));
     }
 
     @Test
     void givenInvertedRange_whenSavingFilters_thenBadRequest() throws Exception {
-        mvc.perform(put("/api/recipes/filters").with(user("a")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"filters\": [{\"name\": \"X\", \"kcalMin\": 800, \"kcalMax\": 500}]}"))
-                .andExpect(status().isBadRequest());
+        // given
+        final var request = put("/api/recipes/filters").with(user("a")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"filters\": [{\"name\": \"X\", \"kcalMin\": 800, \"kcalMax\": 500}]}");
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isBadRequest());
     }
 
     @Test
     void givenJpeg_whenUploadingPhoto_thenServedWithVersionAndRemovable() throws Exception {
-        mvc.perform(put("/api/recipes/1/photo").with(user("a")).contentType(MediaType.IMAGE_JPEG).content(JPEG))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.photoVersion").value(1));
+        // given
+        final var upload = put("/api/recipes/1/photo").with(user("a")).contentType(MediaType.IMAGE_JPEG).content(JPEG);
 
+        // when
+        final var result = mvc.perform(upload);
+
+        // then
+        result.andExpect(status().isOk()).andExpect(jsonPath("$.photoVersion").value(1));
         mvc.perform(get("/api/recipes/1/photo").with(user("a")))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "image/jpeg"))
@@ -161,15 +197,37 @@ class ShoppingAndExtrasTest {
 
     @Test
     void givenNonImageBytes_whenUploadingPhoto_thenBadRequest() throws Exception {
-        mvc.perform(put("/api/recipes/1/photo").with(user("a")).contentType(MediaType.IMAGE_JPEG)
-                        .content("<svg onload=alert(1)>....".getBytes()))
-                .andExpect(status().isBadRequest());
+        // given
+        final var request = put("/api/recipes/1/photo").with(user("a")).contentType(MediaType.IMAGE_JPEG)
+                .content("<svg onload=alert(1)>....".getBytes(StandardCharsets.UTF_8));
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isBadRequest());
     }
 
     @Test
     void givenUnknownRecipe_whenUploadingPhoto_thenNotFound() throws Exception {
-        mvc.perform(put("/api/recipes/999999/photo").with(user("a")).contentType(MediaType.IMAGE_JPEG).content(JPEG))
-                .andExpect(status().isNotFound());
+        // given
+        final var request = put("/api/recipes/999999/photo").with(user("a")).contentType(MediaType.IMAGE_JPEG)
+                .content(JPEG);
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isNotFound());
+    }
+
+    // returns the id of the first item on the list
+    private long add(final String oid, final String body) throws Exception {
+        final String response = mvc.perform(post("/api/shopping").with(user(oid))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return JsonMapper.builder().build().readTree(response).get("items").get(0).get("id").asLong();
     }
 
     private static JwtRequestPostProcessor user(final String oid) {

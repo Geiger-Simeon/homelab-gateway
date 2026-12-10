@@ -53,6 +53,28 @@ public class RecipeController {
         return RecipeViews.Schema.current();
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<RecipeViews.Detail> get(@PathVariable final long id) {
+        return ResponseEntity.of(service.get(id));
+    }
+
+    @PostMapping
+    public ResponseEntity<RecipeViews.Detail> create(@Valid @RequestBody final RecipeInput input) {
+        final RecipeViews.Detail created = service.create(input);
+        return ResponseEntity.created(URI.create("/api/recipes/" + created.id())).body(created);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<RecipeViews.Detail> update(@PathVariable final long id,
+                                                     @Valid @RequestBody final RecipeInput input) {
+        return ResponseEntity.of(service.update(id, input));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable final long id) {
+        return service.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
     @GetMapping("/filters")
     public KcalFilters.Filters getFilters(@AuthenticationPrincipal final Jwt jwt) {
         return new KcalFilters.Filters(filters.get(UserId.of(jwt)));
@@ -90,36 +112,14 @@ public class RecipeController {
     public record PhotoVersion(int photoVersion) {
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    ProblemDetail badImage(final IllegalArgumentException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<RecipeViews.Detail> get(@PathVariable final long id) {
-        return ResponseEntity.of(service.get(id));
-    }
-
-    @PostMapping
-    public ResponseEntity<RecipeViews.Detail> create(@Valid @RequestBody final RecipeInput input) {
-        final RecipeViews.Detail created = service.create(input);
-        return ResponseEntity.created(URI.create("/api/recipes/" + created.id())).body(created);
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<RecipeViews.Detail> update(@PathVariable final long id,
-                                                     @Valid @RequestBody final RecipeInput input) {
-        return ResponseEntity.of(service.update(id, input));
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable final long id) {
-        return service.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
-    }
-
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ProblemDetail conflict() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "the recipe was changed in the meantime, reload it");
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ProblemDetail badImage(final IllegalArgumentException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 }

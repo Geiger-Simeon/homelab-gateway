@@ -72,11 +72,11 @@ public class RecipeSeedMigration implements JavaMigration {
             ps.setString(1, r.title());
             ps.setString(2, r.category().name());
             ps.setInt(3, r.servings());
-            setInt(ps, 4, r.durationMinutes());
-            setInt(ps, 5, r.kcalPerServing());
-            setInt(ps, 6, r.proteinPerServing());
-            setInt(ps, 7, r.fatPerServing());
-            setInt(ps, 8, r.carbsPerServing());
+            ps.setObject(4, r.durationMinutes(), Types.INTEGER);
+            ps.setObject(5, r.kcalPerServing(), Types.INTEGER);
+            ps.setObject(6, r.proteinPerServing(), Types.INTEGER);
+            ps.setObject(7, r.fatPerServing(), Types.INTEGER);
+            ps.setObject(8, r.carbsPerServing(), Types.INTEGER);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 keys.next();
@@ -128,14 +128,6 @@ public class RecipeSeedMigration implements JavaMigration {
                 ps.setString(3, lines.get(i));
                 ps.executeUpdate();
             }
-        }
-    }
-
-    private static void setInt(final PreparedStatement ps, final int index, final Integer value) throws SQLException {
-        if (value == null) {
-            ps.setNull(index, Types.INTEGER);
-        } else {
-            ps.setInt(index, value);
         }
     }
 }
