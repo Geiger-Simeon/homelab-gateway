@@ -9,6 +9,9 @@ spring:
     password: ""
 
 portal:
+  calories:
+    bls-file: dev/bls-sample.csv
+
   system-status-file: dev/system-status.json
   # the example file is old, keep it from showing up as outdated
   system-status-max-age: 3650d
