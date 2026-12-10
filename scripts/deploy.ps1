@@ -86,6 +86,10 @@ if (Test-Path 'portal-dist') { Remove-Item -Recurse -Force 'portal-dist' }
 New-Item -ItemType Directory 'portal-dist' | Out-Null
 Copy-Item $jars[0].FullName 'portal-dist\homelab-portal.jar'
 Copy-Item -Recurse $browser 'portal-dist\browser'
+# start page on the bare domain, same frontend workspace
+$start = 'portal\frontend\dist\start\browser'
+if (-not (Test-Path "$start\index.html")) { throw "$start\index.html missing, build the frontend first" }
+Copy-Item -Recurse $start 'portal-dist\start'
 
 Prepare $VpsIp
 Prepare $PiIp 'portal-dist'
