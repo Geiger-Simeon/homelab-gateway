@@ -26,6 +26,8 @@ For the data:
 - the starting recipes come in through a Flyway Java migration from `recipes/seed.json`, so they are inserted exactly once and later edits stay in the database
 - categories, tags and units are fixed enums in the backend; the API rejects anything else, the form only offers these values (`GET /api/recipes/schema`)
 - one shared recipe book for everyone with `app-rezepte`, no owner per recipe; reading is also allowed for `app-kalorien`, writing only for `app-rezepte`
+- shopping list and kcal filters belong to one user, keyed by the Entra object id (`oid`); nobody sees another user's list
+- one photo per recipe as a blob in the same database, so one dump covers it; the browser scales it to 1600 px JPEG (drops EXIF location), the API checks the magic bytes and 3 MiB
 - concurrent edits use optimistic locking (`version`), the second save gets `409`
 - dev profile and tests use H2 in memory in MariaDB mode; H2 is left out of the packaged jar
 
@@ -34,6 +36,7 @@ For the data:
 - no DNS, certificate, VPS or Entra changes for new apps; the tile links to `/rezepte`
 - the app roles `app-rezepte` and `app-kalorien` now guard the API instead of a hostname in nginx; access to the page itself is any portal role, the API answers `403` without the app role
 - all own apps share one JVM and one deployment: a bug in one can take the others down, a release always ships all of them
-- the backup concept now has to cover the `homelab_portal` database, not only Nextcloud
+- the backup concept now has to cover the `homelab_portal` database, not only Nextcloud; with photos it grows by a few hundred KB per recipe
+- nginx allows 4 MB request bodies on `/api/` for the photo upload
 - H2 in MariaDB mode is close but not identical; migrations were checked against a real MariaDB once and should be on every schema change
 - new categories or tags need a code change and a release, which is intended (no ad-hoc tags)

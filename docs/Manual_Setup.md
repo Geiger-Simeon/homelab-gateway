@@ -297,7 +297,7 @@ Browser, each login in a new private window:
 | `<USER>@` with `app-nextcloud` | portal with the Nextcloud tile, status online |
 | `<USER>@` with `portal-admin` | system panel visible |
 | `<USER>@` with an `app-*` role but not `portal-admin` | no system panel, `/api/system` gives `403` |
-| `<USER>@` with `app-rezepte` | Rezeptbuch tile opens `/rezepte`, create, edit, delete a test recipe |
+| `<USER>@` with `app-rezepte` | Rezeptbuch tile opens `/rezepte`, create, edit, delete a test recipe; a phone photo uploads (no `413`); two recipes on the shopping list add up |
 | `<USER>@` without `app-rezepte` | `/rezepte` shows "Die Rezepte konnten nicht geladen werden.", `/api/recipes` gives `403` |
 | `test-unassigned@` | Entra error page (AADSTS50105) |
 | Global Admin | passes Entra, oauth2-proxy answers `403` |

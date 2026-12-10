@@ -893,7 +893,10 @@ Decision in ADR 0025. Built and tested locally only, not deployed to `pi-test` y
 - Flyway Java migration `RecipeSeedMigration` (version 1.2) is a Spring bean; Spring Boot hands every `JavaMigration` bean to Flyway, no `db.migration` package needed
 - `@JdbcTypeCode(SqlTypes.VARCHAR)` on the enum columns: Hibernate otherwise expects a native `enum` column on MariaDB and `ddl-auto: validate` fails against `VARCHAR`
 - H2 has `runtime` scope for the dev profile, the `repackage` execution of the Spring Boot plugin leaves it out of the jar (`unzip -l` shows no `h2-*.jar`)
-- checked against MariaDB 10.11: migrations, schema validation, create/update/delete through the UI
+- shopping list, photos and kcal filters from the prototype kept (V1_3): list and filters per user (`oid`), photo as `LONGBLOB` in `recipe_photo`, `recipe.photo_version` busts the browser cache; ingredients got `pantry` (unticked when adding to the list) and an aisle
+- photos are written with plain JDBC; inside one test transaction the JPA cache still shows the old `photo_version`, the test clears the `EntityManager`
+- nginx `client_max_body_size 4m` on `/api/` for the photo upload, default 1 MB is too small for a 1600 px JPEG
+- checked against MariaDB 10.11: migrations, schema validation, create/update/delete, photo upload, shopping list through the UI
 - Router added to the frontend: initial bundle grew from about 390 kB to 630 kB (130 kB transferred), budget warning raised to 700 kB
 
 ```bash

@@ -106,7 +106,7 @@ flowchart LR
 | `user_oidc`        | Pi   | OIDC login against Entra ID, maps app roles to groups, rejects users without an `nc-` role | done (VM) |
 | Portal frontend    | Pi   | Angular start page, tiles per app role, system overview for `portal-admin`, served by nginx as static files | done (VM) |
 | Portal API         | Pi   | Spring Boot on `127.0.0.1:8081`, Spring Security resource server that validates the Entra ID token forwarded by oauth2-proxy, service status, system status file | done (VM) |
-| Recipe book        | Pi   | route `/rezepte` of the portal: list with search and filters, detail with servings scaling, create, edit, delete; fixed categories, tags and units ([ADR 0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md)) | done (local) |
+| Recipe book        | Pi   | route `/rezepte` of the portal: list with search and filters, detail with servings scaling, create, edit, delete, photo per recipe, shopping list and kcal filters per user; fixed categories, tags and units ([ADR 0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md)) | done (local) |
 | Portal database    | Pi   | MariaDB database `homelab_portal` next to `nextcloud`, schema through Flyway in the portal API | done (local) |
 | Auth proxy         | Pi   | oauth2-proxy on `127.0.0.1:4180` in front of the portal (later own apps), login against the Entra app "portal", sessions in Redis, only users with a portal app role ([ADR 0019](../adr/0019-put-oauth2-proxy-in-front-of-the-portal.md)) | done (VM) |
 

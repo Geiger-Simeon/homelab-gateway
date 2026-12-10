@@ -54,6 +54,14 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `POST /api/recipes` | `app-rezepte` | creates, `201` with `Location` |
 | `PUT /api/recipes/{id}` | `app-rezepte` | replaces, body needs the `version` it was loaded with, `409` if someone saved in between |
 | `DELETE /api/recipes/{id}` | `app-rezepte` | `204`, `404` if it doesn't exist |
+| `GET /api/recipes/{id}/photo` | `app-rezepte`, `app-kalorien` | the photo, cached for a year (the URL carries `?v=<photoVersion>`) |
+| `PUT /api/recipes/{id}/photo` | `app-rezepte` | raw JPEG, PNG or WebP body up to 3 MiB, returns the new `photoVersion` |
+| `DELETE /api/recipes/{id}/photo` | `app-rezepte` | removes the photo |
+| `GET`, `PUT /api/recipes/filters` | `GET` both roles, `PUT` `app-rezepte` | the user's kcal filters, defaults Mittagessen 500 to 700 and Abendessen 700 to 1000 until saved |
+| `GET /api/shopping` | `app-rezepte` | the user's shopping list with the recipes it came from |
+| `POST /api/shopping` | `app-rezepte` | adds scaled lines of one recipe, same name and unit add up |
+| `PATCH`, `DELETE /api/shopping/items/{id}` | `app-rezepte` | tick or remove one item |
+| `DELETE /api/shopping[?done=true]` | `app-rezepte` | empties the list, or only the ticked items |
 
 Without a valid token every endpoint answers `401`. Spring Security guards all of `/api/**`, so new endpoints are covered automatically.
 
