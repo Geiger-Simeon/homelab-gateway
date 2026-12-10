@@ -151,7 +151,7 @@ class PortalControllerTest {
     @Test
     void givenPlannedServiceRole_whenGettingServices_thenStatusIsPlanned() throws Exception {
         // given
-        final var request = get("/api/services").with(user("app-rezepte"));
+        final var request = get("/api/services").with(user("app-jellyfin"));
 
         // when
         final var result = mvc.perform(request);
@@ -159,7 +159,7 @@ class PortalControllerTest {
         // then
         result.andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].id").value("rezepte"))
+                .andExpect(jsonPath("$[0].id").value("jellyfin"))
                 .andExpect(jsonPath("$[0].status").value("PLANNED"));
     }
 

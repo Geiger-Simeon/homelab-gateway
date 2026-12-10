@@ -403,6 +403,22 @@ put "$tmp" /etc/homelab-portal/portal.env 0640 && portal_changed=1
 rm -f "$tmp"
 chgrp homelab-portal /etc/homelab-portal/portal.env
 render "$REPO_DIR/configs/pi/etc/homelab-portal/application.yml" /etc/homelab-portal/application.yml && portal_changed=1
+# own database for the portal apps (recipes, ...), password generated once, flyway creates the tables
+if [[ ! -f /etc/homelab-portal/db.env ]]; then
+    (umask 027 && printf 'PORTAL_DB_PASSWORD="%s"\n' "$(head -c 24 /dev/urandom | base64 | tr -d '/+=')" \
+        > /etc/homelab-portal/db.env)
+    chgrp homelab-portal /etc/homelab-portal/db.env
+    portal_changed=1
+fi
+portal_db_pass=$(sed -n 's/^PORTAL_DB_PASSWORD="\(.*\)"$/\1/p' /etc/homelab-portal/db.env)
+mariadb <<SQL
+CREATE DATABASE IF NOT EXISTS homelab_portal CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'homelab_portal'@'localhost' IDENTIFIED BY '${portal_db_pass}';
+ALTER USER 'homelab_portal'@'localhost' IDENTIFIED BY '${portal_db_pass}';
+GRANT ALL PRIVILEGES ON homelab_portal.* TO 'homelab_portal'@'localhost';
+FLUSH PRIVILEGES;
+SQL
+unset portal_db_pass
 if [[ -f $PORTAL_DIST/homelab-portal.jar ]]; then
     put "$PORTAL_DIST/homelab-portal.jar" /opt/homelab-portal/homelab-portal.jar && portal_changed=1
     if ! diff -rq "$PORTAL_DIST/browser" /var/www/portal > /dev/null 2>&1; then

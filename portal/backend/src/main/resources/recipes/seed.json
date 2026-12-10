@@ -1,0 +1,1220 @@
+[
+  {
+    "title": "Hähnchen-Reis-Pfanne mit Brokkoli",
+    "category": "HAUPTGERICHT",
+    "servings": 4,
+    "kcalPerServing": 943,
+    "proteinPerServing": 63,
+    "tags": [
+      "EINFRIERBAR"
+    ],
+    "ingredientGroups": [
+      {
+        "name": null,
+        "ingredients": [
+          {
+            "amount": 800,
+            "unit": "G",
+            "name": "Hähnchenbrustfilet",
+            "note": "in Streifen"
+          },
+          {
+            "amount": 500,
+            "unit": "G",
+            "name": "Basmati- oder Jasminreis",
+            "note": "roh"
+          },
+          {
+            "amount": 400,
+            "unit": "G",
+            "name": "Brokkoli"
+          },
+          {
+            "amount": 80,
+            "unit": "G",
+            "name": "Erdnüsse"
+          }
+        ]
+      },
+      {
+        "name": "Marinade",
+        "ingredients": [
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Sesamöl, geröstet"
+          },
+          {
+            "amount": 4,
+            "unit": "EL",
+            "name": "Sojasauce"
+          },
+          {
+            "amount": 2,
+            "unit": "ZEHE",
+            "name": "Knoblauch",
+            "note": "gepresst"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "Ingwer",
+            "note": "frisch gerieben"
+          },
+          {
+            "amount": 1,
+            "unit": "PRISE",
+            "name": "Salz",
+            "scalable": false
+          },
+          {
+            "amount": 1,
+            "unit": "PRISE",
+            "name": "Pfeffer",
+            "scalable": false
+          }
+        ]
+      },
+      {
+        "name": "Zum Anbraten",
+        "ingredients": [
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Sesamöl"
+          }
+        ]
+      },
+      {
+        "name": "Sauce",
+        "ingredients": [
+          {
+            "amount": 300,
+            "unit": "ML",
+            "name": "Hühner- oder Gemüsebrühe"
+          },
+          {
+            "amount": 3,
+            "unit": "EL",
+            "name": "Sojasauce"
+          },
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Speisestärke"
+          },
+          {
+            "amount": 1,
+            "unit": "EL",
+            "name": "Honig"
+          },
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Reisessig"
+          },
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Wasser",
+            "note": "kalt"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Marinade aus Sesamöl, Sojasauce, Knoblauch, Ingwer, Salz und Pfeffer verrühren.",
+      "Hähnchen in die Marinade geben, gut vermischen, abdecken und 24 Stunden im Kühlschrank durchziehen lassen.",
+      "Brühe, Sojasauce, Honig und Reisessig für die Sauce verrühren. Stärke separat mit dem kalten Wasser glattrühren.",
+      "Reis nach Packungsanweisung kochen.",
+      "Brokkoli in kleine Röschen teilen (TK-Brokkoli direkt gefroren und etwas früher in die Pfanne geben).",
+      "Sesamöl in einer großen Pfanne erhitzen, Hähnchen abtropfen lassen (Marinade aufheben) und bei mittlerer bis hoher Hitze ca. 8 Minuten durchgaren.",
+      "Restliche Marinade dazugeben und ca. 1 Minute kräftig aufkochen, damit sie nach dem Kontakt mit rohem Hähnchen sicher ist.",
+      "Brokkoli dazugeben und ca. 5 Minuten mitbraten, bis er bissfest ist.",
+      "Angerührte Sauce dazugeben und aufkochen.",
+      "Stärke-Wasser-Mischung einrühren und unter Rühren ca. 2 Minuten köcheln, bis die Sauce sämig wird.",
+      "Erdnüsse unterrühren und abschmecken.",
+      "Reis unterheben oder separat servieren.",
+      "Auf Portionsboxen verteilen, abkühlen lassen, einfrieren oder kühl lagern."
+    ],
+    "notes": [
+      "Nach dem Einfrieren kann die Sauce dicker werden. Beim Aufwärmen einen Schluck Brühe oder Wasser dazugeben."
+    ]
+  },
+  {
+    "title": "Linsen-Bolognese mit Nudeln",
+    "category": "HAUPTGERICHT",
+    "servings": 4,
+    "kcalPerServing": 865,
+    "proteinPerServing": 38,
+    "tags": [
+      "EINFRIERBAR",
+      "VEGETARISCH"
+    ],
+    "ingredientGroups": [
+      {
+        "name": null,
+        "ingredients": [
+          {
+            "amount": 250,
+            "unit": "G",
+            "name": "rote Linsen",
+            "note": "getrocknet"
+          },
+          {
+            "amount": 500,
+            "unit": "G",
+            "name": "Nudeln (Fusilli oder Penne)",
+            "note": "roh"
+          },
+          {
+            "amount": 800,
+            "unit": "G",
+            "name": "gehackte Tomaten"
+          },
+          {
+            "amount": 2,
+            "unit": "STUECK",
+            "name": "Zwiebel",
+            "note": "gewürfelt"
+          },
+          {
+            "amount": 2,
+            "unit": "ZEHE",
+            "name": "Knoblauch",
+            "note": "gehackt"
+          },
+          {
+            "amount": 4,
+            "unit": "EL",
+            "name": "Olivenöl"
+          },
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Tomatenmark"
+          },
+          {
+            "amount": 60,
+            "unit": "G",
+            "name": "Parmesan",
+            "note": "gerieben"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "Oregano",
+            "note": "getrocknet"
+          },
+          {
+            "amount": 400,
+            "unit": "ML",
+            "name": "Wasser"
+          },
+          {
+            "amount": 1,
+            "unit": "PRISE",
+            "name": "Salz",
+            "scalable": false
+          },
+          {
+            "amount": 1,
+            "unit": "PRISE",
+            "name": "Pfeffer",
+            "scalable": false
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Olivenöl in einem großen Topf erhitzen, Zwiebeln und Knoblauch glasig dünsten.",
+      "Linsen dazugeben und kurz mitrösten.",
+      "Tomatenmark einrühren und kurz anrösten.",
+      "Tomaten und Wasser dazugeben, aufkochen und bei mittlerer Hitze ca. 20 Minuten köcheln, bis die Linsen weich sind.",
+      "Mit Oregano, Salz und Pfeffer abschmecken.",
+      "Parallel die Nudeln nach Packungsanweisung in Salzwasser kochen (ca. 10 Minuten).",
+      "Nudeln abgießen und mit der Bolognese vermischen oder getrennt in die Boxen geben.",
+      "Mit Parmesan bestreuen, auf Portionsboxen verteilen, abkühlen lassen, einfrieren oder kühl lagern."
+    ],
+    "notes": []
+  },
+  {
+    "title": "Rindergulasch mit Kartoffeln",
+    "category": "HAUPTGERICHT",
+    "servings": 4,
+    "durationMinutes": 150,
+    "kcalPerServing": null,
+    "proteinPerServing": 55,
+    "tags": [
+      "EINFRIERBAR"
+    ],
+    "ingredientGroups": [
+      {
+        "name": null,
+        "ingredients": [
+          {
+            "amount": 1000,
+            "unit": "G",
+            "name": "Rindergulasch (Wade oder Schulter)"
+          },
+          {
+            "amount": 1500,
+            "unit": "G",
+            "name": "Kartoffeln",
+            "note": "festkochend"
+          },
+          {
+            "amount": 500,
+            "unit": "G",
+            "name": "Zwiebeln"
+          },
+          {
+            "amount": 4,
+            "unit": "EL",
+            "name": "Öl"
+          },
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Tomatenmark"
+          },
+          {
+            "name": "Paprikapulver"
+          },
+          {
+            "amount": 300,
+            "amountMax": 350,
+            "unit": "ML",
+            "name": "Wasser"
+          },
+          {
+            "amount": 200,
+            "unit": "G",
+            "name": "Schmand"
+          },
+          {
+            "name": "Salz"
+          },
+          {
+            "name": "Pfeffer"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Fleisch trocken tupfen, salzen und pfeffern.",
+      "Öl im Topf stark erhitzen, Fleisch portionsweise scharf anbraten (2 bis 3 Durchgänge), herausnehmen.",
+      "Zwiebeln im gleichen Topf andünsten, bis sie glasig sind.",
+      "Tomatenmark kurz mitrösten, reichlich Paprikapulver dazu, sofort mit dem Wasser ablöschen.",
+      "Fleisch zurück in den Topf. Die Flüssigkeit sollte das Fleisch zu zwei Dritteln bis knapp bedecken.",
+      "Deckel drauf, bei kleiner Hitze ca. 1,5 Stunden köcheln. Ab und zu umrühren, bei Bedarf Wasser nachgießen.",
+      "Kartoffeln schälen und in 3 bis 4 cm große Stücke schneiden.",
+      "Ca. 25 bis 30 Minuten vor Ende die Kartoffeln dazugeben. Sind sie nicht bedeckt, heißes Wasser nachgießen.",
+      "Garprobe: Ein Messer sollte ohne Widerstand durch die Kartoffeln gleiten.",
+      "Kurz vor dem Servieren Schmand einrühren, nicht mehr aufkochen. Mit Salz und Pfeffer abschmecken."
+    ],
+    "notes": [
+      "Komplett abkühlen lassen, nicht heiß einfrieren.",
+      "Auftauen im Kühlschrank über Nacht, dann im Topf bei kleiner Hitze aufwärmen."
+    ]
+  },
+  {
+    "title": "Schweinegeschnetzeltes mit Champignons und Spätzle",
+    "category": "HAUPTGERICHT",
+    "servings": 4,
+    "durationMinutes": 35,
+    "kcalPerServing": 900,
+    "proteinPerServing": 59,
+    "tags": [
+      "EINFRIERBAR"
+    ],
+    "ingredientGroups": [
+      {
+        "name": null,
+        "ingredients": [
+          {
+            "amount": 800,
+            "unit": "G",
+            "name": "Schweinegeschnetzeltes"
+          },
+          {
+            "amount": 400,
+            "unit": "G",
+            "name": "Champignons",
+            "note": "in Scheiben"
+          },
+          {
+            "amount": 2,
+            "unit": "STUECK",
+            "name": "Zwiebel",
+            "note": "gewürfelt"
+          },
+          {
+            "amount": 300,
+            "unit": "G",
+            "name": "Schmand"
+          },
+          {
+            "amount": 200,
+            "unit": "ML",
+            "name": "Brühe"
+          },
+          {
+            "amount": 500,
+            "unit": "G",
+            "name": "Spätzle",
+            "note": "trocken"
+          },
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Mehl"
+          },
+          {
+            "amount": 3,
+            "unit": "EL",
+            "name": "Öl"
+          },
+          {
+            "name": "Salz"
+          },
+          {
+            "name": "Pfeffer"
+          },
+          {
+            "name": "Paprikapulver"
+          },
+          {
+            "name": "Petersilie",
+            "note": "optional"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Fleisch mit Salz, Pfeffer und Mehl vermischen, sodass es leicht bemehlt ist.",
+      "Wasser für die Spätzle aufsetzen und salzen.",
+      "2 EL Öl stark erhitzen, Fleisch portionsweise scharf anbraten, herausnehmen.",
+      "Restliches Öl in die Pfanne, Zwiebeln 2 Minuten anschwitzen, Champignons 5 Minuten mitbraten, bis sie Farbe haben.",
+      "Brühe angießen, kurz aufkochen, Schmand und Paprikapulver einrühren.",
+      "Fleisch zurück in die Pfanne und 5 Minuten bei kleiner Hitze ziehen lassen, nicht mehr kochen.",
+      "Spätzle nach Packungsanweisung kochen, abgießen, unterheben oder separat servieren.",
+      "Mit Salz und Pfeffer abschmecken, Petersilie darüber."
+    ],
+    "notes": [
+      "Zum Einfrieren die Spätzle mit in die Soße geben, nicht trocken einfrieren.",
+      "Auftauen über Nacht im Kühlschrank, dann mit einem Schuss Milch oder Wasser sanft erwärmen."
+    ]
+  },
+  {
+    "title": "Käsespätzle mit Speck und Röstzwiebeln",
+    "category": "HAUPTGERICHT",
+    "servings": 4,
+    "durationMinutes": 35,
+    "kcalPerServing": 955,
+    "proteinPerServing": 43,
+    "tags": [
+      "EINFRIERBAR"
+    ],
+    "ingredientGroups": [
+      {
+        "name": null,
+        "ingredients": [
+          {
+            "amount": 500,
+            "unit": "G",
+            "name": "Spätzle",
+            "note": "trocken"
+          },
+          {
+            "amount": 300,
+            "unit": "G",
+            "name": "geriebener Käse",
+            "note": "Emmentaler, Bergkäse oder Gouda"
+          },
+          {
+            "amount": 200,
+            "unit": "G",
+            "name": "Speck- oder Schinkenwürfel"
+          },
+          {
+            "amount": 500,
+            "unit": "G",
+            "name": "Zwiebeln",
+            "note": "in dünnen Ringen"
+          },
+          {
+            "amount": 40,
+            "unit": "G",
+            "name": "Butter"
+          },
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Öl"
+          },
+          {
+            "name": "Salz"
+          },
+          {
+            "name": "Pfeffer"
+          },
+          {
+            "name": "Muskat"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Zwiebelringe in Öl bei mittlerer Hitze langsam goldbraun braten (15 bis 20 Minuten). Auf Küchenpapier abtropfen lassen.",
+      "Spätzle nach Packungsanweisung in Salzwasser kochen und abgießen.",
+      "Speckwürfel ohne zusätzliches Fett knusprig auslassen.",
+      "Spätzle, Butter und die Hälfte des Käses bei kleiner Hitze vermischen, bis der Käse geschmolzen ist. Mit Salz, Pfeffer und Muskat abschmecken.",
+      "In Portionsschalen füllen, restlichen Käse und Speck darüber geben und kurz überbacken.",
+      "Röstzwiebeln erst beim Servieren daraufgeben."
+    ],
+    "notes": [
+      "Röstzwiebeln separat im Kühlschrank aufbewahren (2 bis 3 Tage) oder frisch machen.",
+      "Aufwärmen im Ofen bei 180 °C ca. 20 Minuten, erst danach die Röstzwiebeln daraufgeben."
+    ]
+  },
+  {
+    "title": "Thunfisch-Couscous-Salat",
+    "category": "HAUPTGERICHT",
+    "servings": 3,
+    "kcalPerServing": 585,
+    "proteinPerServing": 43,
+    "tags": [
+      "KALT"
+    ],
+    "ingredientGroups": [
+      {
+        "name": null,
+        "ingredients": [
+          {
+            "amount": 180,
+            "unit": "G",
+            "name": "Couscous"
+          },
+          {
+            "amount": 240,
+            "unit": "ML",
+            "name": "Wasser",
+            "note": "kochend"
+          },
+          {
+            "amount": 2,
+            "unit": "DOSE",
+            "name": "Thunfisch naturell",
+            "note": "abgetropft"
+          },
+          {
+            "amount": 1,
+            "unit": "DOSE",
+            "name": "Kichererbsen",
+            "note": "abgetropft"
+          },
+          {
+            "amount": 100,
+            "unit": "G",
+            "name": "Feta"
+          },
+          {
+            "amount": 2,
+            "unit": "STUECK",
+            "name": "Paprika",
+            "note": "gewürfelt"
+          },
+          {
+            "amount": 0.5,
+            "unit": "STUECK",
+            "name": "Gurke",
+            "note": "gewürfelt"
+          }
+        ]
+      },
+      {
+        "name": "Dressing",
+        "ingredients": [
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Olivenöl"
+          },
+          {
+            "amount": 1,
+            "unit": "STUECK",
+            "name": "Zitrone",
+            "note": "Saft"
+          },
+          {
+            "name": "Salz"
+          },
+          {
+            "name": "Pfeffer"
+          },
+          {
+            "name": "Oregano"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Couscous mit dem kochenden Wasser übergießen, 5 Minuten quellen lassen, mit einer Gabel auflockern und abkühlen lassen.",
+      "Thunfisch und Kichererbsen abtropfen lassen, Feta zerbröseln, Paprika und Gurke würfeln.",
+      "Dressing aus Olivenöl, Zitronensaft, Salz, Pfeffer und Oregano anrühren.",
+      "Alles mischen und auf Boxen verteilen."
+    ],
+    "notes": [
+      "Hält im Kühlschrank ca. 3 Tage (Zubereitungstag = Tag 0)."
+    ]
+  },
+  {
+    "title": "Mezze-Box mit Bohnensalat, Tzatziki und Brötchen",
+    "category": "HAUPTGERICHT",
+    "servings": 3,
+    "kcalPerServing": 610,
+    "proteinPerServing": 43,
+    "tags": [
+      "KALT",
+      "VEGETARISCH"
+    ],
+    "ingredientGroups": [
+      {
+        "name": "Bohnensalat",
+        "ingredients": [
+          {
+            "amount": 2,
+            "unit": "DOSE",
+            "name": "weiße Bohnen",
+            "note": "abgetropft"
+          },
+          {
+            "amount": 100,
+            "unit": "G",
+            "name": "Feta"
+          },
+          {
+            "amount": 2,
+            "unit": "STUECK",
+            "name": "Tomate"
+          },
+          {
+            "amount": 0.5,
+            "unit": "STUECK",
+            "name": "rote Zwiebel"
+          },
+          {
+            "amount": 1,
+            "unit": "EL",
+            "name": "Olivenöl"
+          },
+          {
+            "name": "Essig"
+          },
+          {
+            "name": "Salz"
+          },
+          {
+            "name": "Pfeffer"
+          }
+        ]
+      },
+      {
+        "name": "Tzatziki",
+        "ingredients": [
+          {
+            "amount": 500,
+            "unit": "G",
+            "name": "Magerquark"
+          },
+          {
+            "amount": 0.5,
+            "unit": "STUECK",
+            "name": "Gurke",
+            "note": "geraspelt und ausgedrückt"
+          },
+          {
+            "amount": 1,
+            "amountMax": 2,
+            "unit": "ZEHE",
+            "name": "Knoblauch"
+          },
+          {
+            "name": "Salz"
+          },
+          {
+            "name": "Wasser"
+          }
+        ]
+      },
+      {
+        "name": "Brot",
+        "ingredients": [
+          {
+            "amount": 3,
+            "unit": "STUECK",
+            "name": "Brötchen"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Bohnen abtropfen lassen, Tomaten würfeln, Zwiebel fein schneiden, Feta zerbröseln.",
+      "Alles für den Bohnensalat mit Olivenöl, Essig, Salz und Pfeffer mischen.",
+      "Gurke raspeln und gut ausdrücken, mit Quark, Knoblauch und Salz verrühren, mit etwas Wasser cremig rühren.",
+      "Bohnensalat und Tzatziki getrennt auf die Portionen verteilen.",
+      "Brötchen separat lagern, nicht in die Box."
+    ],
+    "notes": [
+      "Das Tzatziki zieht Wasser, vor dem Essen umrühren. Haltbarkeit ca. 3 Tage.",
+      "Brötchen nicht in den Kühlschrank, dort werden sie schneller altbacken."
+    ]
+  },
+  {
+    "title": "Köfte in Tomatensoße mit Bulgur",
+    "category": "HAUPTGERICHT",
+    "servings": 4,
+    "durationMinutes": 45,
+    "kcalPerServing": 925,
+    "proteinPerServing": 46,
+    "tags": [
+      "EINFRIERBAR"
+    ],
+    "ingredientGroups": [
+      {
+        "name": "Köfte",
+        "ingredients": [
+          {
+            "amount": 800,
+            "unit": "G",
+            "name": "gemischtes Hackfleisch"
+          },
+          {
+            "amount": 1,
+            "unit": "STUECK",
+            "name": "Ei"
+          },
+          {
+            "amount": 50,
+            "unit": "G",
+            "name": "Semmelbrösel"
+          },
+          {
+            "amount": 1,
+            "unit": "STUECK",
+            "name": "Zwiebel",
+            "note": "sehr fein gewürfelt"
+          },
+          {
+            "amount": 2,
+            "unit": "ZEHE",
+            "name": "Knoblauch",
+            "note": "gepresst"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "Kreuzkümmel"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "Paprikapulver"
+          },
+          {
+            "amount": 1,
+            "unit": "HANDVOLL",
+            "name": "Petersilie",
+            "note": "fein gehackt"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "Salz"
+          },
+          {
+            "name": "Pfeffer"
+          },
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Öl"
+          }
+        ]
+      },
+      {
+        "name": "Tomatensoße",
+        "ingredients": [
+          {
+            "amount": 1,
+            "unit": "STUECK",
+            "name": "Zwiebel"
+          },
+          {
+            "amount": 2,
+            "unit": "ZEHE",
+            "name": "Knoblauch"
+          },
+          {
+            "amount": 800,
+            "unit": "G",
+            "name": "gehackte Tomaten"
+          },
+          {
+            "amount": 1,
+            "unit": "EL",
+            "name": "Tomatenmark"
+          },
+          {
+            "amount": 1,
+            "unit": "PRISE",
+            "name": "Zucker",
+            "scalable": false
+          },
+          {
+            "name": "Salz"
+          },
+          {
+            "name": "Pfeffer"
+          },
+          {
+            "name": "Paprikapulver"
+          }
+        ]
+      },
+      {
+        "name": "Bulgur",
+        "ingredients": [
+          {
+            "amount": 300,
+            "unit": "G",
+            "name": "Bulgur",
+            "note": "roh"
+          },
+          {
+            "amount": 600,
+            "unit": "ML",
+            "name": "Wasser"
+          },
+          {
+            "amount": 1,
+            "unit": "PRISE",
+            "name": "Salz",
+            "scalable": false
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Hack, Ei, Semmelbrösel, Zwiebel, Knoblauch, Gewürze, Petersilie, Salz und Pfeffer gut durchkneten.",
+      "Ca. 16 längliche Köfte formen (ca. 50 g pro Stück). Mit nassen Händen klebt der Teig weniger.",
+      "Öl in einem tiefen Topf erhitzen, Köfte portionsweise rundum ca. 4 Minuten anbraten, herausnehmen.",
+      "Im Bratfett die Zwiebel für die Soße ca. 3 Minuten andünsten, Knoblauch kurz mitbraten.",
+      "Tomatenmark 1 Minute mitrösten, Tomaten dazu, mit Zucker, Salz, Pfeffer und Paprikapulver würzen, aufkochen.",
+      "Köfte zurück in die Soße, Deckel auf, bei kleiner Hitze ca. 15 Minuten ziehen lassen, einmal wenden. Kerntemperatur mindestens 70 °C.",
+      "Parallel Bulgur mit Wasser und Salz aufkochen, zugedeckt 10 bis 12 Minuten quellen lassen, auflockern.",
+      "Soße abschmecken, bei Bedarf einen Schuss Wasser ergänzen.",
+      "Auf Portionsboxen verteilen, komplett abkühlen lassen, einfrieren oder kühl lagern."
+    ],
+    "notes": [
+      "Haltbarkeit: Gefrierschrank ca. 2 bis 3 Monate, Kühlschrank ca. 3 Tage.",
+      "Auftauen über Nacht im Kühlschrank, dann durchgehend heiß erhitzen (mindestens 70 °C)."
+    ]
+  },
+  {
+    "title": "Schoko-Proteinkuchen",
+    "category": "DESSERT",
+    "servings": 4,
+    "kcalPerServing": 235,
+    "proteinPerServing": 15,
+    "tags": [
+      "VEGETARISCH"
+    ],
+    "ingredientGroups": [
+      {
+        "name": null,
+        "ingredients": [
+          {
+            "amount": 90,
+            "unit": "G",
+            "name": "Weizenmehl"
+          },
+          {
+            "amount": 40,
+            "unit": "G",
+            "name": "Schokoproteinpulver"
+          },
+          {
+            "amount": 0,
+            "amountMax": 30,
+            "unit": "G",
+            "name": "Erythrit"
+          },
+          {
+            "amount": 2,
+            "unit": "STUECK",
+            "name": "Ei"
+          },
+          {
+            "amount": 130,
+            "unit": "ML",
+            "name": "laktosefreie Milch"
+          },
+          {
+            "amount": 25,
+            "unit": "ML",
+            "name": "Sonnenblumenöl"
+          },
+          {
+            "amount": 50,
+            "unit": "G",
+            "name": "Naturjoghurt",
+            "note": "3,5 %"
+          },
+          {
+            "amount": 1.5,
+            "unit": "TL",
+            "name": "Backpulver"
+          },
+          {
+            "amount": 1,
+            "unit": "PRISE",
+            "name": "Salz",
+            "scalable": false
+          },
+          {
+            "name": "Vanille",
+            "note": "optional"
+          },
+          {
+            "name": "Öl zum Einfetten"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Heißluftfritteuse auf 145 bis 150 °C vorheizen, Glasform (ca. 18 cm) dünn einfetten.",
+      "Optional gegen den rohen Kern: eine gefettete, ofenfeste Tasse oder eine fest gedrückte, gefettete Alufolienkugel (ca. 4 bis 5 cm) in die Mitte der Form stellen, wie bei einem Gugelhupf.",
+      "Mehl, Proteinpulver, Backpulver, Salz (und ggf. Erythrit) mischen.",
+      "Eier, Milch, Öl, Joghurt und Vanille dazugeben und glatt rühren. Ist der Teig zu fest, einen Schuss Milch ergänzen.",
+      "Probieren und bei Bedarf Erythrit unterrühren (Fingerspitze reicht, rohe Eier).",
+      "Teig in die Form füllen (maximal zur Hälfte bis zu zwei Dritteln) und glatt streichen.",
+      "Form von Anfang an mit Alufolie abdecken und die Folie am Rand andrücken, damit der Lüfter sie nicht anhebt.",
+      "Ca. 45 bis 50 Minuten mit Folie backen, dann Folie abnehmen und ca. 7 Minuten ohne Folie weiterbacken (gesamt ca. 52 bis 57 Minuten).",
+      "Ab Minute 45 mit einem Stäbchen genau in der Mitte testen. Klebt noch flüssiger Teig dran, mit Folie in 5-Minuten-Schritten nachbacken.",
+      "Ca. 10 Minuten in der Form ruhen lassen (gart nach), dann gut abkühlen lassen und erst danach schneiden."
+    ],
+    "notes": [
+      "Bei anderer Portionszahl passt die 18-cm-Form nicht mehr, Backzeit dann neu testen.",
+      "Gut abgedeckt hält der Kuchen ein bis zwei Tage."
+    ]
+  },
+  {
+    "title": "Protein-Schokopudding aus gekochten Eiern",
+    "category": "DESSERT",
+    "servings": 2,
+    "durationMinutes": 10,
+    "kcalPerServing": 345,
+    "proteinPerServing": 32,
+    "tags": [
+      "VEGETARISCH"
+    ],
+    "ingredientGroups": [
+      {
+        "name": null,
+        "ingredients": [
+          {
+            "amount": 6,
+            "unit": "STUECK",
+            "name": "Ei (M)",
+            "note": "hart gekocht und geschält"
+          },
+          {
+            "amount": 30,
+            "unit": "G",
+            "name": "Backkakao"
+          },
+          {
+            "amount": 160,
+            "unit": "G",
+            "name": "Magerquark"
+          },
+          {
+            "amount": 20,
+            "unit": "ML",
+            "name": "Milch",
+            "note": "1,5 %"
+          },
+          {
+            "amount": 40,
+            "amountMax": 60,
+            "unit": "G",
+            "name": "Erythrit"
+          },
+          {
+            "amount": 1,
+            "unit": "PRISE",
+            "name": "Salz",
+            "note": "optional",
+            "scalable": false
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Falls noch nicht vorhanden: Eier ca. 10 Minuten hart kochen, kalt abschrecken und schälen.",
+      "Erythrit abwiegen und in einer Kaffeemühle oder einem kleinen Zerkleinerer zu feinem Pulver mahlen.",
+      "Eier, Kakao, Quark, Milch, gemahlenes Erythrit und Salz in den Mixer geben und mixen, bis eine cremige, gleichmäßige Masse entsteht.",
+      "Probieren und bei Bedarf nachsüßen, für 2 Portionen höchstens ca. 60 g Erythrit.",
+      "Auf zwei Gläser verteilen und ca. 5 Minuten im Kühlschrank fester werden lassen."
+    ],
+    "notes": [
+      "Erythrit erst nach dem Abwiegen mahlen, gemahlen ist es lockerer und Löffelmaße passen nicht mehr.",
+      "Möglichst bald essen, im Kühlschrank kann das Erythrit mit der Zeit wieder auskristallisieren."
+    ]
+  },
+  {
+    "title": "High-Protein-Lasagne mit Hüttenkäse",
+    "category": "HAUPTGERICHT",
+    "servings": 6,
+    "kcalPerServing": 705,
+    "proteinPerServing": 61,
+    "fatPerServing": 27,
+    "carbsPerServing": 53,
+    "tags": [
+      "EINFRIERBAR"
+    ],
+    "ingredientGroups": [
+      {
+        "name": "Fleischsauce",
+        "ingredients": [
+          {
+            "amount": 800,
+            "unit": "G",
+            "name": "mageres Rinderhackfleisch"
+          },
+          {
+            "amount": 20,
+            "unit": "G",
+            "name": "Olivenöl"
+          },
+          {
+            "amount": 1,
+            "unit": "STUECK",
+            "name": "Zwiebel",
+            "note": "gewürfelt"
+          },
+          {
+            "amount": 2,
+            "unit": "STUECK",
+            "name": "Karotte",
+            "note": "gewürfelt"
+          },
+          {
+            "amount": 2,
+            "unit": "STUECK",
+            "name": "Staudenselleriestange",
+            "note": "gewürfelt"
+          },
+          {
+            "amount": 800,
+            "unit": "G",
+            "name": "Tomatensauce"
+          },
+          {
+            "amount": 2,
+            "unit": "EL",
+            "name": "Tomatenmark"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "Knoblauchpulver"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "Salz"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "italienische Kräuter"
+          },
+          {
+            "amount": 0.5,
+            "unit": "TL",
+            "name": "schwarzer Pfeffer"
+          }
+        ]
+      },
+      {
+        "name": "Käsecreme",
+        "ingredients": [
+          {
+            "amount": 600,
+            "unit": "G",
+            "name": "Hüttenkäse"
+          },
+          {
+            "amount": 80,
+            "unit": "G",
+            "name": "Parmesan",
+            "note": "gerieben"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "Knoblauchpulver"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "Salz"
+          },
+          {
+            "amount": 1,
+            "unit": "TL",
+            "name": "italienische Kräuter"
+          },
+          {
+            "amount": 0.5,
+            "unit": "TL",
+            "name": "schwarzer Pfeffer"
+          }
+        ]
+      },
+      {
+        "name": "Schichten",
+        "ingredients": [
+          {
+            "amount": 16,
+            "unit": "STUECK",
+            "name": "Lasagneblatt"
+          },
+          {
+            "amount": 200,
+            "unit": "G",
+            "name": "Mozzarella",
+            "note": "gerieben"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Ofen auf 180 °C vorheizen.",
+      "Hackfleisch in der Pfanne anbraten, bis es durchgegart ist, überschüssige Flüssigkeit abgießen und beiseitestellen.",
+      "Hüttenkäse, Parmesan und die Gewürze für die Käsecreme in eine Schüssel geben und mit dem Stabmixer glatt pürieren.",
+      "Olivenöl in der Pfanne erhitzen, Zwiebel, Karotten und Sellerie 3 bis 5 Minuten anbraten, bis sie leicht weich sind.",
+      "Hackfleisch zurück in die Pfanne, restliche Gewürze, Tomatensauce und Tomatenmark einrühren und 5 bis 10 Minuten köcheln, bis die Sauce leicht eingedickt ist.",
+      "Ein Drittel der Fleischsauce in die Auflaufform geben, Lasagneblätter darauflegen.",
+      "Nächstes Drittel Fleischsauce und die Hälfte der Käsecreme darauf, wieder Lasagneblätter.",
+      "Restliche Fleischsauce und Käsecreme darauf, mit einer letzten Schicht Lasagneblätter abschließen.",
+      "Mozzarella oben verteilen, mit Alufolie abdecken und 25 bis 30 Minuten backen. Die Folie in den letzten 5 Minuten entfernen."
+    ],
+    "notes": []
+  },
+  {
+    "title": "Zimtschnecken",
+    "category": "DESSERT",
+    "servings": 24,
+    "durationMinutes": 150,
+    "kcalPerServing": 205,
+    "proteinPerServing": 3,
+    "tags": [
+      "VEGETARISCH"
+    ],
+    "ingredientGroups": [
+      {
+        "name": "Teig",
+        "ingredients": [
+          {
+            "amount": 450,
+            "unit": "G",
+            "name": "Mehl",
+            "note": "plus etwas zum Ausrollen"
+          },
+          {
+            "amount": 1,
+            "unit": "PACKUNG",
+            "name": "Vanillepuddingpulver"
+          },
+          {
+            "amount": 30,
+            "unit": "G",
+            "name": "frische Hefe"
+          },
+          {
+            "amount": 60,
+            "unit": "G",
+            "name": "Zucker"
+          },
+          {
+            "amount": 50,
+            "unit": "G",
+            "name": "Butter",
+            "note": "weich"
+          },
+          {
+            "amount": 300,
+            "unit": "G",
+            "name": "Milch"
+          },
+          {
+            "amount": 1,
+            "unit": "PRISE",
+            "name": "Salz",
+            "scalable": false
+          }
+        ]
+      },
+      {
+        "name": "Zimtbutter",
+        "ingredients": [
+          {
+            "amount": 200,
+            "unit": "G",
+            "name": "Butter",
+            "note": "zimmerwarm"
+          },
+          {
+            "amount": 200,
+            "unit": "G",
+            "name": "Zucker"
+          },
+          {
+            "amount": 4,
+            "amountMax": 6,
+            "unit": "TL",
+            "name": "Zimt"
+          }
+        ]
+      },
+      {
+        "name": "Zum Bestreuen",
+        "ingredients": [
+          {
+            "name": "Zimt-Zucker"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      "Milch in einem Topf nur lauwarm erwärmen (ca. 37 °C, nicht heiß, sonst stirbt die Hefe). Hefe hineinbröckeln, 1 TL vom Teigzucker dazugeben und verrühren, bis sie sich aufgelöst hat. 5 Minuten stehen lassen.",
+      "Mehl, Puddingpulver, restlichen Teigzucker und Salz in einer großen Schüssel mischen. Hefemilch und die weiche Butter für den Teig dazugeben.",
+      "Mit den Knethaken von Küchenmaschine oder Handmixer 6 bis 8 Minuten kneten (von Hand ca. 10 Minuten), bis der Teig glatt und elastisch ist und sich vom Schüsselrand löst.",
+      "Teig zu einer Kugel formen und abgedeckt an einem warmen Ort 1 Stunde gehen lassen. In der Zeit 2 Backbleche mit Backpapier belegen.",
+      "Für die Zimtbutter Butter, Zucker und Zimt mit dem Handmixer (Rührbesen) 1 bis 2 Minuten cremig aufschlagen. Die Butter muss zimmerwarm sein, sonst lässt sie sich nicht verstreichen.",
+      "Teig halbieren. Eine Hälfte auf einer bemehlten Fläche zu einem Rechteck von 20 x 40 cm ausrollen.",
+      "Die Hälfte der Zimtbutter darauf verstreichen und ringsum 1 cm Rand frei lassen. Von der Längsseite her aufrollen, in 12 Scheiben schneiden und flach aufs Blech legen.",
+      "Mit der zweiten Teighälfte genauso verfahren. Schnecken 20 Minuten gehen lassen, währenddessen den Ofen auf 180 °C Ober-/Unterhitze vorheizen (Umluft ca. 160 °C).",
+      "Die Bleche nacheinander jeweils ca. 20 Minuten backen, bis die Schnecken goldbraun sind.",
+      "Noch warm mit Zimt-Zucker bestreuen, auf den Blechen abkühlen lassen und lauwarm oder kalt servieren."
+    ],
+    "notes": [
+      "Beim Backen läuft etwas Zimtbutter aus, ein Blech mit Rand verwenden.",
+      "Die Rolle lässt sich sauberer schneiden, wenn sie vorher 10 bis 15 Minuten kühl steht, oder mit Zahnseide."
+    ]
+  }
+]

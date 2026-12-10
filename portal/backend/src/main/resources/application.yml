@@ -8,6 +8,16 @@ spring:
     name: homelab-portal
   main:
     banner-mode: off
+  # own database next to nextcloud's in the local mariadb, setup-pi.sh creates it and the user
+  datasource:
+    url: jdbc:mariadb://localhost:3306/homelab_portal
+    username: homelab_portal
+    password: ${PORTAL_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    # flyway owns the schema (db/migration), hibernate only checks that the entities match it
+    hibernate:
+      ddl-auto: validate
 
 portal:
   admin-role: portal-admin
@@ -46,12 +56,13 @@ portal:
     rezepte:
       name: Rezeptbuch
       description: Eigene Rezepte sammeln und durchsuchen.
-      host: rezepte.homelab.test
-      url: https://rezepte.homelab.test
+      # part of the portal itself, if the tile shows the recipe book is up too
+      host: portal.homelab.test/rezepte
+      url: /rezepte
       icon: book
       color: orange
       role: app-rezepte
-      planned: true
+      status-override: ONLINE
 
     kalorien:
       name: Kalorienzähler

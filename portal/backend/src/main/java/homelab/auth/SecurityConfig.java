@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
@@ -32,6 +33,9 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     public static final String ROLES_CLAIM = "roles";
+    public static final String RECIPES_ROLE = "app-rezepte";
+    // the calorie counter takes recipes over, so its users may read them too
+    public static final String CALORIES_ROLE = "app-kalorien";
 
     private final PortalProperties properties;
 
@@ -46,6 +50,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/system").hasRole(properties.adminRole())
+                        .requestMatchers(HttpMethod.GET, "/api/recipes", "/api/recipes/**")
+                        .hasAnyRole(RECIPES_ROLE, CALORIES_ROLE)
+                        .requestMatchers("/api/recipes", "/api/recipes/**").hasRole(RECIPES_ROLE)
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(authenticationConverter())));
