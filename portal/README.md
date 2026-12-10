@@ -61,7 +61,7 @@ The frontend reloads the page once on a `401` (expired oauth2-proxy session). A 
 
 ## Database
 
-MariaDB database `homelab_portal` on the Pi ([ADR 0024](../docs/adr/0024-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, recipes `V1_x`, calorie counter `V2_x`), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
+MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, recipes `V1_x`, calorie counter `V2_x`), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
 
 | Setting              | Comes from                                                 |
 |----------------------|------------------------------------------------------------|

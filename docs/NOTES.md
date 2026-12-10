@@ -885,7 +885,7 @@ echo Q | openssl s_client -connect <NC_DOMAIN>:443 -servername <NC_DOMAIN> -grou
 
 ## Recipe book (2026-12-10)
 
-Decision in ADR 0024. Built and tested locally only, not deployed to `pi-test` yet.
+Decision in ADR 0025. Built and tested locally only, not deployed to `pi-test` yet.
 
 - route `/rezepte` of the portal instead of `rezepte.<domain>`; tile `rezepte` links to `/rezepte` with a fixed `ONLINE` status
 - MariaDB database `homelab_portal`, user and password from `setup-pi.sh` (`/etc/homelab-portal/db.env`), the unit now needs `mariadb.service`
