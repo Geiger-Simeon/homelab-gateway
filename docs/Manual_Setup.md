@@ -313,7 +313,7 @@ Token refresh: keep the portal open longer than an hour (ID token lifetime), the
 
 ## Phase 9: Let's Encrypt certificate
 
-Real domain only; with `.test` names `setup-pi.sh` keeps the self-signed certificates. One certificate for `*.<domain>` and `<domain>` through DNS-01; the bare domain redirects to the portal ([ADR 0021](adr/0021-redirect-the-bare-domain-to-the-portal.md)). netcup stays the DNS provider, only `acme.<domain>` is delegated to deSEC, and the token on the Pi may only write the challenge record there ([ADR 0020](adr/0020-get-the-certificate-with-dns-01-through-desec.md)).
+Real domain only; with `.test` names `setup-pi.sh` keeps the self-signed certificates. One certificate for `*.<domain>` and `<domain>` through DNS-01; the bare domain shows the start page with the login button ([ADR 0021](adr/0021-redirect-the-bare-domain-to-the-portal.md), [ADR 0024](adr/0024-serve-a-public-start-page-on-the-bare-domain.md)). netcup stays the DNS provider, only `acme.<domain>` is delegated to deSEC, and the token on the Pi may only write the challenge record there ([ADR 0020](adr/0020-get-the-certificate-with-dns-01-through-desec.md)).
 
 DNS at netcup (CCP > Domains > the domain > DNS, deploying the zone takes a few minutes):
 
@@ -386,8 +386,10 @@ Then `deploy.ps1` as in phase 7. New prompt on the Pi: the deSEC token, only whi
 | PC | `curl.exe -s -o NUL -w "%{http_code} verify=%{ssl_verify_result}" https://<NC_DOMAIN>/status.php` | `200 verify=0`, without `-k` |
 | PC | same for `https://<PORTAL_DOMAIN>/` | `302 verify=0` |
 | Pi | `sudo openssl x509 -in /etc/ssl/nginx/<PORTAL_DOMAIN>.crt -noout -ext subjectAltName` | `DNS:*.<domain>, DNS:<domain>` |
-| PC | `curl.exe -s -o NUL -w "%{http_code} %{redirect_url} verify=%{ssl_verify_result}" https://<domain>/` (`--resolve <domain>:443:<VPS IP>` while DNS still has the old record) | `302 https://<PORTAL_DOMAIN>/ verify=0` |
-| browser | `<domain>` | Microsoft login, then the portal |
+| PC | `curl.exe -s -o NUL -w "%{http_code} verify=%{ssl_verify_result}" https://<domain>/` (`--resolve <domain>:443:<VPS IP>` while DNS still has the old record) | `200 verify=0` |
+| PC | `curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" https://<domain>/login` | `302 https://<PORTAL_DOMAIN>/` |
+| PC | `curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" https://<domain>/gibtsnicht` | `302 https://<PORTAL_DOMAIN>/` |
+| browser | `<domain>` | start page, `Anmelden` leads to the Microsoft login, then the portal; no CSP errors in the console |
 | browser | `cloud` and `portal` | padlock, no warning; turn warnings back on where they were skipped for the test certificate |
 | portal | Nextcloud tile | online, the JVM trusts Let's Encrypt without the test CA |
 | phone, mobile data | both names, Nextcloud app | no certificate question |

@@ -16,7 +16,7 @@ Browser ---- HTTPS 443 ----> VPS ===== WireGuard =====> Raspberry Pi
 
 - The Pi sits behind CGNAT and opens the tunnel itself, nothing is forwarded on the home router.
 - The VPS only reads the hostname from the TLS handshake (SNI) and forwards known names. TLS ends on the Pi.
-- `cloud.<domain>` is Nextcloud, `portal.<domain>` the start page with tiles per app, `<domain>` redirects to the portal.
+- `cloud.<domain>` is Nextcloud, `portal.<domain>` the start page with tiles per app, `<domain>` is a public start page with a login button to the portal.
 - Nextcloud logs in through OIDC (`user_oidc`), the portal sits behind oauth2-proxy. Both need an Entra app role, an Entra account alone isn't enough.
 
 ## Security
@@ -42,7 +42,7 @@ Browser ---- HTTPS 443 ----> VPS ===== WireGuard =====> Raspberry Pi
 .github/   CI workflows and Dependabot
 configs/   config files per host (vps, pi), installed by the setup scripts
 scripts/   deploy.ps1 (runs everything from a Windows PC), setup-vps.sh, setup-pi.sh
-portal/    portal frontend and backend
+portal/    portal frontend (portal and start page) and backend
 docs/      manual steps and checks, architecture (arc42), decisions (ADRs)
 ```
 
