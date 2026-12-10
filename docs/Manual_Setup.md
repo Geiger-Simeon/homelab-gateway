@@ -260,6 +260,8 @@ Entra (entra.microsoft.com):
     - Users and groups: assign `<USER>@` once per role (Entra Free takes one role per assignment), e.g. `portal-admin` and `app-nextcloud`; `test-unassigned@` stays unassigned
 4. values for `.env`: `PORTAL_CLIENT_ID="<CLIENT_ID>"` (application ID of `portal`), `PORTAL_DOMAIN`; the tenant ID is the same as for Nextcloud
 
+Before the deploy: BLS 4.0 Excel file from blsdb.de into `bls/` at the repo root (calorie counter, see `portal/README.md`).
+
 Then `deploy.ps1` as in phase 7. New on the PC: Node and Maven for the portal build (`-SkipPortalBuild` takes the existing build output). New prompt on the Pi: the client secret of the `portal` app, after the Nextcloud one, only while `/etc/oauth2-proxy/client-secret` doesn't exist. The PC's hosts file needs `portal.<domain>` on the vps IP as well.
 
 Before the first run, in the Pi-VM: `apt-cache policy openjdk-21-jre-headless` shows a candidate (same check later on Raspberry Pi OS).
@@ -279,6 +281,8 @@ Pi-VM:
 | `journalctl -u homelab-portal \| grep -i flyway` | `Successfully applied` or `Schema ... is up to date` |
 | `sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.recipe;"` | `12` after the first start, later the number of recipes |
 | `ls -l /etc/homelab-portal/db.env` | `-rw-r----- root homelab-portal` |
+| `journalctl -u homelab-portal \| grep BLS` | `imported ... BLS foods` after the first start with `bls/` filled, later `food search ready with ... BLS foods` |
+| `sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.cal_food WHERE source='BLS' AND NOT deleted;"` | about 7100 |
 
 PC (hosts entry on the vps IP):
 
@@ -299,6 +303,8 @@ Browser, each login in a new private window:
 | `<USER>@` with an `app-*` role but not `portal-admin` | no system panel, `/api/system` gives `403` |
 | `<USER>@` with `app-rezepte` | Rezeptbuch tile opens `/rezepte`, create, edit, delete a test recipe; a phone photo uploads (no `413`); two recipes on the shopping list add up |
 | `<USER>@` without `app-rezepte` | `/rezepte` shows "Die Rezepte konnten nicht geladen werden.", `/api/recipes` gives `403` |
+| `<USER>@` with `app-kalorien` | Kalorienzähler tile opens `/kalorien`; log a BLS food (e.g. Haferflocken), a recipe and an own food with barcode; week view shows the day |
+| `<USER>@` without `app-kalorien` | `/kalorien` shows "Der Tag konnte nicht geladen werden.", `/api/calories/goals` gives `403` |
 | `test-unassigned@` | Entra error page (AADSTS50105) |
 | Global Admin | passes Entra, oauth2-proxy answers `403` |
 | normal browser already signed in to Microsoft with another account | account picker, choosing `<USER>@` opens the portal |

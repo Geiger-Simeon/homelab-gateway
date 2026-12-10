@@ -86,6 +86,11 @@ if (Test-Path 'portal-dist') { Remove-Item -Recurse -Force 'portal-dist' }
 New-Item -ItemType Directory 'portal-dist' | Out-Null
 Copy-Item $jars[0].FullName 'portal-dist\homelab-portal.jar'
 Copy-Item -Recurse $browser 'portal-dist\browser'
+# food table of the calorie counter (BLS 4.0, not in the repo), optional: without it the search only has own foods
+$bls = @(Get-ChildItem 'bls' -File -Filter '*.xlsx' -ErrorAction SilentlyContinue)
+if ($bls.Count -gt 1) { throw "expected at most one .xlsx in bls, found $($bls.Count)" }
+if ($bls.Count -eq 1) { Copy-Item $bls[0].FullName 'portal-dist\bls.xlsx' }
+else { Write-Warning 'bls\*.xlsx missing, the calorie counter gets no BLS foods' }
 
 Prepare $VpsIp
 Prepare $PiIp 'portal-dist'

@@ -905,6 +905,23 @@ sudo mariadb -e "SHOW DATABASES LIKE 'homelab_portal'; SELECT version, descripti
 sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.recipe;"   # 12 after the first start
 ```
 
+## Calorie counter (2026-12-10)
+
+Decision in ADR 0027. Built and tested locally (H2 and MariaDB 10.11), not deployed to `pi-test` yet.
+
+- route `/kalorien`, tile `kalorien` links there with a fixed `ONLINE` status like the recipe book
+- requirements from the browser prototype: day view with goal, macros and meals, week view, search over BLS, recipes and own foods, recently used, saved meals, barcode for own foods, photo button as placeholder
+- BLS 4.0 is not in the repo; the sandbox could not reach blsdb.de, so the importer was only tested with the CSV sample and a minimal xlsx built in the test, not with the real 7,100-row file
+- xlsx is read with the JDK only (zip plus StAX, DTDs off), no Apache POI; column headers are matched by the BLS code at the start (`ENERCC`, `PROT625`, `FAT`, `CHO`, `SUGAR`, `FIBT`, `NACL`, `FASAT`), `-` is unknown, `TR`, `<LOQ`, `<LOD` count as 0
+- table and column names avoid SQL keywords (`entry_date`, `item_order`)
+- `BarcodeDetector` is missing in Firefox and in headless Chromium, the button only shows where the browser has it
+
+```bash
+# on the pi after the deploy
+journalctl -u homelab-portal | grep BLS
+sudo mariadb -e "SELECT source, COUNT(*) FROM homelab_portal.cal_food GROUP BY source; SELECT * FROM homelab_portal.cal_import;"
+```
+
 ## Open
 
 - [ ] fixed DHCP leases for both VMs
@@ -922,5 +939,7 @@ sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.recipe;"   # 12 after the f
 - [ ] update Nextcloud to 35.0.3 along the documented update path
 - [ ] backup for the Pi (databases `nextcloud` and `homelab_portal`, config, data)
 - [ ] recipe book: deploy and test on `pi-test` (checks in `Manual_Setup.md` phase 8)
+- [ ] calorie counter: deploy with the real BLS file and test on `pi-test` (import time and memory, checks in `Manual_Setup.md` phase 8)
+- [ ] calorie counter: meal photo analysis (button is a placeholder)
 - [ ] monitoring: Nextcloud update notification, client secret expiry, rate limit counters, certificate renewal (Let's Encrypt sends no expiry mails anymore)
 - [x] CI pipeline before the go-live (#28)
