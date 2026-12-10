@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# /usr/local/sbin/homelab-backup-stream on the pi, from the repo (ADR 0030)
+# writes one uncompressed tar stream with everything a restore needs to stdout:
+#   homelab-backup/manifest.txt   versions and contents
+#   homelab-backup/mariadb.sql    dump of every database except the system ones
+#   var/www/nextcloud/config, the nextcloud data directory (without previews), etc,
+#   var/lib/lego, var/lib/homelab-portal
+# started by the backup task on the PC: ssh key of the user homelab-backup with a forced command,
+# which runs this script through sudo; takes no arguments
+# messages go to stderr, the PC writes them into its log; stdout is the backup, nothing else goes there
+set -euo pipefail
+umask 077
+
+NC_DIR=/var/www/nextcloud
+# DATA_DIR: the staging directory for the dump goes there, not on the sd card
+# shellcheck disable=SC1091
+. /etc/default/homelab-backup
+STAGING="$DATA_DIR/backup-staging"
+
+log() { printf 'homelab-backup-stream: %s\n' "$*" >&2; }
+occ() { runuser -u www-data -- php "$NC_DIR/occ" "$@"; }
+
+[[ $# -eq 0 ]] || { log "takes no arguments"; exit 2; }
+# stdout to a terminal means a manual call without a pipe, that would flood the terminal
+[[ ! -t 1 ]] || { log "stdout is a terminal, pipe it somewhere (e.g. > /dev/null for a test)"; exit 2; }
+
+exec 9> /run/homelab-backup.lock
+flock -n 9 || { log "another backup is running"; exit 1; }
+
+maintenance_set=0
+cleanup() {
+    if [[ $maintenance_set == 1 ]]; then
+        occ maintenance:mode --off > /dev/null || log "could not switch off the nextcloud maintenance mode"
+    fi
+    rm -rf "$STAGING"
+}
+trap cleanup EXIT
+
+rm -rf "$STAGING"
+install -d -m 0700 "$STAGING/homelab-backup"
+
+datadir=$(occ config:system:get datadirectory)
+[[ -d $datadir ]] || { log "nextcloud data directory $datadir missing"; exit 1; }
+
+# database and files at the same moment: no nextcloud writes while the dump runs;
+# files changed later are only newer, occ files:scan picks them up after a restore
+if [[ $(occ config:system:get maintenance 2> /dev/null || true) != true ]]; then
+    occ maintenance:mode --on > /dev/null
+    maintenance_set=1
+fi
+
+mapfile -t dbs < <(mariadb -N -B -e 'SHOW DATABASES' \
+    | grep -vxE 'information_schema|performance_schema|mysql|sys')
+[[ ${#dbs[@]} -gt 0 ]] || { log "no databases found"; exit 1; }
+log "dumping ${dbs[*]}"
+# --single-transaction: consistent innodb snapshot without locking the tables
+# --hex-blob: photos in homelab_portal stay binary safe
+mariadb-dump --single-transaction --quick --routines --events --triggers --hex-blob \
+    --default-character-set=utf8mb4 --databases "${dbs[@]}" > "$STAGING/homelab-backup/mariadb.sql"
+
+if [[ $maintenance_set == 1 ]]; then
+    occ maintenance:mode --off > /dev/null
+    maintenance_set=0
+fi
+
+paths=(etc "${NC_DIR#/}/config" "${datadir#/}")
+for p in var/lib/lego var/lib/homelab-portal; do
+    [[ -d /$p ]] && paths+=("$p")
+done
+
+{
+    echo "created: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "nextcloud: $(occ status --output=json | jq -r .versionstring)"
+    echo "mariadb: $(mariadb -N -B -e 'SELECT VERSION()')"
+    echo "os: $(. /etc/os-release && echo "$PRETTY_NAME")"
+    echo "databases: ${dbs[*]}"
+    echo "nextcloud data directory: $datadir"
+    echo "paths: ${paths[*]}"
+} > "$STAGING/homelab-backup/manifest.txt"
+
+log "streaming ${paths[*]}"
+# previews are rebuilt by nextcloud and can be bigger than the photos themselves, cache holds
+# unfinished chunked uploads; anchored and * without / so a user folder named cache stays in
+# exit code 1 = a file changed while tar read it (nextcloud runs again), the other files are fine
+set +e
+tar --create --file=- --acls --xattrs --anchored --no-wildcards-match-slash \
+    --exclude="${datadir#/}/appdata_*/preview" \
+    --exclude="${datadir#/}/*/cache" \
+    -C "$STAGING" homelab-backup \
+    -C / "${paths[@]}"
+rc=$?
+set -e
+if [[ $rc -eq 1 ]]; then
+    log "some files changed while reading, they are in the backup as tar read them"
+    rc=0
+fi
+[[ $rc -eq 0 ]] && log "done"
+exit "$rc"
