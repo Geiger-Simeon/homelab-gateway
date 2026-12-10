@@ -43,7 +43,9 @@ describe('WeekPage', () => {
       { date: '2026-12-01', entries: 3, kcal: 2400, protein: 150 },
       { date: '2026-12-03', entries: 2, kcal: 1600, protein: 90 },
     ]);
-    http.expectOne('/api/calories/goals').flush({ kcal: 2000, protein: null, fat: null, carbs: null });
+    http
+      .expectOne('/api/calories/goals')
+      .flush({ kcal: 2000, protein: null, fat: null, carbs: null });
     await settle();
 
     // then

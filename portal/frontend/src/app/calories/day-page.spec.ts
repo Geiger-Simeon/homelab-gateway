@@ -10,7 +10,16 @@ import { Day, Nutrients } from './calories-api';
 import { DayPage } from './day-page';
 
 function n(kcal: number | null, protein = 0): Nutrients {
-  return { kcal, protein, fat: 1, carbs: 2, sugar: null, fiber: null, salt: null, saturatedFat: null };
+  return {
+    kcal,
+    protein,
+    fat: 1,
+    carbs: 2,
+    sugar: null,
+    fiber: null,
+    salt: null,
+    saturatedFat: null,
+  };
 }
 
 const DAY: Day = {
@@ -19,12 +28,39 @@ const DAY: Day = {
   total: n(2174, 106.6),
   withoutKcal: 1,
   entries: [
-    { id: 1, meal: 'BREAKFAST', kind: 'FOOD', ref: '1', name: 'Hafer Flocken', amount: 50, unit: 'GRAM',
-      perUnit: n(348, 13.2), total: n(174, 6.6) },
-    { id: 2, meal: 'DINNER', kind: 'RECIPE', ref: '7', name: 'Linsencurry', amount: 2, unit: 'PORTION',
-      perUnit: n(1000, 50), total: n(2000, 100) },
-    { id: 3, meal: 'SNACK', kind: 'RECIPE', ref: '8', name: 'Proteinriegel', amount: 1, unit: 'PORTION',
-      perUnit: n(null), total: n(null) },
+    {
+      id: 1,
+      meal: 'BREAKFAST',
+      kind: 'FOOD',
+      ref: '1',
+      name: 'Hafer Flocken',
+      amount: 50,
+      unit: 'GRAM',
+      perUnit: n(348, 13.2),
+      total: n(174, 6.6),
+    },
+    {
+      id: 2,
+      meal: 'DINNER',
+      kind: 'RECIPE',
+      ref: '7',
+      name: 'Linsencurry',
+      amount: 2,
+      unit: 'PORTION',
+      perUnit: n(1000, 50),
+      total: n(2000, 100),
+    },
+    {
+      id: 3,
+      meal: 'SNACK',
+      kind: 'RECIPE',
+      ref: '8',
+      name: 'Proteinriegel',
+      amount: 1,
+      unit: 'PORTION',
+      perUnit: n(null),
+      total: n(null),
+    },
   ],
 };
 
@@ -70,8 +106,12 @@ describe('DayPage', () => {
     expect(text).toContain('von 2.000 kcal');
     expect(text).toContain('174 drüber');
     expect(text).toContain('1 Eintrag ohne kcal');
-    expect([...el.querySelectorAll('.meal h3')].map((h) => h.textContent?.trim()))
-      .toEqual(['Frühstück', 'Mittagessen', 'Abendessen', 'Snacks']);
+    expect([...el.querySelectorAll('.meal h3')].map((h) => h.textContent?.trim())).toEqual([
+      'Frühstück',
+      'Mittagessen',
+      'Abendessen',
+      'Snacks',
+    ]);
     expect(text).toContain('Hafer Flocken');
     expect(text).toContain('2 Portionen');
   });
@@ -85,7 +125,9 @@ describe('DayPage', () => {
     const el = await render('gestern');
 
     // then
-    http.expectOne(`/api/calories/days/${iso}`).flush({ ...DAY, date: iso, entries: [], total: n(0) , withoutKcal: 0 });
+    http
+      .expectOne(`/api/calories/days/${iso}`)
+      .flush({ ...DAY, date: iso, entries: [], total: n(0), withoutKcal: 0 });
     await settle();
     expect(el.querySelector('.date')?.textContent?.trim()).toBe('Heute');
   });

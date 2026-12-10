@@ -12,18 +12,36 @@ import { NutrientTable } from './nutrient-table';
 // change amount or meal of a diary entry, or delete it
 @Component({
   selector: 'hl-entry-dialog',
-  imports: [FormsModule, MatButtonModule, MatChipsModule, MatDialogModule, MatFormFieldModule, MatInputModule,
-    NutrientTable],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatChipsModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    NutrientTable,
+  ],
   template: `
     <h2 mat-dialog-title>{{ entry.name }}</h2>
     <mat-dialog-content class="content">
       <mat-form-field class="amount">
         <mat-label>Menge</mat-label>
-        <input matInput type="number" inputmode="decimal" min="0" [step]="unitStep"
-               [ngModel]="amount()" (ngModelChange)="amount.set($event)" />
+        <input
+          matInput
+          type="number"
+          inputmode="decimal"
+          min="0"
+          [step]="unitStep"
+          [ngModel]="amount()"
+          (ngModelChange)="amount.set($event)"
+        />
         <span matTextSuffix>{{ entry.unit === 'GRAM' ? 'g' : 'Portionen' }}</span>
       </mat-form-field>
-      <mat-chip-listbox aria-label="Mahlzeit" [value]="meal()" (change)="$event.value && meal.set($event.value)">
+      <mat-chip-listbox
+        aria-label="Mahlzeit"
+        [value]="meal()"
+        (change)="$event.value && meal.set($event.value)"
+      >
         @for (m of meals; track m.id) {
           <mat-chip-option [value]="m.id">{{ m.label }}</mat-chip-option>
         }
@@ -31,17 +49,31 @@ import { NutrientTable } from './nutrient-table';
       <hl-nutrient-table [perUnit]="entry.perUnit" [unit]="entry.unit" [amount]="amount() ?? 0" />
     </mat-dialog-content>
     <mat-dialog-actions>
-      <button mat-button type="button" class="delete" (click)="remove()" [disabled]="busy()">Löschen</button>
+      <button mat-button type="button" class="delete" (click)="remove()" [disabled]="busy()">
+        Löschen
+      </button>
       <span class="spacer"></span>
       <button mat-button type="button" mat-dialog-close>Abbrechen</button>
-      <button mat-flat-button type="button" (click)="save()" [disabled]="!valid() || busy()">Speichern</button>
+      <button mat-flat-button type="button" (click)="save()" [disabled]="!valid() || busy()">
+        Speichern
+      </button>
     </mat-dialog-actions>
   `,
   styles: `
-    .content { display: flex; flex-direction: column; gap: 12px; }
-    .amount { max-width: 220px; }
-    .delete { color: var(--mat-sys-error); }
-    .spacer { flex: 1; }
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .amount {
+      max-width: 220px;
+    }
+    .delete {
+      color: var(--mat-sys-error);
+    }
+    .spacer {
+      flex: 1;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -3,7 +3,13 @@
     <mat-icon svgIcon="chevron-left" />
   </button>
   <h2 class="range">{{ label() }}</h2>
-  <button mat-icon-button type="button" (click)="go(1)" [disabled]="isCurrent()" aria-label="Nächste Woche">
+  <button
+    mat-icon-button
+    type="button"
+    (click)="go(1)"
+    [disabled]="isCurrent()"
+    aria-label="Nächste Woche"
+  >
     <mat-icon svgIcon="chevron-right" />
   </button>
 </div>
@@ -20,7 +26,9 @@
       <span class="stat-label">Ø kcal</span>
     </div>
     <div class="stat">
-      <span class="stat-value">{{ stats().protein == null ? '–' : grams(stats().protein) + ' g' }}</span>
+      <span class="stat-value">{{
+        stats().protein == null ? '–' : grams(stats().protein) + ' g'
+      }}</span>
       <span class="stat-label">Ø Eiweiß</span>
     </div>
     <div class="stat">
@@ -32,8 +40,12 @@
   <section class="card" aria-labelledby="week-title">
     <div class="card-head">
       <h3 id="week-title">Energie pro Tag</h3>
-      <mat-button-toggle-group hideSingleSelectionIndicator [value]="view()" (change)="view.set($event.value)"
-                               aria-label="Darstellung">
+      <mat-button-toggle-group
+        hideSingleSelectionIndicator
+        [value]="view()"
+        (change)="view.set($event.value)"
+        aria-label="Darstellung"
+      >
         <mat-button-toggle value="chart">Diagramm</mat-button-toggle>
         <mat-button-toggle value="table">Tabelle</mat-button-toggle>
       </mat-button-toggle-group>
@@ -47,8 +59,21 @@
           </div>
         }
         @for (d of w.rows; track d.date) {
-          <a class="col" role="listitem" [style.--bar]="d.height + '%'" [class.today]="d.today" routerLink=".." [queryParams]="dayParams(d.date)"
-             [attr.aria-label]="d.weekday + ' ' + d.short + ': ' + (d.kcal == null ? 'nichts erfasst' : kcal(d.kcal) + ' kcal')">
+          <a
+            class="col"
+            role="listitem"
+            [style.--bar]="d.height + '%'"
+            [class.today]="d.today"
+            routerLink=".."
+            [queryParams]="dayParams(d.date)"
+            [attr.aria-label]="
+              d.weekday +
+              ' ' +
+              d.short +
+              ': ' +
+              (d.kcal == null ? 'nichts erfasst' : kcal(d.kcal) + ' kcal')
+            "
+          >
             <span class="tip" aria-hidden="true">
               <b>{{ d.weekday }} {{ d.short }}</b>
               @if (d.kcal == null) {
@@ -57,7 +82,11 @@
                 {{ kcal(d.kcal) }} kcal · {{ grams(d.protein) }} g Eiweiß
               }
             </span>
-            <span class="bar" [style.height.%]="d.height" [class.over]="w.goal != null && (d.kcal ?? 0) > w.goal"></span>
+            <span
+              class="bar"
+              [style.height.%]="d.height"
+              [class.over]="w.goal != null && (d.kcal ?? 0) > w.goal"
+            ></span>
           </a>
         }
       </div>
@@ -79,7 +108,11 @@
         <tbody>
           @for (d of w.rows; track d.date) {
             <tr>
-              <th scope="row"><a routerLink=".." [queryParams]="dayParams(d.date)">{{ d.weekday }} {{ d.short }}</a></th>
+              <th scope="row">
+                <a routerLink=".." [queryParams]="dayParams(d.date)"
+                  >{{ d.weekday }} {{ d.short }}</a
+                >
+              </th>
               <td>{{ kcal(d.kcal) }}</td>
               <td>{{ d.protein == null ? '–' : grams(d.protein) + ' g' }}</td>
               <td>{{ d.entries }}</td>

@@ -9,18 +9,36 @@
     <div class="amount-row">
       <mat-form-field class="amount" subscriptSizing="dynamic">
         <mat-label>Menge</mat-label>
-        <input matInput type="number" inputmode="decimal" min="0" [step]="p.unit === 'GRAM' ? 1 : 0.25"
-               [ngModel]="amount()" (ngModelChange)="amount.set($event)" (keydown.enter)="add()" cdkFocusInitial />
+        <input
+          matInput
+          type="number"
+          inputmode="decimal"
+          min="0"
+          [step]="p.unit === 'GRAM' ? 1 : 0.25"
+          [ngModel]="amount()"
+          (ngModelChange)="amount.set($event)"
+          (keydown.enter)="add()"
+          cdkFocusInitial
+        />
         <span matTextSuffix>{{ p.unit === 'GRAM' ? 'g' : 'Portionen' }}</span>
       </mat-form-field>
-      <mat-chip-listbox aria-label="Schnellauswahl Menge" [value]="amount()"
-                        (change)="$event.value && amount.set($event.value)">
+      <mat-chip-listbox
+        aria-label="Schnellauswahl Menge"
+        [value]="amount()"
+        (change)="$event.value && amount.set($event.value)"
+      >
         @for (q of quick(); track q) {
-          <mat-chip-option [value]="q">{{ p.unit === 'GRAM' ? q + ' g' : decimal(q) }}</mat-chip-option>
+          <mat-chip-option [value]="q">{{
+            p.unit === 'GRAM' ? q + ' g' : decimal(q)
+          }}</mat-chip-option>
         }
       </mat-chip-listbox>
     </div>
-    <mat-chip-listbox aria-label="Mahlzeit" [value]="meal()" (change)="$event.value && meal.set($event.value)">
+    <mat-chip-listbox
+      aria-label="Mahlzeit"
+      [value]="meal()"
+      (change)="$event.value && meal.set($event.value)"
+    >
       @for (m of meals; track m.id) {
         <mat-chip-option [value]="m.id">{{ m.label }}</mat-chip-option>
       }
@@ -32,7 +50,9 @@
   </mat-dialog-content>
   <mat-dialog-actions align="end">
     <button mat-button type="button" mat-dialog-close>Abbrechen</button>
-    <button mat-flat-button type="button" (click)="add()" [disabled]="!valid() || busy()">Hinzufügen</button>
+    <button mat-flat-button type="button" (click)="add()" [disabled]="!valid() || busy()">
+      Hinzufügen
+    </button>
   </mat-dialog-actions>
 } @else {
   <div class="title-row" mat-dialog-title>
@@ -44,25 +64,41 @@
   <div class="search-area">
     <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
       <mat-icon matPrefix svgIcon="search" />
-      <input matInput type="search" placeholder="Lebensmittel, Rezept oder Barcode" aria-label="Suchen"
-             autocomplete="off" [ngModel]="query()" (ngModelChange)="query.set($event)" cdkFocusInitial />
+      <input
+        matInput
+        type="search"
+        placeholder="Lebensmittel, Rezept oder Barcode"
+        aria-label="Suchen"
+        autocomplete="off"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        cdkFocusInitial
+      />
     </mat-form-field>
     <div class="actions">
       @if (barcode) {
         <label mat-stroked-button class="file-button" for="hl-barcode-file">
           <mat-icon svgIcon="barcode" />Barcode
         </label>
-        <input id="hl-barcode-file" class="visually-hidden" type="file" accept="image/*" capture="environment"
-               (change)="scan($event)" />
+        <input
+          id="hl-barcode-file"
+          class="visually-hidden"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          (change)="scan($event)"
+        />
       }
       <span matTooltip="Noch nicht verfügbar">
-        <button mat-stroked-button type="button" disabled>
-          <mat-icon svgIcon="camera" />Foto
-        </button>
+        <button mat-stroked-button type="button" disabled><mat-icon svgIcon="camera" />Foto</button>
       </span>
     </div>
     @if (!query().trim()) {
-      <mat-chip-listbox aria-label="Liste" [value]="tab()" (change)="$event.value && tab.set($event.value)">
+      <mat-chip-listbox
+        aria-label="Liste"
+        [value]="tab()"
+        (change)="$event.value && tab.set($event.value)"
+      >
         @for (t of tabs; track t.id) {
           <mat-chip-option [value]="t.id">{{ t.label }}</mat-chip-option>
         }
@@ -84,7 +120,9 @@
         } @else {
           <div class="none">
             <p>Nichts gefunden.</p>
-            <button mat-stroked-button type="button" (click)="editFood()">Eigenes Lebensmittel anlegen</button>
+            <button mat-stroked-button type="button" (click)="editFood()">
+              Eigenes Lebensmittel anlegen
+            </button>
           </div>
         }
       } @else {
@@ -111,8 +149,12 @@
         @case ('templates') {
           @if (templates(); as list) {
             @if (list.length) {
-              <mat-chip-listbox class="meal-choice" aria-label="Mahlzeit" [value]="meal()"
-                                (change)="$event.value && meal.set($event.value)">
+              <mat-chip-listbox
+                class="meal-choice"
+                aria-label="Mahlzeit"
+                [value]="meal()"
+                (change)="$event.value && meal.set($event.value)"
+              >
                 @for (m of meals; track m.id) {
                   <mat-chip-option [value]="m.id">{{ m.label }}</mat-chip-option>
                 }
@@ -120,13 +162,25 @@
               <ul class="picks">
                 @for (t of list; track t.id) {
                   <li class="with-action">
-                    <button type="button" class="pick" (click)="applyTemplate(t)" [disabled]="busy()">
+                    <button
+                      type="button"
+                      class="pick"
+                      (click)="applyTemplate(t)"
+                      [disabled]="busy()"
+                    >
                       <span class="pick-name">{{ t.name }}</span>
                       <span class="pick-kcal">{{ kcal(t.kcal) }} kcal</span>
-                      <span class="pick-sub">{{ t.items.length }} {{ t.items.length === 1 ? 'Eintrag' : 'Einträge' }}</span>
+                      <span class="pick-sub"
+                        >{{ t.items.length }}
+                        {{ t.items.length === 1 ? 'Eintrag' : 'Einträge' }}</span
+                      >
                     </button>
-                    <button mat-icon-button type="button" (click)="deleteTemplate(t)"
-                            [attr.aria-label]="t.name + ' löschen'">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="deleteTemplate(t)"
+                      [attr.aria-label]="t.name + ' löschen'"
+                    >
                       <mat-icon svgIcon="delete" />
                     </button>
                   </li>
@@ -149,7 +203,12 @@
                     <span class="pick-name">{{ p.name }}</span>
                     <span class="pick-kcal">{{ perUnit(p) }}</span>
                   </button>
-                  <button mat-icon-button type="button" (click)="editFood(p)" [attr.aria-label]="p.name + ' bearbeiten'">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="editFood(p)"
+                    [attr.aria-label]="p.name + ' bearbeiten'"
+                  >
                     <mat-icon svgIcon="edit" />
                   </button>
                 </li>

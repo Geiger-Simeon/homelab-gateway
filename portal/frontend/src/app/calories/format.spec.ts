@@ -7,8 +7,13 @@ describe('format', () => {
 
     // when
     const text = [
-      kcal(values.kcal), kcal(null), grams(values.smallGrams), grams(values.bigGrams),
-      amount(150, 'GRAM'), amount(1, 'PORTION'), amount(1.5, 'PORTION'),
+      kcal(values.kcal),
+      kcal(null),
+      grams(values.smallGrams),
+      grams(values.bigGrams),
+      amount(150, 'GRAM'),
+      amount(1, 'PORTION'),
+      amount(1.5, 'PORTION'),
     ];
 
     // then

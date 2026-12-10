@@ -211,7 +211,9 @@ export class CaloriesApi {
   }
 
   saveGoals(goals: Goals): Observable<Goals> {
-    return this.http.put<Goals>(`${BASE}/goals`, goals).pipe(tap(() => this.revision.update((r) => r + 1)));
+    return this.http
+      .put<Goals>(`${BASE}/goals`, goals)
+      .pipe(tap(() => this.revision.update((r) => r + 1)));
   }
 
   // the recipe book may be missing or not allowed for this user, then there are just no recipes

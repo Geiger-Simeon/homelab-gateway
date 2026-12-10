@@ -28,8 +28,12 @@
       }
     </div>
     @if (s.percent != null) {
-      <mat-progress-bar mode="determinate" [value]="s.percent" [class.over]="s.rest! < 0"
-                        aria-label="Anteil am Tagesziel" />
+      <mat-progress-bar
+        mode="determinate"
+        [value]="s.percent"
+        [class.over]="s.rest! < 0"
+        aria-label="Anteil am Tagesziel"
+      />
     }
     <div class="macros">
       @for (m of s.macros; track m.key) {
@@ -42,13 +46,19 @@
             }
           </span>
           @if (m.percent != null) {
-            <mat-progress-bar mode="determinate" [value]="m.percent" [attr.aria-label]="m.label + ' vom Ziel'" />
+            <mat-progress-bar
+              mode="determinate"
+              [value]="m.percent"
+              [attr.aria-label]="m.label + ' vom Ziel'"
+            />
           }
         </div>
       }
     </div>
     @if (s.withoutKcal > 0) {
-      <p class="warn">{{ s.withoutKcal }} {{ s.withoutKcal === 1 ? 'Eintrag' : 'Einträge' }} ohne kcal</p>
+      <p class="warn">
+        {{ s.withoutKcal }} {{ s.withoutKcal === 1 ? 'Eintrag' : 'Einträge' }} ohne kcal
+      </p>
     }
   </section>
 
@@ -58,14 +68,26 @@
         <h3 [id]="'meal-' + m.id">{{ m.label }}</h3>
         @if (m.entries.length) {
           <span class="meal-kcal">{{ kcal(m.kcal) }} kcal</span>
-          <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="m.label + ': Menü'">
+          <button
+            mat-icon-button
+            type="button"
+            [matMenuTriggerFor]="menu"
+            [attr.aria-label]="m.label + ': Menü'"
+          >
             <mat-icon svgIcon="bookmark" />
           </button>
           <mat-menu #menu="matMenu">
-            <button mat-menu-item type="button" (click)="saveAsTemplate(m.id, m.label)">Als Vorlage speichern</button>
+            <button mat-menu-item type="button" (click)="saveAsTemplate(m.id, m.label)">
+              Als Vorlage speichern
+            </button>
           </mat-menu>
         }
-        <button mat-icon-button type="button" (click)="add(m.id)" [attr.aria-label]="m.label + ' eintragen'">
+        <button
+          mat-icon-button
+          type="button"
+          (click)="add(m.id)"
+          [attr.aria-label]="m.label + ' eintragen'"
+        >
           <mat-icon svgIcon="add" />
         </button>
       </div>
@@ -75,9 +97,14 @@
             <li>
               <button type="button" class="entry" (click)="edit(e)">
                 <span class="entry-name">{{ e.name }}</span>
-                <span class="entry-kcal">{{ e.total.kcal == null ? '?' : kcal(e.total.kcal) }} kcal</span>
+                <span class="entry-kcal"
+                  >{{ e.total.kcal == null ? '?' : kcal(e.total.kcal) }} kcal</span
+                >
                 <span class="entry-detail">
-                  {{ amount(e.amount, e.unit) }}@if (e.total.protein != null) { · {{ grams(e.total.protein) }} g Eiweiß}
+                  {{ amount(e.amount, e.unit) }}
+                  @if (e.total.protein != null) {
+                    · {{ grams(e.total.protein) }} g Eiweiß
+                  }
                 </span>
               </button>
             </li>

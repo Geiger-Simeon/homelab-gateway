@@ -1,10 +1,22 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -13,7 +25,15 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, of, switchMap } from 'rxjs';
 
 import { barcodeSupported, readBarcode } from './barcode';
-import { CaloriesApi, MEALS, Meal, Pick, RecipeSummary, Template, recipePick } from './calories-api';
+import {
+  CaloriesApi,
+  MEALS,
+  Meal,
+  Pick,
+  RecipeSummary,
+  Template,
+  recipePick,
+} from './calories-api';
 import { FoodDialog, FoodDialogData } from './food-dialog';
 import { kcal } from './format';
 import { NutrientTable } from './nutrient-table';
@@ -35,8 +55,19 @@ const TABS: { id: Tab; label: string }[] = [
 // search a food, recipe or saved meal, then pick amount and meal; closes with true when something was added
 @Component({
   selector: 'hl-add-dialog',
-  imports: [FormsModule, MatButtonModule, MatChipsModule, MatDialogModule, MatFormFieldModule, MatIconModule,
-    MatInputModule, MatProgressBarModule, MatTooltipModule, NgTemplateOutlet, NutrientTable],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatChipsModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressBarModule,
+    MatTooltipModule,
+    NgTemplateOutlet,
+    NutrientTable,
+  ],
   templateUrl: './add-dialog.html',
   styleUrl: './add-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +102,9 @@ export class AddDialog {
       map((q) => q.trim()),
       debounceTime(150),
       distinctUntilChanged(),
-      switchMap((q) => (q.length < 2 ? of(null) : this.api.search(q).pipe(catchError(() => of([]))))),
+      switchMap((q) =>
+        q.length < 2 ? of(null) : this.api.search(q).pipe(catchError(() => of([]))),
+      ),
     ),
     { initialValue: null },
   );
@@ -99,11 +132,17 @@ export class AddDialog {
   protected readonly decimal = (v: number) => v.toLocaleString('de-DE');
 
   constructor() {
-    this.api.recent().pipe(takeUntilDestroyed()).subscribe({
-      next: (l) => this.recent.set(l),
-      error: () => this.recent.set([]),
-    });
-    this.api.recipes().pipe(takeUntilDestroyed()).subscribe((l) => this.recipes.set(l));
+    this.api
+      .recent()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (l) => this.recent.set(l),
+        error: () => this.recent.set([]),
+      });
+    this.api
+      .recipes()
+      .pipe(takeUntilDestroyed())
+      .subscribe((l) => this.recipes.set(l));
     this.loadTemplates();
     this.loadOwn();
   }
@@ -159,7 +198,10 @@ export class AddDialog {
     this.dialog
       .open(FoodDialog, { data, width: '520px', maxWidth: '100vw', autoFocus: 'first-tabbable' })
       .afterClosed()
-      .pipe(filter((r): r is Pick | 'deleted' => !!r), takeUntilDestroyed(this.destroy))
+      .pipe(
+        filter((r): r is Pick | 'deleted' => !!r),
+        takeUntilDestroyed(this.destroy),
+      )
       .subscribe((r) => {
         this.loadOwn();
         if (r !== 'deleted' && barcode) {

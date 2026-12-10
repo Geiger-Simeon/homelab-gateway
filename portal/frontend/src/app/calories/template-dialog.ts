@@ -14,8 +14,14 @@ import { MatInputModule } from '@angular/material/input';
     <mat-dialog-content>
       <mat-form-field class="full">
         <mat-label>Name</mat-label>
-        <input matInput maxlength="60" [ngModel]="name()" (ngModelChange)="name.set($event)" cdkFocusInitial
-               (keydown.enter)="name().trim() && close()" />
+        <input
+          matInput
+          maxlength="60"
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)"
+          cdkFocusInitial
+          (keydown.enter)="name().trim() && close()"
+        />
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -25,7 +31,11 @@ import { MatInputModule } from '@angular/material/input';
       </button>
     </mat-dialog-actions>
   `,
-  styles: `.full { width: 100%; }`,
+  styles: `
+    .full {
+      width: 100%;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TemplateDialog {

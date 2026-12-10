@@ -23,11 +23,23 @@ export interface FoodDialogData {
       <div class="grid">
         <mat-form-field class="wide">
           <mat-label>Name</mat-label>
-          <input matInput maxlength="120" required [ngModel]="name()" (ngModelChange)="name.set($event)" />
+          <input
+            matInput
+            maxlength="120"
+            required
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event)"
+          />
         </mat-form-field>
         <mat-form-field class="wide">
           <mat-label>Barcode</mat-label>
-          <input matInput inputmode="numeric" maxlength="14" [ngModel]="barcode()" (ngModelChange)="barcode.set($event)" />
+          <input
+            matInput
+            inputmode="numeric"
+            maxlength="14"
+            [ngModel]="barcode()"
+            (ngModelChange)="barcode.set($event)"
+          />
           @if (badBarcode()) {
             <mat-error>8 bis 14 Ziffern</mat-error>
           }
@@ -35,8 +47,15 @@ export interface FoodDialogData {
         @for (n of fields; track n.key) {
           <mat-form-field [class.sub]="n.label.startsWith('davon')">
             <mat-label>{{ n.label }}</mat-label>
-            <input matInput type="number" inputmode="decimal" min="0" [required]="n.key === 'kcal'"
-                   [ngModel]="values()[n.key]" (ngModelChange)="set(n.key, $event)" />
+            <input
+              matInput
+              type="number"
+              inputmode="decimal"
+              min="0"
+              [required]="n.key === 'kcal'"
+              [ngModel]="values()[n.key]"
+              (ngModelChange)="set(n.key, $event)"
+            />
             <span matTextSuffix>{{ n.unit }}</span>
           </mat-form-field>
         }
@@ -48,21 +67,45 @@ export interface FoodDialogData {
     </mat-dialog-content>
     <mat-dialog-actions>
       @if (data.food) {
-        <button mat-button type="button" class="delete" (click)="remove()" [disabled]="busy()">Löschen</button>
+        <button mat-button type="button" class="delete" (click)="remove()" [disabled]="busy()">
+          Löschen
+        </button>
       }
       <span class="spacer"></span>
       <button mat-button type="button" mat-dialog-close>Abbrechen</button>
-      <button mat-flat-button type="button" (click)="save()" [disabled]="!valid() || busy()">Speichern</button>
+      <button mat-flat-button type="button" (click)="save()" [disabled]="!valid() || busy()">
+        Speichern
+      </button>
     </mat-dialog-actions>
   `,
   styles: `
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-    .wide { grid-column: 1 / -1; }
-    .hint { margin: 0; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-    .error { color: var(--mat-sys-error); }
-    .delete { color: var(--mat-sys-error); }
-    .spacer { flex: 1; }
-    @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 12px;
+    }
+    .wide {
+      grid-column: 1 / -1;
+    }
+    .hint {
+      margin: 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .error {
+      color: var(--mat-sys-error);
+    }
+    .delete {
+      color: var(--mat-sys-error);
+    }
+    .spacer {
+      flex: 1;
+    }
+    @media (max-width: 420px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -76,7 +119,14 @@ export class FoodDialog {
   protected readonly barcode = signal(this.data.food?.barcode ?? this.data.barcode ?? '');
   protected readonly values = signal<Nutrients>(
     this.data.food?.nutrients ?? {
-      kcal: null, protein: null, fat: null, carbs: null, sugar: null, fiber: null, salt: null, saturatedFat: null,
+      kcal: null,
+      protein: null,
+      fat: null,
+      carbs: null,
+      sugar: null,
+      fiber: null,
+      salt: null,
+      saturatedFat: null,
     },
   );
   protected readonly busy = signal(false);
@@ -100,13 +150,19 @@ export class FoodDialog {
     if (!this.valid()) {
       return;
     }
-    const food: FoodInput = { ...this.values(), name: this.name().trim(), barcode: this.barcode().trim() || null };
+    const food: FoodInput = {
+      ...this.values(),
+      name: this.name().trim(),
+      barcode: this.barcode().trim() || null,
+    };
     this.busy.set(true);
     this.api.saveFood(food, this.data.food?.ref).subscribe({
       next: (saved) => this.ref.close(saved),
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.error.set(e.status === 409 ? 'Barcode ist schon vergeben.' : 'Speichern fehlgeschlagen.');
+        this.error.set(
+          e.status === 409 ? 'Barcode ist schon vergeben.' : 'Speichern fehlgeschlagen.',
+        );
       },
     });
   }

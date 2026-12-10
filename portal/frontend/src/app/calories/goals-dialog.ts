@@ -18,7 +18,14 @@ const FIELDS: { key: keyof Goals; label: string; unit: string; max: number }[] =
 // daily goals, an empty field means no goal; closes with true after saving
 @Component({
   selector: 'hl-goals-dialog',
-  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressBarModule],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatProgressBarModule,
+  ],
   template: `
     <h2 mat-dialog-title>Tagesziele</h2>
     <mat-dialog-content>
@@ -26,8 +33,15 @@ const FIELDS: { key: keyof Goals; label: string; unit: string; max: number }[] =
         @for (f of fields; track f.key) {
           <mat-form-field class="full">
             <mat-label>{{ f.label }}</mat-label>
-            <input matInput type="number" inputmode="numeric" min="0" [max]="f.max"
-                   [ngModel]="g[f.key]" (ngModelChange)="set(f.key, $event)" />
+            <input
+              matInput
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [max]="f.max"
+              [ngModel]="g[f.key]"
+              (ngModelChange)="set(f.key, $event)"
+            />
             <span matTextSuffix>{{ f.unit }}</span>
           </mat-form-field>
         }
@@ -40,12 +54,18 @@ const FIELDS: { key: keyof Goals; label: string; unit: string; max: number }[] =
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" mat-dialog-close>Abbrechen</button>
-      <button mat-flat-button type="button" (click)="save()" [disabled]="!valid() || busy()">Speichern</button>
+      <button mat-flat-button type="button" (click)="save()" [disabled]="!valid() || busy()">
+        Speichern
+      </button>
     </mat-dialog-actions>
   `,
   styles: `
-    .full { width: 100%; }
-    .error { color: var(--mat-sys-error); }
+    .full {
+      width: 100%;
+    }
+    .error {
+      color: var(--mat-sys-error);
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

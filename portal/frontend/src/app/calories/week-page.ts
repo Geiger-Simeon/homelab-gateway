@@ -28,7 +28,9 @@ export class WeekPage {
   });
   protected readonly start = computed(() => addDays(this.end(), -6));
   protected readonly isCurrent = computed(() => this.end() >= today());
-  protected readonly label = computed(() => `${shortDate(this.start())} – ${shortDate(this.end())}`);
+  protected readonly label = computed(
+    () => `${shortDate(this.start())} – ${shortDate(this.end())}`,
+  );
   protected readonly view = signal<'chart' | 'table'>('chart');
 
   protected readonly range = httpResource<DaySummary[]>(() => ({

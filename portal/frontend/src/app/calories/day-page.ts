@@ -72,7 +72,12 @@ export class DayPage {
       macros: MACROS.map((m) => {
         const value = d.total[m.key] ?? 0;
         const target = d.goals[m.key];
-        return { ...m, value, target, percent: target ? Math.min(100, (value / target) * 100) : null };
+        return {
+          ...m,
+          value,
+          target,
+          percent: target ? Math.min(100, (value / target) * 100) : null,
+        };
       }),
       withoutKcal: d.withoutKcal,
     };
@@ -91,13 +96,22 @@ export class DayPage {
   }
 
   private show(date: string): void {
-    void this.router.navigate([], { queryParams: { tag: date === today() ? null : date }, replaceUrl: true });
+    void this.router.navigate([], {
+      queryParams: { tag: date === today() ? null : date },
+      replaceUrl: true,
+    });
   }
 
   protected add(meal?: Meal): void {
     const data: AddDialogData = { date: this.date(), meal: meal ?? defaultMeal() };
     this.dialog
-      .open(AddDialog, { data, width: '600px', maxWidth: '100vw', panelClass: 'hl-sheet', autoFocus: false })
+      .open(AddDialog, {
+        data,
+        width: '600px',
+        maxWidth: '100vw',
+        panelClass: 'hl-sheet',
+        autoFocus: false,
+      })
       .afterClosed()
       .pipe(filter(Boolean))
       .subscribe(() => this.day.reload());

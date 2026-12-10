@@ -11,8 +11,22 @@ import { AddDialog, AddDialogData } from './add-dialog';
 import { Pick, RecipeSummary } from './calories-api';
 
 const OATS: Pick = {
-  kind: 'FOOD', ref: '1', name: 'Hafer Flocken', source: 'BLS', barcode: null, unit: 'GRAM',
-  nutrients: { kcal: 348, protein: 13.2, fat: 6.7, carbs: 53.3, sugar: 0.7, fiber: 11, salt: 0, saturatedFat: 1.3 },
+  kind: 'FOOD',
+  ref: '1',
+  name: 'Hafer Flocken',
+  source: 'BLS',
+  barcode: null,
+  unit: 'GRAM',
+  nutrients: {
+    kcal: 348,
+    protein: 13.2,
+    fat: 6.7,
+    carbs: 53.3,
+    sugar: 0.7,
+    fiber: 11,
+    salt: 0,
+    saturatedFat: 1.3,
+  },
 };
 
 const RECIPES: RecipeSummary[] = [
@@ -74,18 +88,27 @@ describe('AddDialog', () => {
   it('given recent foods, when a food is picked and added, then the entry is posted with the amount', async () => {
     // given
     const el = await open();
-    expect(buttons(el, 'button.pick').map((b) => b.querySelector('.pick-name')?.textContent?.trim()))
-      .toEqual(['Hafer Flocken']);
+    expect(
+      buttons(el, 'button.pick').map((b) => b.querySelector('.pick-name')?.textContent?.trim()),
+    ).toEqual(['Hafer Flocken']);
 
     // when
     buttons(el, 'button.pick')[0].click();
     await settle();
-    buttons(el, 'mat-dialog-actions button').find((b) => b.textContent?.includes('Hinzufügen'))!.click();
+    buttons(el, 'mat-dialog-actions button')
+      .find((b) => b.textContent?.includes('Hinzufügen'))!
+      .click();
 
     // then
     const req = http.expectOne('/api/calories/entries');
     expect(req.request.body).toEqual({
-      date: '2026-12-01', meal: 'BREAKFAST', kind: 'FOOD', ref: '1', amount: 100, name: null, nutrients: null,
+      date: '2026-12-01',
+      meal: 'BREAKFAST',
+      kind: 'FOOD',
+      ref: '1',
+      amount: 100,
+      name: null,
+      nutrients: null,
     });
     req.flush({});
     expect(close).toHaveBeenCalledWith(true);
@@ -97,11 +120,15 @@ describe('AddDialog', () => {
 
     // when
     await type(el, 'hafer');
-    http.expectOne((r) => r.url === '/api/calories/foods' && r.params.get('q') === 'hafer').flush([OATS]);
+    http
+      .expectOne((r) => r.url === '/api/calories/foods' && r.params.get('q') === 'hafer')
+      .flush([OATS]);
     await settle();
 
     // then
-    const names = buttons(el, 'button.pick').map((b) => b.querySelector('.pick-name')?.firstChild?.textContent?.trim());
+    const names = buttons(el, 'button.pick').map((b) =>
+      b.querySelector('.pick-name')?.firstChild?.textContent?.trim(),
+    );
     expect(names).toEqual(['Hafer-Porridge', 'Hafer Flocken']);
   });
 
@@ -115,7 +142,9 @@ describe('AddDialog', () => {
     // when
     buttons(el, 'button.pick')[0].click();
     await settle();
-    buttons(el, 'mat-dialog-actions button').find((b) => b.textContent?.includes('Hinzufügen'))!.click();
+    buttons(el, 'mat-dialog-actions button')
+      .find((b) => b.textContent?.includes('Hinzufügen'))!
+      .click();
 
     // then
     const body = http.expectOne('/api/calories/entries').request.body;

@@ -47,7 +47,11 @@ export function today(): string {
   return isoDate(new Date());
 }
 
-const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+const WEEKDAY = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
 const SHORT = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
 const DOW = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
 
