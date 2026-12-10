@@ -40,7 +40,7 @@ Browser ---- HTTPS 443 ----> VPS ===== WireGuard =====> Raspberry Pi
 
 ```
 .github/   CI workflows and Dependabot
-configs/   config files per host (vps, pi), installed by the setup scripts
+configs/   config files per host (vps, pi) and for both (shared), installed by the setup scripts
 scripts/   deploy.ps1 (runs everything from a Windows PC), setup-vps.sh, setup-pi.sh
 portal/    portal frontend and backend
 docs/      manual steps and checks, architecture (arc42), decisions (ADRs)
