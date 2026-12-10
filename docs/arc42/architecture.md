@@ -230,7 +230,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 
 ## Build and checks
 
-- GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, end-to-end tests with Playwright against the `dev` profile and the production build with the CSP of the Pi ([ADR 0028](../adr/0028-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)), shellcheck, a test for the VPS values in `homelab-status`, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
+- GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, end-to-end tests with Playwright against the `dev` profile and the production build with the CSP of the Pi ([ADR 0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)), shellcheck, a test for the VPS values in `homelab-status`, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
 - Dependabot: Maven, npm (frontend and e2e) and Actions weekly with 7 days cooldown, security updates right away; Angular majors by hand with `ng update`
 - weekly job: pinned oauth2-proxy against the latest release, a failed run sends a mail
 - actions pinned to commit SHAs, workflow token read-only, no deployment from CI
@@ -267,7 +267,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted |
 | [0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md) | VPS status pushed to the Pi through the tunnel | accepted |
 | [0027](../adr/0027-calorie-counter-with-bls-data-and-entry-snapshots.md) | Calorie counter with BLS data and entry snapshots | accepted |
-| [0028](../adr/0028-run-end-to-end-tests-with-playwright-against-the-dev-profile.md) | End-to-end tests with Playwright against the dev profile | accepted |
+| [0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md) | End-to-end tests with Playwright against the dev profile | accepted |
 
 # 10. Quality Requirements
 

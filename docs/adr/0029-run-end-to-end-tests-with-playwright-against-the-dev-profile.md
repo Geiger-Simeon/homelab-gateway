@@ -1,4 +1,4 @@
-# 28. Run end-to-end tests with Playwright against the dev profile
+# 29. Run end-to-end tests with Playwright against the dev profile
 
 Date: 2026-12-10
 
