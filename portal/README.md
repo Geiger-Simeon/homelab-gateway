@@ -27,7 +27,7 @@ npm ci
 npm start
 ```
 
-Then open http://localhost:4200. The start page: `npm run start:page`, the button links to `/login`, which only nginx on the Pi answers.
+Then open http://localhost:4200. The start page: `npx ng serve start`, the button links to `/login`, which only nginx on the Pi answers.
 
 ## Tests and build
 
