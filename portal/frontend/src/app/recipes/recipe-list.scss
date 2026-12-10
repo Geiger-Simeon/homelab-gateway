@@ -21,6 +21,32 @@
   }
 }
 
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge {
+  margin-left: 6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-small);
+}
+
+.range {
+  margin-left: 6px;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -57,6 +83,14 @@
   &:hover {
     box-shadow: var(--mat-sys-level2);
   }
+}
+
+.thumb {
+  margin: -20px -20px 0;
+  width: calc(100% + 40px);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 16px 16px 0 0;
 }
 
 .title {

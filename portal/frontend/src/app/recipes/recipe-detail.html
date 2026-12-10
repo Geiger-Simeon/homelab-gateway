@@ -5,6 +5,8 @@
   </a>
 
   @if (recipe(); as r) {
+    <hl-recipe-photo [recipe]="r" (changed)="recipe.set({ ...r, photoVersion: $event })" />
+
     <header class="head">
       <div class="title">
         <h1>{{ r.title }}</h1>
@@ -90,6 +92,10 @@
               }
             </ul>
           }
+          <button mat-flat-button type="button" class="to-list" (click)="addToShopping()">
+            <mat-icon svgIcon="cart" />
+            Zur Einkaufsliste
+          </button>
         </div>
       </section>
     }

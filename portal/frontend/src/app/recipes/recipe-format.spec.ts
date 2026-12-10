@@ -16,7 +16,17 @@ function line(
   unit: string | null,
   extra: Partial<IngredientLine> = {},
 ): IngredientLine {
-  return { amount, amountMax: null, unit, name: 'x', note: null, scalable: true, ...extra };
+  return {
+    amount,
+    amountMax: null,
+    unit,
+    name: 'x',
+    note: null,
+    scalable: true,
+    pantry: false,
+    shopCategory: null,
+    ...extra,
+  };
 }
 
 function scaled(l: IngredientLine, factor: number): string {

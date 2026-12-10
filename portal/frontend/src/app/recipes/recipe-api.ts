@@ -6,6 +6,7 @@ import { Observable, shareReplay } from 'rxjs';
 export type Category = 'FRUEHSTUECK' | 'HAUPTGERICHT' | 'SNACK' | 'DESSERT';
 export type RecipeTag = 'EINFRIERBAR' | 'KALT' | 'VEGETARISCH';
 export type Unit = string;
+export type ShopCategory = string;
 
 export interface RecipeSummary {
   id: number;
@@ -18,6 +19,8 @@ export interface RecipeSummary {
   fatPerServing: number | null;
   carbsPerServing: number | null;
   tags: RecipeTag[];
+  // null without photo, part of the photo URL so a new upload isn't served from the browser cache
+  photoVersion: number | null;
 }
 
 export interface IngredientLine {
@@ -27,6 +30,9 @@ export interface IngredientLine {
   name: string;
   note: string | null;
   scalable: boolean;
+  // usually at home, unticked when added to the shopping list
+  pantry: boolean;
+  shopCategory: ShopCategory | null;
 }
 
 export interface IngredientGroup {
@@ -42,7 +48,13 @@ export interface Recipe extends RecipeSummary {
 }
 
 // what create and update take, version only matters for update
-export type RecipeInput = Omit<Recipe, 'id' | 'version'> & { version?: number };
+export type RecipeInput = Omit<Recipe, 'id' | 'version' | 'photoVersion'> & { version?: number };
+
+export interface KcalFilter {
+  name: string;
+  kcalMin: number | null;
+  kcalMax: number | null;
+}
 
 export interface Option<T extends string = string> {
   id: T;
@@ -57,6 +69,7 @@ export interface RecipeSchema {
   categories: Option<Category>[];
   tags: Option<RecipeTag>[];
   units: UnitOption[];
+  shopCategories: Option[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -91,4 +104,43 @@ export class RecipeApi {
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`/api/recipes/${id}`);
   }
+
+  filters(): Observable<{ filters: KcalFilter[] }> {
+    return this.http.get<{ filters: KcalFilter[] }>('/api/recipes/filters');
+  }
+
+  saveFilters(filters: KcalFilter[]): Observable<{ filters: KcalFilter[] }> {
+    return this.http.put<{ filters: KcalFilter[] }>('/api/recipes/filters', { filters });
+  }
+
+  uploadPhoto(id: number, jpeg: Blob): Observable<{ photoVersion: number }> {
+    return this.http.put<{ photoVersion: number }>(`/api/recipes/${id}/photo`, jpeg, {
+      headers: { 'Content-Type': 'image/jpeg' },
+    });
+  }
+
+  deletePhoto(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/recipes/${id}/photo`);
+  }
+}
+
+export function photoUrl(r: { id: number; photoVersion: number | null }): string | null {
+  return r.photoVersion === null ? null : `/api/recipes/${r.id}/photo?v=${r.photoVersion}`;
+}
+
+/**
+ * Scales a picked image down to at most 1600 px on the long side and re-encodes it as JPEG, so phone
+ * photos of several MB fit the upload limit and EXIF data (location) is dropped.
+ */
+export async function toJpeg(file: File, maxSide = 1600): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), 'image/jpeg', 0.85),
+  );
 }

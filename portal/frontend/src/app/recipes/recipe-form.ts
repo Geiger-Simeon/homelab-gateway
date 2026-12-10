@@ -47,6 +47,8 @@ type LineForm = FormGroup<{
   name: FormControl<string>;
   note: FormControl<string>;
   scalable: FormControl<boolean>;
+  pantry: FormControl<boolean>;
+  shopCategory: FormControl<string | null>;
 }>;
 
 type GroupForm = FormGroup<{
@@ -221,6 +223,8 @@ export class RecipeForm {
         name: [l?.name ?? '', [Validators.required, Validators.maxLength(120)]],
         note: [l?.note ?? '', Validators.maxLength(120)],
         scalable: [l?.scalable ?? true],
+        pantry: [l?.pantry ?? false],
+        shopCategory: this.fb.control<string | null>(l?.shopCategory ?? null),
       },
       { validators: lineValidator },
     );
@@ -339,6 +343,8 @@ export class RecipeForm {
           name: l.name.trim(),
           note: l.note.trim() || null,
           scalable: l.scalable,
+          pantry: l.pantry,
+          shopCategory: l.shopCategory,
         })),
       })),
       steps: v.steps.map((s) => s.trim()),

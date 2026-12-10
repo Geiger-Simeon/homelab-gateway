@@ -134,7 +134,6 @@
                     maxlength="120"
                   />
                 </mat-form-field>
-                <mat-checkbox formControlName="scalable">skalieren</mat-checkbox>
                 <button
                   mat-icon-button
                   type="button"
@@ -143,6 +142,19 @@
                 >
                   <mat-icon svgIcon="remove" />
                 </button>
+                <div class="line-options">
+                  <mat-form-field subscriptSizing="dynamic" class="aisle">
+                    <mat-label>Abteilung</mat-label>
+                    <mat-select formControlName="shopCategory">
+                      <mat-option [value]="null">Sonstiges</mat-option>
+                      @for (c of s.shopCategories; track c.id) {
+                        <mat-option [value]="c.id">{{ c.label }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-checkbox formControlName="scalable">skalieren</mat-checkbox>
+                  <mat-checkbox formControlName="pantry">Vorrat</mat-checkbox>
+                </div>
                 @if (line.touched && line.errors; as e) {
                   <p class="line-error" role="alert">
                     @if (e['unitMissing']) {

@@ -79,9 +79,24 @@ form {
 .line {
   width: 100%;
   display: grid;
-  grid-template-columns: 5.5rem 5.5rem 7.5rem minmax(8rem, 2fr) minmax(7rem, 1fr) auto auto;
+  grid-template-columns: 5.5rem 5.5rem 7.5rem minmax(8rem, 2fr) minmax(7rem, 1fr) auto;
   align-items: center;
   gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--mat-sys-outline-variant);
+}
+
+// second row per ingredient: only matters for the shopping list
+.line-options {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+
+  .aisle {
+    width: 15rem;
+  }
 }
 
 .line-error {
@@ -127,9 +142,7 @@ form {
 
 @media (max-width: 759px) {
   .line {
-    grid-template-columns: 1fr 1fr 1fr;
-    padding: 8px 0;
-    border-top: 1px dashed var(--mat-sys-outline-variant);
+    grid-template-columns: 1fr 1fr 1fr auto;
 
     .name,
     .note {

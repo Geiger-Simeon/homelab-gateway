@@ -1,10 +1,19 @@
 <main class="page">
   <div class="head">
     <h1>Rezepte</h1>
-    <a mat-flat-button routerLink="neu">
-      <mat-icon svgIcon="add" />
-      Neues Rezept
-    </a>
+    <div class="head-actions">
+      <a mat-stroked-button routerLink="einkaufsliste">
+        <mat-icon svgIcon="cart" />
+        Einkaufsliste
+        @if (shopping.open()) {
+          <span class="badge">{{ shopping.open() }}</span>
+        }
+      </a>
+      <a mat-flat-button routerLink="neu">
+        <mat-icon svgIcon="add" />
+        Neues Rezept
+      </a>
+    </div>
   </div>
 
   <div class="filters">
@@ -25,6 +34,17 @@
         }
       </mat-chip-listbox>
 
+      <mat-chip-listbox aria-label="Kalorien" [value]="kcal()" (change)="onKcal($event.value)">
+        @for (f of kcalFilters(); track $index) {
+          <mat-chip-option [value]="$index">
+            {{ f.name }}
+            @if (rangeText(f)) {
+              <span class="range">{{ rangeText(f) }}</span>
+            }
+          </mat-chip-option>
+        }
+      </mat-chip-listbox>
+
       <mat-chip-listbox
         aria-label="Eigenschaften"
         multiple
@@ -35,6 +55,7 @@
           <mat-chip-option [value]="t.id">{{ t.label }}</mat-chip-option>
         }
       </mat-chip-listbox>
+      <button mat-button type="button" (click)="editFilters()">Kalorienfilter bearbeiten</button>
     }
   </div>
 
@@ -58,6 +79,9 @@
         @for (r of shown(); track r.id) {
           <li>
             <mat-card appearance="outlined" class="card">
+              @if (photoUrl(r); as src) {
+                <img class="thumb" [src]="src" alt="" loading="lazy" />
+              }
               <a class="title" [routerLink]="['/rezepte', r.id]">
                 <h2>{{ r.title }}</h2>
               </a>

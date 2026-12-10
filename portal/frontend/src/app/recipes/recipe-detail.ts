@@ -17,15 +17,18 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 
+import { AddToShopping, AddToShoppingData } from './add-to-shopping';
 import { ConfirmDelete } from './confirm-delete';
+import { RecipePhoto } from './recipe-photo';
 import { Recipe, RecipeApi } from './recipe-api';
 import { amountText, durationText, labelOf, scaleLine } from './recipe-format';
+import { ShoppingApi, ShoppingLine } from './shopping-api';
 
 const MAX_SERVINGS = 100;
 
 @Component({
   selector: 'hl-recipe-detail',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, RecipePhoto],
   templateUrl: './recipe-detail.html',
   styleUrl: './recipe-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +38,7 @@ export class RecipeDetail {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly router = inject(Router);
+  private readonly shopping = inject(ShoppingApi);
 
   // route parameter :id
   readonly id = input.required({ transform: numberAttribute });
@@ -123,6 +127,51 @@ export class RecipeDetail {
 
   protected changeServings(delta: number): void {
     this.servings.update((s) => Math.min(MAX_SERVINGS, Math.max(1, s + delta)));
+  }
+
+  protected addToShopping(): void {
+    const r = this.recipe();
+    if (!r) {
+      return;
+    }
+    const units = this.schema()?.units ?? [];
+    const factor = this.servings() / r.servings;
+    const data: AddToShoppingData = {
+      title: r.title,
+      servings: this.servings(),
+      choices: r.ingredientGroups
+        .flatMap((g) => g.ingredients)
+        .map((line) => {
+          const scaled = scaleLine(line, factor);
+          return {
+            line: {
+              name: line.name,
+              unit: line.unit,
+              amount: scaled.amount,
+              amountMax: scaled.amountMax,
+              shopCategory: line.shopCategory,
+            },
+            amountText: amountText(scaled.amount, scaled.amountMax, line.unit, units),
+            pantry: line.pantry,
+          };
+        }),
+    };
+    this.dialog
+      .open(AddToShopping, { data, width: '520px' })
+      .afterClosed()
+      .subscribe((lines?: ShoppingLine[]) => {
+        if (!lines?.length) {
+          return;
+        }
+        this.shopping.add(r.title, this.servings(), lines).subscribe({
+          next: () =>
+            this.snack
+              .open(`${lines.length} Zutaten hinzugefügt`, 'Ansehen', { duration: 4000 })
+              .onAction()
+              .subscribe(() => this.router.navigate(['/rezepte/einkaufsliste'])),
+          error: () => this.snack.open('Hinzufügen fehlgeschlagen', 'OK'),
+        });
+      });
   }
 
   protected remove(): void {
