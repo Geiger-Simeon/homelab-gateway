@@ -43,6 +43,14 @@ cd portal/backend && mvn package       # -> target/homelab-portal-<version>.jar
 
 The production build doesn't inline critical CSS (`inlineCritical: false` in `angular.json`). With inlining Angular needs an inline script to switch the full stylesheet on, and the CSP on the Pi ([`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)) blocks inline scripts, so the page would only get the critical part of the styles.
 
+## PWA
+
+The portal can be installed from the browser ("Zum Startbildschirm hinzufügen" in Safari, "App installieren" in Chrome). Decision and trade-offs: [ADR 0028](../docs/adr/0028-install-the-portal-as-a-pwa.md).
+
+- `public/manifest.webmanifest` and `public/icons/`, nginx serves both without login since browsers fetch them without cookies
+- the Angular service worker (`ngsw-config.json`) is only active in the production build; it caches the app shell, never `/api/*`, `/oauth2/*` or `/logout`
+- navigations go to the network first, so an expired session still ends at the Microsoft login
+
 ## API
 
 | Endpoint           | Who             | Returns                                                       |
