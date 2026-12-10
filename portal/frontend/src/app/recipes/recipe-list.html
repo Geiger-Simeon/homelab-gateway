@@ -1,0 +1,93 @@
+<main class="page">
+  <div class="head">
+    <h1>Rezepte</h1>
+    <a mat-flat-button routerLink="neu">
+      <mat-icon svgIcon="add" />
+      Neues Rezept
+    </a>
+  </div>
+
+  <div class="filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-icon matPrefix svgIcon="search" />
+      <mat-label>Suchen</mat-label>
+      <input matInput type="search" [value]="query()" (input)="onQuery($event)" />
+    </mat-form-field>
+
+    @if (schema(); as s) {
+      <mat-chip-listbox
+        aria-label="Kategorie"
+        [value]="category()"
+        (change)="onCategory($event.value)"
+      >
+        @for (c of s.categories; track c.id) {
+          <mat-chip-option [value]="c.id">{{ c.label }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+
+      <mat-chip-listbox
+        aria-label="Eigenschaften"
+        multiple
+        [value]="tags()"
+        (change)="onTags($event.value)"
+      >
+        @for (t of s.tags; track t.id) {
+          <mat-chip-option [value]="t.id">{{ t.label }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    }
+  </div>
+
+  @if (failed()) {
+    <div class="empty">
+      <p>Die Rezepte konnten nicht geladen werden.</p>
+      <button mat-stroked-button type="button" (click)="load()">Erneut versuchen</button>
+    </div>
+  } @else if (recipes(); as all) {
+    @if (all.length === 0) {
+      <div class="empty">
+        <p>Noch keine Rezepte.</p>
+      </div>
+    } @else if (shown().length === 0) {
+      <div class="empty">
+        <p>Kein Rezept passt zu Suche und Filtern.</p>
+        <button mat-stroked-button type="button" (click)="reset()">Filter zurücksetzen</button>
+      </div>
+    } @else {
+      <ul class="grid">
+        @for (r of shown(); track r.id) {
+          <li>
+            <mat-card appearance="outlined" class="card">
+              <a class="title" [routerLink]="['/rezepte', r.id]">
+                <h2>{{ r.title }}</h2>
+              </a>
+              <p class="nums">
+                @if (r.kcalPerServing !== null) {
+                  <span
+                    ><b>{{ r.kcalPerServing }}</b> kcal</span
+                  >
+                }
+                @if (r.proteinPerServing !== null) {
+                  <span
+                    ><b>{{ r.proteinPerServing }} g</b> Eiweiß</span
+                  >
+                }
+                @if (r.durationMinutes) {
+                  <span>{{ durationText(r.durationMinutes) }}</span>
+                }
+              </p>
+              <div class="tags">
+                <span class="tag category">{{ label(r.category) }}</span>
+                @for (t of r.tags; track t) {
+                  <span class="tag">{{ label(t) }}</span>
+                }
+              </div>
+            </mat-card>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Lädt" />
+  }
+</main>

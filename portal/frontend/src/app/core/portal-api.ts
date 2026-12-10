@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay } from 'rxjs';
 
 export interface Me {
   name: string;
@@ -42,8 +42,11 @@ export interface SystemStatus {
 export class PortalApi {
   private readonly http = inject(HttpClient);
 
+  // toolbar and routes share one request; an error isn't cached, the next subscriber tries again
+  private readonly me$ = this.http.get<Me>('/api/me').pipe(shareReplay({ bufferSize: 1, refCount: false }));
+
   me(): Observable<Me> {
-    return this.http.get<Me>('/api/me');
+    return this.me$;
   }
 
   services(): Observable<PortalService[]> {

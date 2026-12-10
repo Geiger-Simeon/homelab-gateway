@@ -1,9 +1,9 @@
 <mat-toolbar class="bar">
   <div class="bar-inner">
-    <div class="brand">
+    <a class="brand" routerLink="/">
       <mat-icon svgIcon="logo" class="brand-icon" aria-hidden="true" />
       <span class="brand-name">homelab</span>
-    </div>
+    </a>
 
     <div class="actions">
       <button
@@ -34,8 +34,8 @@
   <mat-progress-bar mode="indeterminate" aria-label="Lädt" />
 }
 
-@if (me(); as user) {
-  <hl-home [me]="user" />
+@if (me()) {
+  <router-outlet />
 }
 
 @if (meFailed()) {

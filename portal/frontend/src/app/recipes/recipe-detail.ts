@@ -1,0 +1,149 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  numberAttribute,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router, RouterLink } from '@angular/router';
+
+import { ConfirmDelete } from './confirm-delete';
+import { Recipe, RecipeApi } from './recipe-api';
+import { amountText, durationText, labelOf, scaleLine } from './recipe-format';
+
+const MAX_SERVINGS = 100;
+
+@Component({
+  selector: 'hl-recipe-detail',
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
+  templateUrl: './recipe-detail.html',
+  styleUrl: './recipe-detail.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RecipeDetail {
+  private readonly api = inject(RecipeApi);
+  private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
+  private readonly router = inject(Router);
+
+  // route parameter :id
+  readonly id = input.required({ transform: numberAttribute });
+
+  protected readonly schema = toSignal(this.api.schema());
+  protected readonly recipe = signal<Recipe | null>(null);
+  protected readonly missing = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly servings = signal(1);
+
+  protected readonly info = computed(() => {
+    const r = this.recipe();
+    if (!r) {
+      return '';
+    }
+    const duration = durationText(r.durationMinutes);
+    return duration ? `Dauer ${duration}` : '';
+  });
+
+  protected readonly categoryLabel = computed(() => {
+    const r = this.recipe();
+    return r ? labelOf(this.schema()?.categories, r.category) : '';
+  });
+
+  protected readonly tagLabels = computed(
+    () => this.recipe()?.tags.map((t) => labelOf(this.schema()?.tags, t)) ?? [],
+  );
+
+  protected readonly nutrition = computed(() => {
+    const r = this.recipe();
+    if (!r) {
+      return [];
+    }
+    return [
+      { label: 'kcal pro Portion', value: r.kcalPerServing, unit: '' },
+      { label: 'Eiweiß pro Portion', value: r.proteinPerServing, unit: ' g' },
+      { label: 'Fett pro Portion', value: r.fatPerServing, unit: ' g' },
+      { label: 'Kohlenhydrate pro Portion', value: r.carbsPerServing, unit: ' g' },
+    ].filter((n) => n.value !== null);
+  });
+
+  protected readonly groups = computed(() => {
+    const r = this.recipe();
+    const units = this.schema()?.units ?? [];
+    if (!r) {
+      return [];
+    }
+    const factor = this.servings() / r.servings;
+    return r.ingredientGroups.map((g) => ({
+      name: g.name,
+      lines: g.ingredients.map((line) => {
+        const scaled = scaleLine(line, factor);
+        return {
+          amount: amountText(scaled.amount, scaled.amountMax, line.unit, units),
+          name: line.name,
+          note: line.note,
+          fixed: !line.scalable && line.amount !== null && factor !== 1,
+        };
+      }),
+    }));
+  });
+
+  constructor() {
+    effect(() => this.load(this.id()));
+  }
+
+  private load(id: number): void {
+    this.recipe.set(null);
+    this.missing.set(false);
+    this.failed.set(false);
+    this.api.get(id).subscribe({
+      next: (r) => {
+        this.recipe.set(r);
+        this.servings.set(r.servings);
+      },
+      error: (e: unknown) =>
+        e instanceof HttpErrorResponse && e.status === 404
+          ? this.missing.set(true)
+          : this.failed.set(true),
+    });
+  }
+
+  protected retry(): void {
+    this.load(this.id());
+  }
+
+  protected changeServings(delta: number): void {
+    this.servings.update((s) => Math.min(MAX_SERVINGS, Math.max(1, s + delta)));
+  }
+
+  protected remove(): void {
+    const r = this.recipe();
+    if (!r) {
+      return;
+    }
+    this.dialog
+      .open(ConfirmDelete, { data: r.title })
+      .afterClosed()
+      .subscribe((yes) => {
+        if (!yes) {
+          return;
+        }
+        this.api.delete(r.id).subscribe({
+          next: () => {
+            this.snack.open('Rezept gelöscht', undefined, { duration: 3000 });
+            this.router.navigate(['/rezepte']);
+          },
+          error: () => this.snack.open('Löschen fehlgeschlagen', 'OK'),
+        });
+      });
+  }
+}

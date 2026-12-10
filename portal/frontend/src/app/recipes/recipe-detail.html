@@ -1,0 +1,128 @@
+<main class="page">
+  <a mat-button routerLink="/rezepte" class="back">
+    <mat-icon svgIcon="back" />
+    Alle Rezepte
+  </a>
+
+  @if (recipe(); as r) {
+    <header class="head">
+      <div class="title">
+        <h1>{{ r.title }}</h1>
+        @if (info()) {
+          <p class="info">{{ info() }}</p>
+        }
+        <div class="tags">
+          <span class="tag category">{{ categoryLabel() }}</span>
+          @for (t of tagLabels(); track t) {
+            <span class="tag">{{ t }}</span>
+          }
+        </div>
+      </div>
+      <div class="actions">
+        <a mat-stroked-button routerLink="bearbeiten">
+          <mat-icon svgIcon="edit" />
+          Bearbeiten
+        </a>
+        <button mat-icon-button type="button" aria-label="Rezept löschen" (click)="remove()">
+          <mat-icon svgIcon="delete" />
+        </button>
+      </div>
+    </header>
+
+    <section class="panel" aria-label="Portionen und Nährwerte">
+      <div class="row">
+        <h2 id="servings-label">Portionen</h2>
+        <div class="stepper" role="group" aria-labelledby="servings-label">
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Eine Portion weniger"
+            [disabled]="servings() <= 1"
+            (click)="changeServings(-1)"
+          >
+            <mat-icon svgIcon="remove" />
+          </button>
+          <output aria-live="polite">{{ servings() }}</output>
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Eine Portion mehr"
+            (click)="changeServings(1)"
+          >
+            <mat-icon svgIcon="add" />
+          </button>
+        </div>
+      </div>
+      @if (nutrition().length) {
+        <dl class="tiles">
+          @for (n of nutrition(); track n.label) {
+            <div class="tile">
+              <dt>{{ n.label }}</dt>
+              <dd>{{ n.value }}{{ n.unit }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    </section>
+
+    @if (groups().length) {
+      <section class="section">
+        <h2>Zutaten</h2>
+        <div class="panel">
+          @for (g of groups(); track $index) {
+            @if (g.name) {
+              <h3>{{ g.name }}</h3>
+            }
+            <ul class="ingredients">
+              @for (line of g.lines; track $index) {
+                <li>
+                  <span class="amount">{{ line.amount }}</span>
+                  <span>
+                    {{ line.name }}
+                    @if (line.note) {
+                      <span class="note">, {{ line.note }}</span>
+                    }
+                    @if (line.fixed) {
+                      <span class="fixed">nicht skaliert</span>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    }
+
+    @if (r.steps.length) {
+      <section class="section">
+        <h2>Zubereitung</h2>
+        <ol class="steps">
+          @for (step of r.steps; track $index) {
+            <li>{{ step }}</li>
+          }
+        </ol>
+      </section>
+    }
+
+    @if (r.notes.length) {
+      <section class="section">
+        <h2>Hinweise</h2>
+        <ul class="notes">
+          @for (note of r.notes; track $index) {
+            <li>{{ note }}</li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (missing()) {
+    <div class="empty"><p>Dieses Rezept gibt es nicht mehr.</p></div>
+  } @else if (failed()) {
+    <div class="empty">
+      <p>Das Rezept konnte nicht geladen werden.</p>
+      <button mat-stroked-button type="button" (click)="retry()">Erneut versuchen</button>
+    </div>
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Lädt" />
+  }
+</main>
