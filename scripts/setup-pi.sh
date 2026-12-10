@@ -424,7 +424,7 @@ if [[ -f $PORTAL_DIST/homelab-portal.jar ]]; then
     if [[ -d $PORTAL_DIST/start ]]; then
         static_files "$PORTAL_DIST/start" /var/www/start
     else
-        warn "portal-dist/start missing, the bare domain redirects to the portal"
+        warn "portal-dist/start missing, the bare domain keeps the old start page, or redirects to the portal if there is none"
     fi
 else
     warn "portal-dist missing, portal not deployed (deploy.ps1 builds it)"
