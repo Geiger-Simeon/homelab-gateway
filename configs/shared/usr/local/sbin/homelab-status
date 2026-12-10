@@ -1,0 +1,241 @@
+#!/bin/bash
+# /usr/local/sbin/homelab-status on the pi and the vps, written by setup-pi.sh and setup-vps.sh
+# run by homelab-status.timer as root, every 5 minutes
+#   pi:  writes the system status file the portal shows to portal-admin, with the last values the vps sent
+#   vps: sends its own values through the tunnel to the pi (PUT over https, ADR 0026)
+# format: portal/README.md, section "System status file"
+set -euo pipefail
+
+# HOST (pi or vps), DATA_DIR on the pi, written by the setup scripts
+# shellcheck source=/dev/null
+[[ -f /etc/default/homelab-status ]] && . /etc/default/homelab-status
+HOST=${HOST:-pi}
+DATA_DIR=${DATA_DIR:-/mnt/data}
+STATUS_FILE=${STATUS_FILE:-/var/lib/homelab-portal/system-status.json}
+# written by nginx on the pi when the vps sends its values
+VPS_FILE=${VPS_FILE:-/var/lib/homelab-status/vps.json}
+# older than this and the vps values are replaced by one FAIL check
+VPS_MAX_AGE=900
+PI_TUNNEL_IP=10.99.0.2
+VPS_STATUS_NAME=vps-status.internal
+
+# units that have to be active, php-fpm is added on the pi with its version
+if [[ $HOST == vps ]]; then
+    UNITS=(nginx nftables wg-quick@wg-gw)
+    GROUP=VPS
+else
+    UNITS=(nginx mariadb redis-server wg-quick@wg-gw nftables oauth2-proxy homelab-portal)
+    GROUP=Pi
+fi
+
+checks=()
+
+# id, label, value, state (OK, WARN, FAIL, INFO), optional group (default: this host)
+add() {
+    checks+=("$(jq -cn --arg id "$1" --arg label "$2" --arg value "$3" --arg state "$4" --arg group "${5:-$GROUP}" \
+        '{id: $id, label: $label, value: $value, state: $state, group: $group}')")
+}
+
+# 1 decimal with a comma below 100, e.g. 3,8 or 983
+decimal() {
+    awk -v v="$1" 'BEGIN { s = sprintf(v < 100 ? "%.1f" : "%.0f", v); sub(/\./, ",", s); print s }'
+}
+
+# state for a percentage: below warn OK, below fail WARN, else FAIL
+level() {
+    local pct=$1 warn=$2 fail=$3
+    if ((pct >= fail)); then echo FAIL; elif ((pct >= warn)); then echo WARN; else echo OK; fi
+}
+
+# up to 3 names, the rest as +N
+short_list() {
+    local -a names=("$@")
+    local out
+    out=$(printf '%s, ' "${names[@]:0:3}")
+    out=${out%, }
+    ((${#names[@]} > 3)) && out+=" +$((${#names[@]} - 3))"
+    echo "$out"
+}
+
+check_units() {
+    local unit php
+    local -a down=()
+    local -A seen=()
+    if [[ $HOST == pi ]]; then
+        for php in /lib/systemd/system/php*-fpm.service; do
+            [[ -e $php ]] && UNITS+=("$(basename "$php" .service)")
+        done
+    fi
+    for unit in "${UNITS[@]}"; do
+        systemctl is-active -q "$unit" || { down+=("${unit#wg-quick@}"); seen[$unit.service]=1; }
+    done
+    # catches timers and oneshots too, e.g. a failed certificate renewal
+    while read -r unit; do
+        [[ -n $unit && -z ${seen[$unit]:-} ]] && down+=("${unit%.service}")
+    done < <(systemctl list-units --state=failed --no-legend --plain | awk '{print $1}')
+
+    if ((${#down[@]} == 0)); then
+        add services Dienste "Alle aktiv" OK
+    else
+        add services Dienste "$(short_list "${down[@]}") ausgefallen" FAIL
+    fi
+}
+
+check_tunnel() {
+    local handshake age
+    handshake=$(wg show wg-gw latest-handshakes 2> /dev/null | awk 'NR == 1 {print $2}')
+    handshake=${handshake:-0}
+    age=$(($(date +%s) - handshake))
+    # keepalive 25 s, a new handshake every 2 minutes while the tunnel is up
+    if ((handshake > 0 && age < 180)); then
+        add tunnel WireGuard-Tunnel Verbunden OK
+    else
+        add tunnel WireGuard-Tunnel Getrennt FAIL
+    fi
+}
+
+check_certificate() {
+    local crt end days min=""
+    for crt in /etc/ssl/nginx/*.crt; do
+        [[ -f $crt ]] || continue
+        end=$(openssl x509 -in "$crt" -noout -enddate | cut -d= -f2)
+        days=$((($(date -d "$end" +%s) - $(date +%s)) / 86400))
+        [[ -z $min || $days -lt $min ]] && min=$days
+    done
+    [[ -n $min ]] || return 0
+    # renewal starts 30 days ahead, below 21 it failed for more than a week
+    if ((min < 0)); then
+        add certificate Zertifikat Abgelaufen FAIL
+    elif ((min < 7)); then
+        add certificate Zertifikat "noch $min Tage" FAIL
+    elif ((min < 21)); then
+        add certificate Zertifikat "noch $min Tage" WARN
+    else
+        add certificate Zertifikat "noch $min Tage" OK
+    fi
+}
+
+check_updates() {
+    local sim count value state
+    sim=$(apt-get -s -o Debug::NoLocking=true dist-upgrade 2> /dev/null) || return 1
+    count=$(grep -c '^Inst ' <<< "$sim" || true)
+    # unattended-upgrades installs them at night, pending ones are normal during the day
+    if ((count == 0)); then
+        value=Aktuell state=OK
+    else
+        value="$count ausstehend" state=INFO
+    fi
+    [[ -f /run/reboot-required ]] && value+=", Neustart nachts"
+    add updates Updates "$value" "$state"
+}
+
+check_cpu() {
+    local load cores pct temp
+    read -r _ load _ < /proc/loadavg
+    cores=$(nproc)
+    pct=$(awk -v l="$load" -v c="$cores" 'BEGIN { printf "%d", l / c * 100 + 0.5 }')
+    add cpu CPU-Last "$pct %" "$(level "$pct" 80 100)"
+    # only on the pi, vms usually have no thermal zone
+    if [[ -r /sys/class/thermal/thermal_zone0/temp ]]; then
+        temp=$(($(< /sys/class/thermal/thermal_zone0/temp) / 1000))
+        # the pi throttles from 80 °C
+        add temperature CPU-Temperatur "$temp °C" "$(level "$temp" 70 80)"
+    fi
+}
+
+check_memory() {
+    local total avail pct
+    total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+    avail=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+    pct=$(((total - avail) * 100 / total))
+    add memory Arbeitsspeicher "$pct % von $(decimal "$(awk -v t="$total" 'BEGIN { print t / 1048576 }')") GB" \
+        "$(level "$pct" 85 95)"
+}
+
+# id, label, mount point
+check_disk() {
+    local size pct
+    mountpoint -q "$3" || { add "$1" "$2" "Nicht eingehängt" FAIL; return; }
+    read -r size pct < <(df -B1 --output=size,pcent "$3" | awk 'NR == 2 {gsub("%", "", $2); print $1, $2}')
+    add "$1" "$2" "$pct % von $(decimal "$(awk -v s="$size" 'BEGIN { print s / 1e9 }')") GB" "$(level "$pct" 80 90)"
+}
+
+check_uptime() {
+    local secs value
+    secs=$(cut -d. -f1 /proc/uptime)
+    if ((secs < 3600)); then
+        value="$((secs / 60)) Min."
+    elif ((secs < 86400)); then
+        value="$((secs / 3600)) Std."
+    elif ((secs < 172800)); then
+        value="1 Tag"
+    else
+        value="$((secs / 86400)) Tage"
+    fi
+    add uptime Laufzeit "$value" INFO
+}
+
+# the last values the vps sent, checked here because a broken vps must not break the pi's file
+merge_vps() {
+    local at age
+    if [[ ! -f $VPS_FILE ]]; then
+        add vps Status "Keine Daten" FAIL VPS
+        return
+    fi
+    if ! at=$(jq -er '.generatedAt | fromdateiso8601' "$VPS_FILE" 2> /dev/null); then
+        add vps Status "Ungültige Daten" FAIL VPS
+        return
+    fi
+    age=$(($(date +%s) - at))
+    if ((age > VPS_MAX_AGE)); then
+        add vps Status "Keine Daten seit $(date -d "@$at" '+%d.%m. %H:%M')" FAIL VPS
+        return
+    fi
+    # only known fields, short strings, at most 12 checks; the portal checks the format again
+    while read -r check; do
+        [[ -n $check ]] && checks+=("$check")
+    done < <(jq -c '.checks[:12][]
+        | select((.id | type) == "string" and (.id | test("^[a-z][a-z-]{0,19}$"))
+            and (.label | type) == "string" and (.label | length) <= 40
+            and (.value | type) == "string" and (.value | length) <= 60
+            and (.state | IN("OK", "WARN", "FAIL", "INFO")))
+        | {id, label, value, state, group: "VPS"}' "$VPS_FILE" 2> /dev/null)
+}
+
+# one broken check must not take the whole file down
+run() {
+    "$@" || echo "homelab-status: $1 failed" >&2
+}
+
+run check_units
+[[ $HOST == pi ]] && run check_tunnel
+[[ $HOST == pi ]] && run check_certificate
+run check_updates
+run check_cpu
+run check_memory
+run check_disk disk-system Systemlaufwerk /
+[[ $HOST == pi ]] && run check_disk disk-data Datenlaufwerk "$DATA_DIR"
+run check_uptime
+[[ $HOST == pi ]] && run merge_vps
+
+json() {
+    printf '%s\n' "${checks[@]}" | jq -s --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{generatedAt: $at, checks: .}'
+}
+
+if [[ $HOST == vps ]]; then
+    # the pi accepts this name only from the vps tunnel address; the tunnel already authenticates
+    # both ends, so the pi's self-signed certificate isn't checked
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    json > "$tmp"
+    curl -sS --fail --max-time 20 --noproxy "*" --insecure --haproxy-protocol \
+        --resolve "$VPS_STATUS_NAME:443:$PI_TUNNEL_IP" -T "$tmp" "https://$VPS_STATUS_NAME/vps.json"
+    exit
+fi
+
+# same directory as the target, mv is then an atomic rename
+tmp=$(mktemp "$(dirname "$STATUS_FILE")/.system-status.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+json > "$tmp"
+chmod 0644 "$tmp"
+mv -f "$tmp" "$STATUS_FILE"
