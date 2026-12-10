@@ -1,12 +1,11 @@
 # local development only: `--spring.profiles.active=dev`
 # the dev user replaces token validation, DevAuthConfig only exists in this profile
 
-# in-memory database instead of mariadb, flyway fills it on every start
+# in-memory database instead of mariadb, flyway fills it on every start;
+# user and password from application.yml, h2 creates the database with whatever it gets
 spring:
   datasource:
     url: jdbc:h2:mem:portal;MODE=MariaDB;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
-    username: sa
-    password: ""
 
 portal:
   system-status-file: dev/system-status.json
