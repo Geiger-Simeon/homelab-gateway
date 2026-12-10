@@ -438,6 +438,95 @@ Verify:
 | PC | `gh pr checks <PR>` | every check `pass` |
 | PC | `gh workflow run pinned-versions.yml`, then `gh run list --workflow pinned-versions.yml --limit 1` | `completed success` while setup-pi.sh pins the latest oauth2-proxy |
 
+## Phase 11: Backup to the PC
+
+The PC pulls the backup from the Pi with restic into a repository on a local disk ([ADR 0030](adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md)). On the Pi: `homelab-backup-stream` and the user `homelab-backup`, whose key may only start that script. On the PC: restic in `%LOCALAPPDATA%\homelab-backup`, the key `%USERPROFILE%\.ssh\homelab-backup`, the scheduled task `\homelab\homelab-backup`. Nothing is installed on the backup disk.
+
+Setup, PowerShell in the repo (`<DISK>` is the backup disk, e.g. `D:`):
+
+```powershell
+.\scripts\backup-setup.ps1 -PiHost <PI_IP> -Repository <DISK>\homelab-backup
+.\scripts\deploy.ps1 -VpsIp <VPS_IP> -PiIp <PI_IP> -SkipPortalBuild
+.\scripts\backup-pi.ps1 -Force
+```
+
+`backup-setup.ps1` asks for a new restic password (at least 12 characters). It goes into the password manager right away: the copy on the PC only opens with this Windows account, without the password the backup is lost. The script writes `BACKUP_SSH_PUBKEY` into `.env`, `deploy.ps1` puts the key on the Pi. Running it again with other values (e.g. from the VMs to the real Pi) only replaces the config and the task; the key and the password stay.
+
+The first run reads all data from the Pi, later runs only write what changed. Settings `-DailyAt` (default `20:00`), `-KeepDaily 7`, `-KeepWeekly 4`, `-KeepMonthly 12`.
+
+### Verify
+
+| Where | Check | Expected |
+|-------|-------|----------|
+| PC | `.\scripts\backup-pi.ps1 -Force` | `homelab-backup-stream: dumping homelab_portal nextcloud`, `snapshot ... saved`, `no errors were found`, `backup done` |
+| PC | `.\scripts\backup-pi.ps1` right after | `younger than 20 hours, nothing to do` |
+| PC | `.\scripts\backup-pi.ps1 -List` | snapshots with host `homelab-pi`, tag `pi` |
+| PC | `Get-Content $env:LOCALAPPDATA\homelab-backup\backup.log -Tail 20` | the same lines with time stamps |
+| PC | `Start-ScheduledTask -TaskPath '\homelab\' -TaskName homelab-backup`, after it ends `Get-ScheduledTaskInfo -TaskPath '\homelab\' -TaskName homelab-backup` | `LastTaskResult : 0`; no window stays open |
+| PC | `ssh -i $env:USERPROFILE\.ssh\homelab-backup homelab-backup@<PI_IP> id` | binary tar data instead of `id` output (forced command); end with Ctrl+C |
+| PC | `ssh -i $env:USERPROFILE\.ssh\homelab-backup -N -L 3307:127.0.0.1:3306 homelab-backup@<PI_IP>`, then `Test-NetConnection 127.0.0.1 -Port 3307` in a second window | ssh prints `open failed: administratively prohibited` |
+| Pi | `sudo -l -U homelab-backup` | only `(root) NOPASSWD: /usr/local/sbin/homelab-backup-stream ""` |
+| Pi | `sudo ls -l /var/lib/homelab-backup/.ssh/authorized_keys` | owner `root`, line starts with `restrict,command=` |
+| Pi | `sudo systemctl stop mariadb`, on the PC `.\scripts\backup-pi.ps1 -Force`, then `sudo systemctl start mariadb` | Windows notification "homelab backup failed", no new snapshot in `-List`; `sudo -u www-data php /var/www/nextcloud/occ status` shows `maintenance: false` |
+| PC | reboot with the PC off at `-DailyAt` | the task starts after the login (`StartWhenAvailable`) |
+
+### Restore
+
+Get the tar of a snapshot out of the repository (needs as much free space as the backup is big, so onto the backup disk):
+
+```powershell
+.\scripts\backup-pi.ps1 -List
+.\scripts\backup-pi.ps1 -Restore <DISK>\restore -Snapshot latest
+```
+
+Single files on the PC, with the `tar` of Windows (path from `manifest.txt`, `<USER_ID>` is the Entra object ID):
+
+```powershell
+tar -xOf <DISK>\restore\homelab-pi.tar homelab-backup/manifest.txt
+tar -tf <DISK>\restore\homelab-pi.tar | Select-String '<USER_ID>/files/'
+tar -xf <DISK>\restore\homelab-pi.tar -C <DISK>\restore "mnt/data/nextcloud-data/<USER_ID>/files/<PATH>"
+```
+
+Whole Pi, after a fresh setup with `deploy.ps1` (same `.env`, same Nextcloud version as in `manifest.txt`). Copy the tar over:
+
+```powershell
+ssh -t <ADMIN_USER>@<PI_IP> 'sudo install -d -o $USER /mnt/data/restore'
+scp <DISK>\restore\homelab-pi.tar <ADMIN_USER>@<PI_IP>:/mnt/data/restore/
+```
+
+On the Pi:
+
+```bash
+cd /mnt/data/restore
+tar -xOf homelab-pi.tar homelab-backup/manifest.txt
+sudo install -d -m 0700 files
+sudo tar -xpf homelab-pi.tar -C files
+occ() { sudo -u www-data php /var/www/nextcloud/occ "$@"; }
+sudo systemctl stop nextcloud-cron.timer homelab-portal
+occ maintenance:mode --on
+# databases: the dump has CREATE DATABASE, the users stay the ones setup-pi.sh created
+sudo mariadb -e 'DROP DATABASE IF EXISTS nextcloud; DROP DATABASE IF EXISTS homelab_portal'
+sudo mariadb < files/homelab-backup/mariadb.sql
+# config and data; mv on the same disk is instant
+sudo rm -rf /var/www/nextcloud/config /mnt/data/nextcloud-data
+sudo mv files/var/www/nextcloud/config /var/www/nextcloud/config
+sudo mv files/mnt/data/nextcloud-data /mnt/data/nextcloud-data
+# the restored config.php has the old database password, the user gets it back
+NC_DB_PASS=$(sudo -u www-data php -r 'include "/var/www/nextcloud/config/config.php"; echo $CONFIG["dbpassword"];')
+sudo mariadb -e "ALTER USER 'nextcloud'@'localhost' IDENTIFIED BY '${NC_DB_PASS//\'/\'\'}'"
+unset NC_DB_PASS
+occ maintenance:mode --off
+# clients notice the restore and don't push their state over it; files newer than the dump get indexed
+occ maintenance:data-fingerprint
+occ files:scan --all
+sudo systemctl start nextcloud-cron.timer homelab-portal
+sudo rm -rf /mnt/data/restore
+```
+
+`/etc` from the backup is for lookups (`files/etc/...`): WireGuard keys of other VPNs, `/etc/lego`, `/etc/oauth2-proxy`. A fresh setup creates its own keys for `wg-gw`, `deploy.ps1` passes them to the VPS. Without a fresh setup, single files go back by hand, never the whole directory.
+
+Checks after a restore: Nextcloud login, a file opens, `occ status`, recipe book with photos and calorie entries in the portal, desktop client syncs without conflicts.
+
 ## Open
 
 - [ ] fixed DHCP leases for both VMs

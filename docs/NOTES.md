@@ -922,6 +922,29 @@ journalctl -u homelab-portal | grep BLS
 sudo mariadb -e "SELECT source, COUNT(*) FROM homelab_portal.cal_food GROUP BY source; SELECT * FROM homelab_portal.cal_import;"
 ```
 
+## Backup (2026-12-10)
+
+Pull from the PC with restic into a repository on a local disk, [ADR 0030](adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md), setup and restore in `Manual_Setup.md` phase 11.
+
+- why not a push from the Pi: SMB share or Wake-on-LAN would need credentials for the PC on the Pi and outgoing connections; `age` on the Pi would keep the PC blind, but every version is a full copy
+- `homelab-backup-stream` (Pi): Nextcloud maintenance mode only for the dump (`mariadb-dump --single-transaction --hex-blob`, every database except the system ones, so new portal databases come along), then `tar` without compression (restic deduplicates, a compressed stream would change completely with every run). Exit code 1 of `tar` (file changed while reading) counts as success
+- excludes: `appdata_*/preview` (rebuilt by Nextcloud) and `<user>/cache` (unfinished uploads); `--anchored --no-wildcards-match-slash`, otherwise `*/cache` would also hit a user folder named `cache` deep in `files/` (seen in the test)
+- MariaDB users are not in the dump: `setup-pi.sh` creates them, the restore sets the `nextcloud` password from the restored `config.php`
+- `restic backup --stdin-from-command`: restic starts ssh itself and stores no snapshot when ssh exits with an error; with a plain pipe a broken stream would end up as a valid but truncated snapshot
+- user `homelab-backup`: password `*` instead of `!`, a locked account can fail the key login depending on the PAM setup; shell `/bin/sh`, the forced command runs through it
+- the key on the PC has no passphrase (scheduled task); it's limited by `restrict` + `command=` and sudo without arguments
+- empty `-N ""` for `ssh-keygen` gets lost in the argument passing of PowerShell, `Start-Process -ArgumentList` with one string passes it through
+- snapshot host fixed to `homelab-pi`, otherwise restic stores the name of the PC
+
+Sandbox test (Ubuntu 24.04, MariaDB 10.11, Nextcloud `occ` as a stub, OpenSSH with the hardening config of the Pi, restic 0.20.0 on Linux instead of Windows):
+
+- forced command: `ssh homelab-backup@... 'id; cat /etc/shadow'` returns the tar, port forwarding `administratively prohibited`
+- photo blob in `homelab_portal` after dump and restore byte for byte the same (MD5), umlauts in `nextcloud` fine, owners `www-data` kept
+- second run: 8.8 MiB read, 136 KiB stored
+- MariaDB stopped: stream exits 1, restic `command failed`, no snapshot, maintenance mode off again
+- restore steps from `Manual_Setup.md` run through against the stub
+- not tested there: the PowerShell scripts on Windows (scheduled task, DPAPI, notification), a real Nextcloud; that's the VM test
+
 ## Open
 
 - [ ] fixed DHCP leases for both VMs
@@ -937,7 +960,8 @@ sudo mariadb -e "SELECT source, COUNT(*) FROM homelab_portal.cal_food GROUP BY s
 - [x] after buying the domain: add it as custom domain in Entra, move the users' UPNs to it
 - [ ] own cloud-only admin account instead of the private one
 - [ ] update Nextcloud to 35.0.3 along the documented update path
-- [ ] backup for the Pi (databases `nextcloud` and `homelab_portal`, config, data)
+- [ ] backup for the Pi (databases `nextcloud` and `homelab_portal`, config, data): built (#53), test on the VMs, then set up for the real Pi
+- [ ] backup: offsite copy (second restic repository on an external disk, `restic copy`) and a warning when the last backup is too old
 - [ ] recipe book: deploy and test on `pi-test` (checks in `Manual_Setup.md` phase 8)
 - [ ] calorie counter: deploy with the real BLS file and test on `pi-test` (import time and memory, checks in `Manual_Setup.md` phase 8)
 - [ ] calorie counter: meal photo analysis (button is a placeholder)
