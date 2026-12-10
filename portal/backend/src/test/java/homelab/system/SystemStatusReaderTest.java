@@ -69,6 +69,22 @@ class SystemStatusReaderTest {
     }
 
     @Test
+    void givenDevExample_whenReading_thenEveryCheckIsRead() {
+        // given: same layout as the file homelab-status writes on the pi
+        final var reader = reader(Path.of("dev/system-status.json"));
+
+        // when
+        final SystemStatus status = reader.read().orElseThrow();
+
+        // then
+        assertThat(status.checks()).filteredOn(c -> "Pi".equals(c.group())).extracting(SystemStatus.Check::id)
+                .containsExactly("services", "tunnel", "certificate", "updates", "cpu", "temperature", "memory",
+                        "disk-system", "disk-data", "uptime");
+        assertThat(status.checks()).filteredOn(c -> "VPS".equals(c.group())).extracting(SystemStatus.Check::id)
+                .containsExactly("services", "updates", "cpu", "memory", "disk-system", "uptime");
+    }
+
+    @Test
     void givenMissingFile_whenReading_thenEmpty() {
         // given
         final var reader = reader(tmp.resolve("nope.json"));

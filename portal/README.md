@@ -168,19 +168,37 @@ The health URL must not go through oauth2-proxy (a redirect or `401` counts as o
 
 ## System status file
 
-Written by a timer on the Pi (not built yet), read by the backend from `portal.system-status-file`:
+Written every 5 minutes by `homelab-status.timer` on the Pi (script `configs/shared/usr/local/sbin/homelab-status`, runs as root), read by the backend from `portal.system-status-file`. The same script on the VPS sends its values to the Pi through the tunnel, the Pi adds them with `group` `VPS` ([ADR 0026](../docs/adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md)):
 
 ```json
 {
   "generatedAt": "2026-11-15T13:55:00Z",
   "checks": [
-    { "id": "tunnel", "label": "WireGuard-Tunnel", "value": "Verbunden", "state": "OK" }
+    { "id": "tunnel", "label": "WireGuard-Tunnel", "value": "Verbunden", "state": "OK", "group": "Pi" }
   ]
 }
 ```
 
-- all fields are required, `state` is `OK`, `WARN`, `FAIL` or `INFO`; anything else and the backend ignores the file (logged as `WARN`)
+- `group` is optional, the panel shows one heading per group in the order they appear; all other fields are required, `state` is `OK`, `WARN`, `FAIL` or `INFO`; anything else and the backend ignores the file (logged as `WARN`)
 - older than `portal.system-status-max-age` (15 min) and the panel marks the values as outdated
-- the timer should write a temp file and `mv` it into place, so the backend never reads a half-written file
-- `id` picks the icon (`server`, `tunnel`, `backup`, `updates`), unknown ids get a default icon
+- the script writes a temp file in the same directory and `mv`s it into place, so the backend never reads a half-written file
+- `id` picks the icon, the part before a `-` counts (`disk-system` and `disk-data` get `disk`), unknown ids get `server`
+
+Checks the script writes:
+
+| id | Label | Value | State |
+|----|-------|-------|-------|
+| `services` | Dienste | `Alle aktiv` or the units that are down or failed | `FAIL` if nginx, mariadb, redis, php-fpm, wg-gw, nftables, oauth2-proxy or the portal isn't active, or any unit is in `failed` (e.g. a certificate renewal) |
+| `tunnel` | WireGuard-Tunnel | `Verbunden` / `Getrennt` | `FAIL` without a handshake in the last 3 minutes |
+| `certificate` | Zertifikat | days until the first certificate in `/etc/ssl/nginx` expires | `WARN` below 21 days (renewal starts at 30), `FAIL` below 7 |
+| `updates` | Updates | pending packages, `Neustart nachts` if a reboot is pending | `INFO`, unattended-upgrades installs them at night |
+| `cpu` | CPU-Last | 5 min load per core | `WARN` from 80 %, `FAIL` from 100 % |
+| `temperature` | CPU-Temperatur | only where `/sys/class/thermal/thermal_zone0` exists (Pi, not the VM) | `WARN` from 70 °C, `FAIL` from 80 °C |
+| `memory` | Arbeitsspeicher | used in % of the total | `WARN` from 85 %, `FAIL` from 95 % |
+| `disk-system`, `disk-data` | Systemlaufwerk, Datenlaufwerk | `/` and `DATA_DIR` in % of the size | `WARN` from 80 %, `FAIL` from 90 %, `FAIL` if `DATA_DIR` isn't mounted |
+| `uptime` | Laufzeit | since the last boot | `INFO` |
+
+The VPS sends `services` (nginx, nftables, wg-gw and failed units), `updates`, `cpu`, `memory`, `disk-system` and `uptime` with the same thresholds. On the Pi only known fields with short strings and at most 12 checks are taken over; without a file from the last 15 minutes the VPS group has a single `vps` check (`Keine Daten seit …`, `FAIL`).
+
+A check that fails itself is left out and logged, the rest is still written (`journalctl -u homelab-status`).
 - example: `backend/dev/system-status.json`

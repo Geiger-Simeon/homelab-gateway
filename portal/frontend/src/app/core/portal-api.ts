@@ -29,6 +29,8 @@ export interface SystemCheck {
   label: string;
   value: string;
   state: CheckState;
+  // host the value belongs to, e.g. Pi or VPS; one heading per group in the panel
+  group?: string | null;
 }
 
 export interface SystemStatus {

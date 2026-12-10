@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { MatIconModule } from '@angular/material/icon';
 
 import { iconOrFallback } from '../core/icons';
-import { SystemStatus } from '../core/portal-api';
+import { SystemCheck, SystemStatus } from '../core/portal-api';
 
 const TIME_FORMAT = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -21,22 +21,29 @@ const TIME_FORMAT = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeS
           }
         </span>
       </div>
-      <ul class="checks" [class.dimmed]="status().stale">
-        @for (check of status().checks; track check.id) {
-          <li class="check">
-            <mat-icon class="check-icon" [svgIcon]="icon(check.id)" aria-hidden="true" />
-            <div class="check-text">
-              <span class="label">{{ check.label }}</span>
-              <span class="value" [class]="'state-' + check.state.toLowerCase()">
-                @if (check.state === 'OK' || check.state === 'FAIL') {
-                  <span class="dot"></span>
-                }
-                {{ check.value }}
-              </span>
-            </div>
-          </li>
-        }
-      </ul>
+      @for (group of groups(); track group.name) {
+        <div class="group" [class.dimmed]="status().stale">
+          @if (group.name) {
+            <h3>{{ group.name }}</h3>
+          }
+          <ul class="checks">
+            @for (check of group.checks; track check.id) {
+              <li class="check">
+                <mat-icon class="check-icon" [svgIcon]="icon(check.id)" aria-hidden="true" />
+                <div class="check-text">
+                  <span class="label">{{ check.label }}</span>
+                  <span class="value" [class]="'state-' + check.state.toLowerCase()">
+                    @if (check.state === 'OK' || check.state === 'FAIL') {
+                      <span class="dot"></span>
+                    }
+                    {{ check.value }}
+                  </span>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
     </section>
   `,
   styleUrl: './system-panel.scss',
@@ -45,11 +52,22 @@ const TIME_FORMAT = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeS
 export class SystemPanel {
   readonly status = input.required<SystemStatus>();
 
+  // in the order the groups first appear, checks without a group get no heading
+  protected readonly groups = computed(() => {
+    const groups = new Map<string, SystemCheck[]>();
+    for (const check of this.status().checks) {
+      const name = check.group ?? '';
+      groups.set(name, [...(groups.get(name) ?? []), check]);
+    }
+    return [...groups].map(([name, checks]) => ({ name, checks }));
+  });
+
   protected readonly updatedAt = computed(() =>
     TIME_FORMAT.format(new Date(this.status().generatedAt)),
   );
 
+  // disk-system and disk-data share the disk icon
   protected icon(id: string): string {
-    return iconOrFallback(id, 'server');
+    return iconOrFallback(id.split('-')[0], 'server');
   }
 }

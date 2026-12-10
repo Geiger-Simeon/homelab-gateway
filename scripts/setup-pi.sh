@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sets up the pi: wireguard client, nftables, mariadb, redis, php, nextcloud with user_oidc, oauth2-proxy, portal, let's encrypt certificate, updates, ssh
+# sets up the pi: wireguard client, nftables, mariadb, redis, php, nextcloud with user_oidc, oauth2-proxy, portal, system status, let's encrypt certificate, updates, ssh
 # usage: sudo bash scripts/setup-pi.sh   (reads .env from the repo root, or ENV_FILE)
 # secrets are asked for on the terminal when needed, they can also come from the environment
 # safe to run again, see docs/Manual_Setup.md
@@ -198,6 +198,8 @@ install -d -m 0750 -o www-data -g www-data "$DATA_DIR/nextcloud-data"
 log "certificates"
 test_cert "$NC_DOMAIN"
 test_cert "$PORTAL_DOMAIN"
+# only for the status the vps sends through the tunnel, never public
+test_cert vps-status.internal
 if [[ -n ${ACME_DOMAIN:-} ]]; then
     log "let's encrypt certificate"
     apt_install lego
@@ -264,6 +266,10 @@ sed "s/<TENANT_ID>/${ENTRA_TENANT_ID}/" "$REPO_DIR/configs/pi/etc/nginx/sites-av
 render "$tmp" /etc/nginx/sites-available/portal.conf || true
 rm -f "$tmp"
 ln -sf /etc/nginx/sites-available/portal.conf /etc/nginx/sites-enabled/portal.conf
+# nginx writes the vps status here, homelab-status reads it (ADR 0026)
+install -d -m 0750 -o www-data -g root /var/lib/homelab-status
+put "$REPO_DIR/configs/pi/etc/nginx/sites-available/vps-status.conf" /etc/nginx/sites-available/vps-status.conf || true
+ln -sf /etc/nginx/sites-available/vps-status.conf /etc/nginx/sites-enabled/vps-status.conf
 if [[ -n ${ACME_DOMAIN:-} ]]; then
     tmp=$(mktemp)
     sed "s/server_name homelab\.test;/server_name ${ACME_DOMAIN};/" "$REPO_DIR/configs/pi/etc/nginx/sites-available/apex.conf" > "$tmp"
@@ -458,6 +464,24 @@ if [[ -f /opt/homelab-portal/homelab-portal.jar ]]; then
     start_unit homelab-portal "$portal_changed"
 fi
 
+log "system status for the portal"
+# ReadWritePaths in homelab-status.service needs the directory
+install -d -m 0755 -o homelab-portal -g homelab-portal /var/lib/homelab-portal
+tmp=$(mktemp)
+printf 'HOST="pi"\nDATA_DIR="%s"\n' "$DATA_DIR" > "$tmp"
+put "$tmp" /etc/default/homelab-status || true
+rm -f "$tmp"
+put "$REPO_DIR/configs/shared/usr/local/sbin/homelab-status" /usr/local/sbin/homelab-status 0755 || true
+status_units=0
+put "$REPO_DIR/configs/pi/etc/systemd/system/homelab-status.service" /etc/systemd/system/homelab-status.service && status_units=1
+put "$REPO_DIR/configs/shared/etc/systemd/system/homelab-status.timer" /etc/systemd/system/homelab-status.timer && status_units=1
+if [[ $status_units -eq 1 ]]; then
+    systemctl daemon-reload
+fi
+systemctl enable -q --now homelab-status.timer
+# first file right away, not only after a minute
+systemctl start homelab-status.service || warn "homelab-status failed, see journalctl -u homelab-status"
+
 log "automatic updates"
 setup_unattended_upgrades pi
 
@@ -470,7 +494,7 @@ echo
 log "done"
 echo "pi public key (VPS side: PI_WG_PUBLIC_KEY): $WG_OWN_PUBKEY"
 echo
-systemctl is-active nftables nginx mariadb redis-server "php$PHP_VER-fpm" wg-quick@wg-gw oauth2-proxy homelab-portal || true
+systemctl is-active nftables nginx mariadb redis-server "php$PHP_VER-fpm" wg-quick@wg-gw oauth2-proxy homelab-portal homelab-status.timer || true
 if [[ -n ${ACME_DOMAIN:-} ]]; then
     systemctl is-active homelab-cert.timer || true
 fi
