@@ -96,6 +96,23 @@ export interface FoodInput extends Nutrients {
   barcode: string | null;
 }
 
+export function newFood(name: string, barcode: string | null): FoodInput {
+  return {
+    name,
+    barcode,
+    kcal: null,
+    protein: null,
+    fat: null,
+    carbs: null,
+    sugar: null,
+    fiber: null,
+    salt: null,
+    saturatedFat: null,
+  };
+}
+
+export const BARCODE = /^\d{8,14}$/;
+
 // list entry of the recipe book (GET /api/recipes), values per portion
 export interface RecipeSummary {
   id: number | string;
@@ -184,6 +201,13 @@ export class CaloriesApi {
     return id
       ? this.http.put<Pick>(`${BASE}/foods/${id}`, food)
       : this.http.post<Pick>(`${BASE}/foods`, food);
+  }
+
+  // Open Food Facts through the api, null if the product is unknown or the lookup is off
+  lookup(barcode: string): Observable<FoodInput | null> {
+    return this.http
+      .get<FoodInput>(`${BASE}/foods/lookup/${barcode}`)
+      .pipe(catchError(() => of(null)));
   }
 
   deleteFood(id: string): Observable<void> {

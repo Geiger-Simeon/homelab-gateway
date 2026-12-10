@@ -26,12 +26,15 @@ import { catchError, debounceTime, distinctUntilChanged, filter, map, of, switch
 
 import { barcodeSupported, readBarcode } from './barcode';
 import {
+  BARCODE,
   CaloriesApi,
+  FoodInput,
   MEALS,
   Meal,
   Pick,
   RecipeSummary,
   Template,
+  newFood,
   recipePick,
 } from './calories-api';
 import { FoodDialog, FoodDialogData } from './food-dialog';
@@ -193,8 +196,8 @@ export class AddDialog {
     this.api.deleteTemplate(t.id).subscribe(() => this.loadTemplates());
   }
 
-  protected editFood(food?: Pick, barcode?: string): void {
-    const data: FoodDialogData = { food, barcode };
+  protected editFood(food?: Pick, draft?: FoodInput): void {
+    const data: FoodDialogData = { food, draft };
     this.dialog
       .open(FoodDialog, { data, width: '520px', maxWidth: '100vw', autoFocus: 'first-tabbable' })
       .afterClosed()
@@ -204,11 +207,21 @@ export class AddDialog {
       )
       .subscribe((r) => {
         this.loadOwn();
-        if (r !== 'deleted' && barcode) {
+        if (r !== 'deleted' && draft?.barcode) {
           // scanned and just created: go straight to the amount
           this.pick(r);
         }
       });
+  }
+
+  // nothing found: a typed barcode is looked up first, any other text becomes the name
+  protected createFood(): void {
+    const q = this.query().trim();
+    if (BARCODE.test(q)) {
+      this.findBarcode(q);
+    } else {
+      this.editFood(undefined, newFood(q, null));
+    }
   }
 
   protected async scan(event: Event): Promise<void> {
@@ -226,14 +239,27 @@ export class AddDialog {
       this.error.set('Kein Barcode erkannt.');
       return;
     }
+    this.findBarcode(code);
+  }
+
+  // own foods first, then Open Food Facts; a hit or nothing both end in the form with the barcode filled in
+  private findBarcode(code: string): void {
     this.error.set(null);
-    this.api.search(code).subscribe((hits) => {
-      if (hits.length) {
-        this.pick(hits[0]);
-      } else {
-        this.editFood(undefined, code);
-      }
-    });
+    this.scanning.set(true);
+    this.api
+      .search(code)
+      .pipe(
+        switchMap((hits) => (hits.length ? of(hits[0]) : this.api.lookup(code))),
+        takeUntilDestroyed(this.destroy),
+      )
+      .subscribe((found) => {
+        this.scanning.set(false);
+        if (found && 'kind' in found) {
+          this.pick(found);
+        } else {
+          this.editFood(undefined, found ?? newFood('', code));
+        }
+      });
   }
 
   private loadTemplates(): void {
