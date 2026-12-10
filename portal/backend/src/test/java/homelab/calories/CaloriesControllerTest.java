@@ -368,4 +368,28 @@ class CaloriesControllerTest {
                 .andExpect(jsonPath("$[0].name").value("Hafer Flocken"))
                 .andExpect(jsonPath("$[1].name").value("Apfel roh"));
     }
+
+    @Test
+    void givenLookupSwitchedOff_whenLookingUpABarcode_thenNoContent() throws Exception {
+        // given: off-url is empty in the test config
+        final var request = get("/api/calories/foods/lookup/4000000000017").with(someone());
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isNoContent());
+    }
+
+    @Test
+    void givenNoBarcode_whenLookingUp_thenBadRequest() throws Exception {
+        // given
+        final var request = get("/api/calories/foods/lookup/salat").with(someone());
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isBadRequest());
+    }
 }

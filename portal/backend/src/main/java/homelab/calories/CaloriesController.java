@@ -7,6 +7,7 @@ import homelab.auth.UserId;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -30,9 +31,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class CaloriesController {
 
     private final CaloriesService service;
+    private final OpenFoodFacts openFoodFacts;
 
-    public CaloriesController(final CaloriesService service) {
+    public CaloriesController(final CaloriesService service, final OpenFoodFacts openFoodFacts) {
         this.service = service;
+        this.openFoodFacts = openFoodFacts;
     }
 
     /**
@@ -80,6 +83,18 @@ public class CaloriesController {
     @GetMapping("/foods")
     public List<PickView> search(@AuthenticationPrincipal final Jwt jwt, @RequestParam("q") final String query) {
         return service.searchFoods(owner(jwt), query);
+    }
+
+    /**
+     * Draft of an own food from Open Food Facts for a barcode that no own food has. An unknown product is the
+     * normal case, so it is 204 and not an error.
+     */
+    @GetMapping("/foods/lookup/{barcode}")
+    public ResponseEntity<FoodInput> lookup(@PathVariable final String barcode) {
+        if (!barcode.matches("\\d{8,14}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "barcode");
+        }
+        return openFoodFacts.lookup(barcode).map(ResponseEntity::ok).orElse(ResponseEntity.noContent().build());
     }
 
     @GetMapping("/foods/recent")
