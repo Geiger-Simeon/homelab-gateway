@@ -91,6 +91,10 @@ $bls = @(Get-ChildItem 'bls' -File -Filter '*.xlsx' -ErrorAction SilentlyContinu
 if ($bls.Count -gt 1) { throw "expected at most one .xlsx in bls, found $($bls.Count)" }
 if ($bls.Count -eq 1) { Copy-Item $bls[0].FullName 'portal-dist\bls.xlsx' }
 else { Write-Warning 'bls\*.xlsx missing, the calorie counter gets no BLS foods' }
+# start page on the bare domain, same frontend workspace
+$start = 'portal\frontend\dist\start\browser'
+if (-not (Test-Path "$start\index.html")) { throw "$start\index.html missing, build the frontend first" }
+Copy-Item -Recurse $start 'portal-dist\start'
 
 Prepare $VpsIp
 Prepare $PiIp 'portal-dist'

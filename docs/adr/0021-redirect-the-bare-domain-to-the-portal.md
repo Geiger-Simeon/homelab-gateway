@@ -4,7 +4,7 @@ Date: 2026-11-26
 
 ## Status
 
-Accepted
+Accepted, the redirect is replaced by the start page of [ADR 0024](0024-serve-a-public-start-page-on-the-bare-domain.md)
 
 ## Context
 
