@@ -91,14 +91,8 @@
     },
     "start": {
       "projectType": "application",
-      "schematics": {
-        "@schematics/angular:component": {
-          "style": "scss"
-        }
-      },
       "root": "projects/start",
       "sourceRoot": "projects/start/src",
-      "prefix": "hl",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
@@ -153,15 +147,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "configurations": {
-            "production": {
-              "buildTarget": "start:build:production"
-            },
-            "development": {
-              "buildTarget": "start:build:development"
-            }
-          },
-          "defaultConfiguration": "development"
+          "options": {
+            "buildTarget": "start:build:development"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",

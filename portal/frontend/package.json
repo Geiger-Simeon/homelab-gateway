@@ -3,10 +3,9 @@
   "version": "1.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve portal",
-    "start:page": "ng serve start",
+    "start": "ng serve",
     "build": "ng build portal && ng build start",
-    "watch": "ng build portal --watch --configuration development",
+    "watch": "ng build --watch --configuration development",
     "test": "ng test portal --watch=false && ng test start --watch=false"
   },
   "private": true,
