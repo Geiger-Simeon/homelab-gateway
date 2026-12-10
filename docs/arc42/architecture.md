@@ -267,6 +267,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md) | Public start page on the bare domain | accepted |
 | [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted, tags replaced by 0031 |
 | [0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md) | VPS status pushed to the Pi through the tunnel | accepted |
+| [0028](../adr/0028-install-the-portal-as-a-pwa.md) | Portal as a PWA, service worker caches only the app shell | accepted |
 | [0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md) | End-to-end tests with Playwright against the dev profile | accepted |
 | [0031](../adr/0031-use-free-tags-in-the-recipe-book.md) | Free tags in the recipe book | accepted |
 | [0033](../adr/0033-let-the-pi-install-signed-portal-releases.md) | The Pi installs signed portal releases | accepted |
