@@ -1,0 +1,39 @@
+# 24. Build own apps into the portal, data in MariaDB
+
+Date: 2026-12-10
+
+## Status
+
+Accepted
+
+## Context
+
+The recipe book is the first own app with data that users edit (create, change, delete recipes); the calorie counter follows and takes recipes over. The portal config had planned both as separate hostnames (`rezepte.<domain>`, `kalorien.<domain>`). A first prototype kept everything in the browser, with free text tags and free text fields that collected unrelated notes.
+
+Per hostname the setup needs: a DNS record, a name in the VPS SNI map, a certificate name, an nginx site, a redirect URI in Entra and either its own oauth2-proxy config or a shared cookie domain.
+
+For the data:
+
+- MariaDB already runs on the Pi for Nextcloud, with its own config and update path
+- PostgreSQL would be a second database server on a Pi with limited RAM
+- SQLite or H2 as a file: no extra server, but a second kind of database to back up and no concurrent access from other tools
+
+## Decision
+
+- own apps are routes of the portal (`/rezepte`, later `/kalorien`): lazy loaded Angular routes in the same frontend, packages in the same Spring Boot API (`homelab.recipes`), behind the same oauth2-proxy and token check
+- data in an own MariaDB database `homelab_portal` with an own user, next to `nextcloud`; `setup-pi.sh` creates both and generates the password once into `/etc/homelab-portal/db.env`
+- Flyway owns the schema (`db/migration`, recipes `V1_x`, calorie counter `V2_x`), Hibernate only validates it (`ddl-auto: validate`)
+- the starting recipes come in through a Flyway Java migration from `recipes/seed.json`, so they are inserted exactly once and later edits stay in the database
+- categories, tags and units are fixed enums in the backend; the API rejects anything else, the form only offers these values (`GET /api/recipes/schema`)
+- one shared recipe book for everyone with `app-rezepte`, no owner per recipe; reading is also allowed for `app-kalorien`, writing only for `app-rezepte`
+- concurrent edits use optimistic locking (`version`), the second save gets `409`
+- dev profile and tests use H2 in memory in MariaDB mode; H2 is left out of the packaged jar
+
+## Consequences
+
+- no DNS, certificate, VPS or Entra changes for new apps; the tile links to `/rezepte`
+- the app roles `app-rezepte` and `app-kalorien` now guard the API instead of a hostname in nginx; access to the page itself is any portal role, the API answers `403` without the app role
+- all own apps share one JVM and one deployment: a bug in one can take the others down, a release always ships all of them
+- the backup concept now has to cover the `homelab_portal` database, not only Nextcloud
+- H2 in MariaDB mode is close but not identical; migrations were checked against a real MariaDB once and should be on every schema change
+- new categories or tags need a code change and a release, which is intended (no ad-hoc tags)

@@ -883,6 +883,25 @@ After the NSA warning about post-quantum cryptography (December 2026):
 echo Q | openssl s_client -connect <NC_DOMAIN>:443 -servername <NC_DOMAIN> -groups X25519MLKEM768 2>&1 | grep -iE "group|temp key|error"
 ```
 
+## Recipe book (2026-12-10)
+
+Decision in ADR 0024. Built and tested locally only, not deployed to `pi-test` yet.
+
+- route `/rezepte` of the portal instead of `rezepte.<domain>`; tile `rezepte` links to `/rezepte` with a fixed `ONLINE` status
+- MariaDB database `homelab_portal`, user and password from `setup-pi.sh` (`/etc/homelab-portal/db.env`), the unit now needs `mariadb.service`
+- the starting recipes come from the old browser prototype, cleaned up: no source notes, no nutrition estimate notes, no test logs; "Backen" became the category Dessert, "ohne Hackfleisch" the tag Vegetarisch
+- Flyway Java migration `RecipeSeedMigration` (version 1.2) is a Spring bean; Spring Boot hands every `JavaMigration` bean to Flyway, no `db.migration` package needed
+- `@JdbcTypeCode(SqlTypes.VARCHAR)` on the enum columns: Hibernate otherwise expects a native `enum` column on MariaDB and `ddl-auto: validate` fails against `VARCHAR`
+- H2 has `runtime` scope for the dev profile, the `repackage` execution of the Spring Boot plugin leaves it out of the jar (`unzip -l` shows no `h2-*.jar`)
+- checked against MariaDB 10.11: migrations, schema validation, create/update/delete through the UI
+- Router added to the frontend: initial bundle grew from about 390 kB to 630 kB (130 kB transferred), budget warning raised to 700 kB
+
+```bash
+# on the pi after the deploy
+sudo mariadb -e "SHOW DATABASES LIKE 'homelab_portal'; SELECT version, description, success FROM homelab_portal.flyway_schema_history;"
+sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.recipe;"   # 12 after the first start
+```
+
 ## Open
 
 - [ ] fixed DHCP leases for both VMs
@@ -898,6 +917,7 @@ echo Q | openssl s_client -connect <NC_DOMAIN>:443 -servername <NC_DOMAIN> -grou
 - [x] after buying the domain: add it as custom domain in Entra, move the users' UPNs to it
 - [ ] own cloud-only admin account instead of the private one
 - [ ] update Nextcloud to 35.0.3 along the documented update path
-- [ ] backup for the Pi (database, config, data)
+- [ ] backup for the Pi (databases `nextcloud` and `homelab_portal`, config, data)
+- [ ] recipe book: deploy and test on `pi-test` (checks in `Manual_Setup.md` phase 8)
 - [ ] monitoring: Nextcloud update notification, client secret expiry, rate limit counters, certificate renewal (Let's Encrypt sends no expiry mails anymore)
 - [x] CI pipeline before the go-live (#28)
