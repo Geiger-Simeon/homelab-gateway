@@ -317,6 +317,7 @@ Browser, each login in a new private window:
 | `<USER>@` with `app-rezepte` | Rezeptbuch tile opens `/rezepte`, create, edit, delete a test recipe; a phone photo uploads (no `413`); two recipes on the shopping list add up |
 | `<USER>@` without `app-rezepte` | `/rezepte` shows "Die Rezepte konnten nicht geladen werden.", `/api/recipes` gives `403` |
 | `<USER>@` with `app-kalorien` | Kalorienzähler tile opens `/kalorien`; log a BLS food (e.g. Haferflocken), a recipe and an own food with barcode; week view shows the day |
+| `<USER>@` with `app-kalorien`, phone with Chrome | Barcode of a packaged product: form for a new food with name and values from Open Food Facts; an unknown barcode opens the empty form with the barcode filled in |
 | `<USER>@` without `app-kalorien` | `/kalorien` shows "Der Tag konnte nicht geladen werden.", `/api/calories/goals` gives `403` |
 | `test-unassigned@` | Entra error page (AADSTS50105) |
 | Global Admin | passes Entra, oauth2-proxy answers `403` |

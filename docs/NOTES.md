@@ -915,6 +915,7 @@ Decision in ADR 0027. Built and tested locally (H2 and MariaDB 10.11), not deplo
 - xlsx is read with the JDK only (zip plus StAX, DTDs off), no Apache POI; column headers are matched by the BLS code at the start (`ENERCC`, `PROT625`, `FAT`, `CHO`, `SUGAR`, `FIBT`, `NACL`, `FASAT`), `-` is unknown, `TR`, `<LOQ`, `<LOD` count as 0
 - table and column names avoid SQL keywords (`entry_date`, `item_order`)
 - `BarcodeDetector` is missing in Firefox and in headless Chromium, the button only shows where the browser has it
+- Open Food Facts lookup (#54): through the API, not from the browser; unknown products answer `204`, a `404` would show up as a console error in the browser; the sandbox could not reach world.openfoodfacts.org, the response format comes from the API docs and is covered by a stubbed test only; the e2e test covers the manual path (lookup off in the dev profile)
 
 ```bash
 # on the pi after the deploy
@@ -941,5 +942,6 @@ sudo mariadb -e "SELECT source, COUNT(*) FROM homelab_portal.cal_food GROUP BY s
 - [ ] recipe book: deploy and test on `pi-test` (checks in `Manual_Setup.md` phase 8)
 - [ ] calorie counter: deploy with the real BLS file and test on `pi-test` (import time and memory, checks in `Manual_Setup.md` phase 8)
 - [ ] calorie counter: meal photo analysis (button is a placeholder)
+- [ ] calorie counter: scan a real product on the Pi, check the Open Food Facts values against the package
 - [ ] monitoring: Nextcloud update notification, client secret expiry, rate limit counters, certificate renewal (Let's Encrypt sends no expiry mails anymore)
 - [x] CI pipeline before the go-live (#28)
