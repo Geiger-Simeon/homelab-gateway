@@ -44,7 +44,7 @@ function uniqueTitle(name: string): string {
 
 test.describe('recipe book', () => {
   test.beforeEach(async ({ request }) => {
-    await request.delete('/api/shopping');
+    expect((await request.delete('/api/shopping')).ok()).toBeTruthy();
   });
 
   test('given the form, when a new recipe is saved, then its page shows it', async ({ page }) => {
@@ -162,10 +162,14 @@ test.describe('recipe book', () => {
 
     // when
     await page.getByRole('button', { name: 'Rezept löschen' }).click();
+    // the list loads after the navigation, an empty list would pass the check below too early
+    const listed = page.waitForResponse((r) => r.url().endsWith('/api/recipes') && r.ok());
     await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
 
     // then
     await expect(page).toHaveURL('/rezepte');
+    await listed;
     await expect(page.getByRole('main')).not.toContainText(title);
+    expect((await request.get(`/api/recipes/${id}`)).status()).toBe(404);
   });
 });

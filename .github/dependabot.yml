@@ -53,6 +53,10 @@ updates:
     groups:
       npm-e2e-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # the types follow the node version in ci (24), not the newest node
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

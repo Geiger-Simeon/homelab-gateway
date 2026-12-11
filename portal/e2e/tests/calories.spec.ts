@@ -1,18 +1,23 @@
 import { expect, test } from './fixtures';
 
-// a fixed day in the past, the diary belongs to the dev user and is emptied before each test;
+// a fixed day in the past, the diary belongs to the dev user; its whole week (monday 10 to
+// sunday 16 march) is emptied before each test, the week test counts the logged days;
 // the food search runs against dev/bls-sample.csv
 const DAY = '2025-03-10';
+const WEEK = Array.from({ length: 7 }, (_, i) => `2025-03-${String(10 + i).padStart(2, '0')}`);
 const BARCODE = '4000000000017';
 
 test.describe('calorie counter', () => {
   test.beforeEach(async ({ request }) => {
-    const day = await (await request.get(`/api/calories/days/${DAY}`)).json();
-    for (const entry of day.entries) {
-      await request.delete(`/api/calories/entries/${entry.id}`);
+    for (const date of WEEK) {
+      const day = await request.get(`/api/calories/days/${date}`);
+      expect(day.ok()).toBeTruthy();
+      for (const entry of (await day.json()).entries) {
+        expect((await request.delete(`/api/calories/entries/${entry.id}`)).ok()).toBeTruthy();
+      }
     }
     for (const food of await (await request.get('/api/calories/foods/own')).json()) {
-      await request.delete(`/api/calories/foods/${food.ref}`);
+      expect((await request.delete(`/api/calories/foods/${food.ref}`)).ok()).toBeTruthy();
     }
   });
 

@@ -14,11 +14,14 @@ const snippet = resolve(
   '../../configs/pi/etc/nginx/snippets/portal-headers.conf',
 );
 
+const conf = await readFile(snippet, 'utf8');
 const headers = Object.fromEntries(
-  [...(await readFile(snippet, 'utf8')).matchAll(/^add_header\s+(\S+)\s+"([^"]*)"/gm)].map(
-    ([, name, value]) => [name, value],
-  ),
+  [...conf.matchAll(/^add_header\s+(\S+)\s+"([^"]*)"/gm)].map(([, name, value]) => [name, value]),
 );
+// a header in another form (no quotes) would silently go missing here
+if (Object.keys(headers).length !== conf.match(/^add_header\s/gm)?.length) {
+  throw new Error(`every add_header in ${snippet} needs the form: add_header Name "value"`);
+}
 if (!headers['Content-Security-Policy']) {
   throw new Error(`no Content-Security-Policy in ${snippet}`);
 }
@@ -52,7 +55,14 @@ function proxy(req, res) {
       answer.pipe(res);
     },
   );
-  upstream.on('error', () => res.writeHead(502, headers).end());
+  upstream.on('error', () => {
+    // the backend broke off in the middle of an answer, the status is already out
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    res.writeHead(502, headers).end();
+  });
   req.pipe(upstream);
 }
 
@@ -64,7 +74,14 @@ async function serve(name, port, fallback) {
   }
 
   createServer(async (req, res) => {
-    const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    let path;
+    try {
+      path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    } catch {
+      // broken percent encoding, like nginx
+      res.writeHead(400, headers).end();
+      return;
+    }
     // like index index.html
     const file = join(root, normalize(path.endsWith('/') ? `${path}index.html` : path));
     if (file.startsWith(root) && (await isFile(file))) {

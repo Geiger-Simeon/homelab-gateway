@@ -85,6 +85,12 @@ jobs:
           npx playwright install --with-deps chromium
       - name: format
         run: npm run format:check
+      # built here so a build error shows up as such, playwright then only starts both
+      - name: build backend
+        working-directory: portal/backend
+        run: mvn -B -ntp -q -DskipTests compile
+      - name: build frontend
+        run: npm run build --prefix ../frontend
       # playwright starts the backend (dev profile) and the production build behind serve.mjs
       - name: test
         run: npm test
