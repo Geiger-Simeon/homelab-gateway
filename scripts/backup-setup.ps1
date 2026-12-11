@@ -28,6 +28,13 @@ $keyFile = Join-Path $env:USERPROFILE '.ssh\homelab-backup'
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 
+# plain text of a SecureString, the unmanaged copy is wiped right away
+function Plain([Security.SecureString]$Secure) {
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Secure)
+    try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+}
+
 # windows powershell turns stderr of native commands into errors, so not with 'Stop'
 function Native {
     param([string]$Exe, [string[]]$Arguments)
@@ -49,6 +56,10 @@ if ($have -notmatch "restic $([regex]::Escape($ResticVersion)) ") {
     New-Item -ItemType Directory -Force $tmp | Out-Null
     try {
         $zip = Join-Path $tmp "$name.zip"
+        # windows powershell 5.1 may still offer only TLS 1.0 by default, github needs 1.2;
+        # without the progress bar the download in 5.1 is many times faster
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = 'SilentlyContinue'
         Invoke-WebRequest -UseBasicParsing -OutFile $zip "https://github.com/restic/restic/releases/download/v$ResticVersion/$name.zip"
         $sha = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
         if ($sha -ne $ResticSha256) { throw "checksum mismatch for $name.zip: $sha" }
@@ -99,9 +110,8 @@ if (-not (Test-Path $passFile)) {
     Write-Host 'put it into the password manager as well, the copy here only works for this Windows account.'
     $p1 = Read-Host -AsSecureString 'New restic password'
     $p2 = Read-Host -AsSecureString 'Again'
-    $plain = { param($s) [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)) }
-    if ((& $plain $p1) -ne (& $plain $p2)) { throw 'passwords differ' }
-    if ((& $plain $p1).Length -lt 12) { throw 'at least 12 characters' }
+    if ((Plain $p1) -cne (Plain $p2)) { throw 'passwords differ' }
+    if ((Plain $p1).Length -lt 12) { throw 'at least 12 characters' }
     # DPAPI: only this Windows user on this PC can decrypt the file
     $p1 | ConvertFrom-SecureString | Set-Content -Encoding ASCII $passFile
     Write-Host "saved in $passFile (DPAPI)"
@@ -125,7 +135,7 @@ Step "restic repository in $Repository"
 New-Item -ItemType Directory -Force $Repository | Out-Null
 $env:RESTIC_REPOSITORY = $Repository
 $secure = Get-Content $passFile | ConvertTo-SecureString
-$env:RESTIC_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+$env:RESTIC_PASSWORD = Plain $secure
 try {
     if ((Native $restic @('cat', 'config')).Code -eq 0) {
         Write-Host 'exists, password fits'
@@ -141,10 +151,14 @@ try {
 }
 
 Step 'scheduled task \homelab\homelab-backup'
+# the task runs a copy next to restic: a branch switch or a moved clone of the repo doesn't break it;
+# running this script again updates the copy
+$taskScript = Join-Path $stateDir 'backup-pi.ps1'
+Copy-Item -Force (Join-Path $PSScriptRoot 'backup-pi.ps1') $taskScript
 $me = "$env:USERDOMAIN\$env:USERNAME"
 $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$action = New-ScheduledTaskAction -Execute $ps -WorkingDirectory $repoRoot -Argument (
-    "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSScriptRoot\backup-pi.ps1`"")
+$action = New-ScheduledTaskAction -Execute $ps -WorkingDirectory $stateDir -Argument (
+    "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$taskScript`"")
 $daily = New-ScheduledTaskTrigger -Daily -At $DailyAt
 $logon = New-ScheduledTaskTrigger -AtLogOn -User $me
 # give the network and the login a few minutes
