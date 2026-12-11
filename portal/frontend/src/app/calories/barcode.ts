@@ -1,4 +1,4 @@
-// Barcode reading with the browser's own BarcodeDetector (Chrome on Android, Safari 17+);
+// Barcode reading with the browser's own BarcodeDetector (Chrome and Edge, not Firefox, Safari not reliably);
 // no library, the CSP only allows the portal's own scripts
 
 interface DetectedBarcode {
