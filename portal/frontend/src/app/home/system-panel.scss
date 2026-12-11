@@ -32,6 +32,22 @@ h2 {
   }
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  h3 {
+    margin: 0;
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.group + .group {
+  margin-top: 8px;
+}
+
 // old values stay readable, but shouldn't look current
 .dimmed {
   opacity: 0.6;

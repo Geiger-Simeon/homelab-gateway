@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sets up the vps: wireguard hub, nftables, nginx stream passthrough, updates, ssh
+# sets up the vps: wireguard hub, nftables, nginx stream passthrough, system status for the portal, updates, ssh
 # usage: sudo bash scripts/setup-vps.sh   (reads .env from the repo root, or ENV_FILE)
 # safe to run again; run it twice on a fresh setup, see docs/Manual_Setup.md
 
@@ -13,7 +13,7 @@ require_vars NC_DOMAIN PORTAL_DOMAIN ADMIN_USER
 log "packages"
 setup_etckeeper
 apt-get update -q > /dev/null
-apt_install wireguard nftables nginx libnginx-mod-stream curl
+apt_install wireguard nftables nginx libnginx-mod-stream curl jq
 
 log "wireguard"
 wg_keys
@@ -58,6 +58,21 @@ nginx -t -q || die "nginx config invalid"
 systemctl enable -q nginx
 systemctl reload-or-restart nginx
 
+log "system status for the portal"
+# sent to the pi through the tunnel every 5 minutes (ADR 0026)
+tmp=$(mktemp)
+printf 'HOST="vps"\n' > "$tmp"
+put "$tmp" /etc/default/homelab-status || true
+rm -f "$tmp"
+put "$REPO_DIR/configs/shared/usr/local/sbin/homelab-status" /usr/local/sbin/homelab-status 0755 || true
+status_units=0
+put "$REPO_DIR/configs/vps/etc/systemd/system/homelab-status.service" /etc/systemd/system/homelab-status.service && status_units=1
+put "$REPO_DIR/configs/shared/etc/systemd/system/homelab-status.timer" /etc/systemd/system/homelab-status.timer && status_units=1
+if [[ $status_units -eq 1 ]]; then
+    systemctl daemon-reload
+fi
+systemctl enable -q --now homelab-status.timer
+
 log "automatic updates"
 setup_unattended_upgrades vps
 
@@ -70,7 +85,7 @@ echo
 log "done"
 echo "vps public key (PI side: VPS_WG_PUBLIC_KEY): $WG_OWN_PUBKEY"
 echo
-systemctl is-active nftables nginx wg-quick@wg-gw || true
+systemctl is-active nftables nginx wg-quick@wg-gw homelab-status.timer || true
 if [[ -n ${PI_WG_PUBLIC_KEY:-} ]]; then
     # the pi retries every few seconds, give it a moment
     for _ in $(seq 1 30); do
