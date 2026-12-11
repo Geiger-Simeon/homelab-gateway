@@ -131,8 +131,11 @@ public class Recipe {
         return carbsPerServing;
     }
 
+    /**
+     * @return null without a photo, a deleted photo leaves a negative version behind
+     */
     public Integer photoVersion() {
-        return photoVersion;
+        return photoVersion == null || photoVersion <= 0 ? null : photoVersion;
     }
 
     public Set<RecipeTag> tags() {
