@@ -10,7 +10,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 
+import { PortalApi } from '../core/portal-api';
 import { KcalFilterDialog } from './kcal-filter-dialog';
 import { Category, KcalFilter, RecipeApi, RecipeSummary, RecipeTag, photoUrl } from './recipe-api';
 import { durationText, labelOf } from './recipe-format';
@@ -36,8 +38,17 @@ export class RecipeList {
   private readonly api = inject(RecipeApi);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
+  private readonly portal = inject(PortalApi);
   protected readonly shopping = inject(ShoppingApi);
 
+  // app-kalorien alone only reads recipes, the backend answers 403 on every change
+  protected readonly canEdit = toSignal(
+    this.portal.me().pipe(
+      map((m) => m.editRecipes),
+      catchError(() => of(false)),
+    ),
+    { initialValue: false },
+  );
   protected readonly schema = toSignal(this.api.schema());
   protected readonly recipes = signal<RecipeSummary[] | null>(null);
   protected readonly failed = signal(false);
@@ -69,7 +80,15 @@ export class RecipeList {
   constructor() {
     this.load();
     this.api.filters().subscribe((f) => this.kcalFilters.set(f.filters));
-    this.shopping.get().subscribe();
+    this.portal.me().subscribe({
+      next: (m) => {
+        if (m.editRecipes) {
+          // fills the badge on the shopping list button
+          this.shopping.get().subscribe({ error: () => undefined });
+        }
+      },
+      error: () => undefined,
+    });
   }
 
   protected load(): void {

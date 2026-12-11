@@ -27,7 +27,7 @@ const TIME_FORMAT = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeS
             <h3>{{ group.name }}</h3>
           }
           <ul class="checks">
-            @for (check of group.checks; track check.id) {
+            @for (check of group.checks; track $index) {
               <li class="check">
                 <mat-icon class="check-icon" [svgIcon]="icon(check.id)" aria-hidden="true" />
                 <div class="check-text">

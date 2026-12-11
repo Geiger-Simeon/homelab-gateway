@@ -21,16 +21,23 @@ import { RecipeApi, RecipeSummary, photoUrl, toJpeg } from './recipe-api';
       @if (src(); as url) {
         <img [src]="url" [alt]="'Foto: ' + recipe().title" />
       }
-      <div class="photo-actions">
-        <label class="photo-button" [class.busy]="uploading()">
-          <mat-icon svgIcon="image" />
-          {{ uploading() ? 'Lädt hoch …' : src() ? 'Foto ändern' : 'Foto hinzufügen' }}
-          <input type="file" accept="image/*" (change)="upload($event)" [disabled]="uploading()" />
-        </label>
-        @if (src()) {
-          <button type="button" class="photo-button" (click)="remove()">Entfernen</button>
-        }
-      </div>
+      @if (editable()) {
+        <div class="photo-actions">
+          <label class="photo-button" [class.busy]="uploading()">
+            <mat-icon svgIcon="image" />
+            {{ uploading() ? 'Lädt hoch …' : src() ? 'Foto ändern' : 'Foto hinzufügen' }}
+            <input
+              type="file"
+              accept="image/*"
+              (change)="upload($event)"
+              [disabled]="uploading()"
+            />
+          </label>
+          @if (src()) {
+            <button type="button" class="photo-button" (click)="remove()">Entfernen</button>
+          }
+        </div>
+      }
     </div>
   `,
   styleUrl: './recipe-photo.scss',
@@ -41,6 +48,8 @@ export class RecipePhoto {
   private readonly snack = inject(MatSnackBar);
 
   readonly recipe = input.required<RecipeSummary>();
+  // upload and remove only for app-rezepte
+  readonly editable = input(false);
   readonly changed = output<number | null>();
 
   protected readonly uploading = signal(false);

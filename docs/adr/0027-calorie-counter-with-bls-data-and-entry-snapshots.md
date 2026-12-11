@@ -37,4 +37,4 @@ Recipes and foods can change after something was logged: a recipe gets edited, a
 - the BLS file has to be downloaded by hand (blsdb.de) and placed in `bls/` before the deploy; without it the search only shows own foods
 - the import reads the whole sheet on start, which costs a few seconds and some memory once per changed file (heap limit of the unit is 256 MB)
 - CC BY 4.0 needs the attribution wherever the data is shown publicly; the portal is private, the README names the source
-- `BarcodeDetector` exists in Chrome on Android and in Safari, not in Firefox; there the barcode button is hidden and the barcode can be typed into the search
+- `BarcodeDetector` exists in Chrome and Edge on Android and on the desktop, not in Firefox and not reliably in Safari (behind a flag, as far as known, untested); without it the barcode button is hidden and the barcode can be typed into the search

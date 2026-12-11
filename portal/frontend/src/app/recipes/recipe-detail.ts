@@ -16,7 +16,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 
+import { PortalApi } from '../core/portal-api';
 import { AddToShopping, AddToShoppingData } from './add-to-shopping';
 import { ConfirmDelete } from './confirm-delete';
 import { RecipePhoto } from './recipe-photo';
@@ -43,6 +45,16 @@ export class RecipeDetail {
   // route parameter :id
   readonly id = input.required({ transform: numberAttribute });
 
+  // app-kalorien alone only reads recipes, the backend answers 403 on every change
+  protected readonly canEdit = toSignal(
+    inject(PortalApi)
+      .me()
+      .pipe(
+        map((m) => m.editRecipes),
+        catchError(() => of(false)),
+      ),
+    { initialValue: false },
+  );
   protected readonly schema = toSignal(this.api.schema());
   protected readonly recipe = signal<Recipe | null>(null);
   protected readonly missing = signal(false);

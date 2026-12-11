@@ -319,7 +319,8 @@ Browser, each login in a new private window:
 | `<USER>@` with `portal-admin` | system panel visible, `Stand` at most 5 minutes old |
 | `<USER>@` with an `app-*` role but not `portal-admin` | no system panel, `/api/system` gives `403` |
 | `<USER>@` with `app-rezepte` | Rezeptbuch tile opens `/rezepte`, create, edit, delete a test recipe; a phone photo uploads (no `413`); two recipes on the shopping list add up |
-| `<USER>@` without `app-rezepte` | `/rezepte` shows "Die Rezepte konnten nicht geladen werden.", `/api/recipes` gives `403` |
+| `<USER>@` without `app-rezepte` and `app-kalorien` | `/rezepte` shows "Die Rezepte konnten nicht geladen werden.", `/api/recipes` gives `403` |
+| `<USER>@` with `app-kalorien` only | `/rezepte` lists the recipes without "Neues Rezept", "Einkaufsliste", "Bearbeiten", photo and "Zur Einkaufsliste" buttons, no `403` in the browser console |
 | `<USER>@` with `app-kalorien` | Kalorienzähler tile opens `/kalorien`; log a BLS food (e.g. Haferflocken), a recipe and an own food with barcode; week view shows the day |
 | `<USER>@` without `app-kalorien` | `/kalorien` shows "Der Tag konnte nicht geladen werden.", `/api/calories/goals` gives `403` |
 | `test-unassigned@` | Entra error page (AADSTS50105) |
@@ -418,6 +419,7 @@ Then `deploy.ps1` as in phase 7. New prompt on the Pi: the deSEC token, only whi
 | Pi | `sudo openssl x509 -in /etc/ssl/nginx/<PORTAL_DOMAIN>.crt -noout -ext subjectAltName` | `DNS:*.<domain>, DNS:<domain>` |
 | PC | `curl.exe -s -o NUL -w "%{http_code} verify=%{ssl_verify_result}" https://<domain>/` (`--resolve <domain>:443:<VPS IP>` while DNS still has the old record) | `200 verify=0` |
 | PC | `curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" https://<domain>/login` | `302 https://<PORTAL_DOMAIN>/` |
+| PC | `curl.exe -s -D - -o NUL https://<domain>/` | `Cache-Control: no-cache` next to the `Content-Security-Policy` header |
 | browser | `<domain>` | start page, `Anmelden` leads to the Microsoft login, then the portal; no CSP errors in the console |
 | browser | `cloud` and `portal` | padlock, no warning; turn warnings back on where they were skipped for the test certificate |
 | portal | Nextcloud tile | online, the JVM trusts Let's Encrypt without the test CA |

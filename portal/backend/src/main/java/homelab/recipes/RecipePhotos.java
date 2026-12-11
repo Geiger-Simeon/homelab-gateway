@@ -39,7 +39,7 @@ public class RecipePhotos {
     @Transactional
     public Optional<Integer> put(final long recipeId, final byte[] data) {
         final String type = detectType(data);
-        final int updated = jdbc.sql("UPDATE recipe SET photo_version = COALESCE(photo_version, 0) + 1 WHERE id = ?")
+        final int updated = jdbc.sql("UPDATE recipe SET photo_version = ABS(COALESCE(photo_version, 0)) + 1 WHERE id = ?")
                 .param(recipeId).update();
         if (updated == 0) {
             return Optional.empty();
@@ -56,7 +56,8 @@ public class RecipePhotos {
      */
     @Transactional
     public boolean delete(final long recipeId) {
-        jdbc.sql("UPDATE recipe SET photo_version = NULL WHERE id = ?").param(recipeId).update();
+        // negative instead of NULL, so the next upload gets a new version and a new photo URL
+        jdbc.sql("UPDATE recipe SET photo_version = -ABS(photo_version) WHERE id = ?").param(recipeId).update();
         return jdbc.sql("DELETE FROM recipe_photo WHERE recipe_id = ?").param(recipeId).update() > 0;
     }
 
