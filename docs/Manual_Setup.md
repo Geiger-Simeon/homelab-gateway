@@ -452,7 +452,7 @@ Setup, PowerShell in the repo (`<DISK>` is the backup disk, e.g. `D:`):
 
 `backup-setup.ps1` asks for a new restic password (at least 12 characters). It goes into the password manager right away: the copy on the PC only opens with this Windows account, without the password the backup is lost. The script writes `BACKUP_SSH_PUBKEY` into `.env`, `deploy.ps1` puts the key on the Pi. Running it again with other values (e.g. from the VMs to the real Pi) only replaces the config and the task; the key and the password stay.
 
-The first run reads all data from the Pi, later runs only write what changed. Settings `-DailyAt` (default `20:00`), `-KeepDaily 7`, `-KeepWeekly 4`, `-KeepMonthly 12`.
+Every run reads all data on the Pi and sends it over the LAN, restic then writes only what changed; the run time grows with the data. The task runs a copy of `backup-pi.ps1` in `%LOCALAPPDATA%\homelab-backup`; after a change to the script, `backup-setup.ps1` again updates the copy. Settings `-DailyAt` (default `20:00`), `-KeepDaily 7`, `-KeepWeekly 4`, `-KeepMonthly 12`.
 
 ### Verify
 
@@ -463,12 +463,15 @@ The first run reads all data from the Pi, later runs only write what changed. Se
 | PC | `.\scripts\backup-pi.ps1 -List` | snapshots with host `homelab-pi`, tag `pi` |
 | PC | `Get-Content $env:LOCALAPPDATA\homelab-backup\backup.log -Tail 20` | the same lines with time stamps |
 | PC | `Start-ScheduledTask -TaskPath '\homelab\' -TaskName homelab-backup`, after it ends `Get-ScheduledTaskInfo -TaskPath '\homelab\' -TaskName homelab-backup` | `LastTaskResult : 0`; no window stays open |
-| PC | `ssh -i $env:USERPROFILE\.ssh\homelab-backup homelab-backup@<PI_IP> id` | binary tar data instead of `id` output (forced command); end with Ctrl+C |
+| PC | `cmd /c "ssh -i %USERPROFILE%\.ssh\homelab-backup homelab-backup@<PI_IP> id > NUL"` | `homelab-backup-stream: dumping ...` instead of `id` output (forced command, the tar goes to `NUL`); end with Ctrl+C, a full run would read all data |
 | PC | `ssh -i $env:USERPROFILE\.ssh\homelab-backup -N -L 3307:127.0.0.1:3306 homelab-backup@<PI_IP>`, then `Test-NetConnection 127.0.0.1 -Port 3307` in a second window | ssh prints `open failed: administratively prohibited` |
 | Pi | `sudo -l -U homelab-backup` | only `(root) NOPASSWD: /usr/local/sbin/homelab-backup-stream ""` |
-| Pi | `sudo ls -l /var/lib/homelab-backup/.ssh/authorized_keys` | owner `root`, line starts with `restrict,command=` |
+| Pi | `sudo ls -l /var/lib/homelab-backup/.ssh/authorized_keys`, then `sudo cat /var/lib/homelab-backup/.ssh/authorized_keys` | owner `root`, line starts with `restrict,from="<LAN_CIDR>",command=` |
+| Pi-VM | `sudo cp /var/lib/homelab-backup/.ssh/authorized_keys /root/ak.bak`, `sudo sed -i 's/from="[^"]*"/from="10.255.255.0\/24"/' /var/lib/homelab-backup/.ssh/authorized_keys`, on the PC `.\scripts\backup-pi.ps1 -Force`, then `sudo cp /root/ak.bak /var/lib/homelab-backup/.ssh/authorized_keys` | the run fails with `Permission denied (publickey)`, notification; with the file back the next run works |
 | Pi | `sudo systemctl stop mariadb`, on the PC `.\scripts\backup-pi.ps1 -Force`, then `sudo systemctl start mariadb` | Windows notification "homelab backup failed", no new snapshot in `-List`; `sudo -u www-data php /var/www/nextcloud/occ status` shows `maintenance: false` |
 | PC | reboot with the PC off at `-DailyAt` | the task starts after the login (`StartWhenAvailable`) |
+| PC | `(Get-ScheduledTask -TaskPath '\homelab\' -TaskName homelab-backup).Actions.Arguments` | `-File "<LOCALAPPDATA>\homelab-backup\backup-pi.ps1"`, the copy, not the repo |
+| PC | `Rename-Item $env:LOCALAPPDATA\homelab-backup\config.json config.json.off`, `Start-ScheduledTask -TaskPath '\homelab\' -TaskName homelab-backup`, then `Rename-Item $env:LOCALAPPDATA\homelab-backup\config.json.off config.json` | notification "homelab backup failed", `config.json missing` in `backup.log` |
 
 ### Restore
 
@@ -506,7 +509,8 @@ sudo systemctl stop nextcloud-cron.timer homelab-portal
 occ maintenance:mode --on
 # databases: the dump has CREATE DATABASE, the users stay the ones setup-pi.sh created
 sudo mariadb -e 'DROP DATABASE IF EXISTS nextcloud; DROP DATABASE IF EXISTS homelab_portal'
-sudo mariadb < files/homelab-backup/mariadb.sql
+# the redirect runs as root as well, files/ is readable for root only
+sudo sh -c 'mariadb < files/homelab-backup/mariadb.sql'
 # config and data; mv on the same disk is instant
 sudo rm -rf /var/www/nextcloud/config /mnt/data/nextcloud-data
 sudo mv files/var/www/nextcloud/config /var/www/nextcloud/config

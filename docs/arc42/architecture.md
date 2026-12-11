@@ -305,7 +305,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | oauth2-proxy is a pinned binary, not updated by unattended-upgrades   | weekly CI job fails when a newer release is out, then bump version and hash in `setup-pi.sh`; listens on loopback only |
 | certificate renewal fails unnoticed, Let's Encrypt sends no expiry mails anymore | daily timer, renewal 30 days ahead, `journalctl -u homelab-cert`, days left in the portal system panel (`WARN` below 21); later monitoring |
 | deSEC, or the NS/CNAME records for it at netcup, break                | renewal fails as above; records in `Manual_Setup.md` phase 9 |
-| the backup key on the PC reads all data of the Pi | key can only start the backup stream (forced command, `restrict`, sudo for one script), only from the LAN, revoked by emptying `BACKUP_SSH_PUBKEY` ([ADR 0030](../adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md)) |
+| the backup key on the PC reads all data of the Pi | key can only start the backup stream (forced command, `restrict`, sudo for one script), only from the LAN (`from=` in the key and nftables), revoked by emptying `BACKUP_SSH_PUBKEY` ([ADR 0030](../adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md)) |
 | backup only while the PC is on, Pi and backup in the same flat | missed runs are made up at the next start; offsite copy (open) |
 | restic password lost | copy in the password manager, the DPAPI file only opens for the Windows account |
 | Nextcloud isn't updated by unattended-upgrades                         | `occ update:check`, update notification in the admin UI, documented update path; later monitoring |

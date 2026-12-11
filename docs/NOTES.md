@@ -932,7 +932,9 @@ Pull from the PC with restic into a repository on a local disk, [ADR 0030](adr/0
 - MariaDB users are not in the dump: `setup-pi.sh` creates them, the restore sets the `nextcloud` password from the restored `config.php`
 - `restic backup --stdin-from-command`: restic starts ssh itself and stores no snapshot when ssh exits with an error; with a plain pipe a broken stream would end up as a valid but truncated snapshot
 - user `homelab-backup`: password `*` instead of `!`, a locked account can fail the key login depending on the PAM setup; shell `/bin/sh`, the forced command runs through it
-- the key on the PC has no passphrase (scheduled task); it's limited by `restrict` + `command=` and sudo without arguments
+- the key on the PC has no passphrase (scheduled task); it's limited by `restrict` + `from=<LAN_CIDR>` + `command=` and sudo without arguments
+- `backup-pi.ps1`: config, password file and DPAPI decryption are inside the `try`, so a missing file or a password the Windows account can't decrypt any more (e.g. after an admin reset the Windows password) ends up in the log and the notification; the task runs a copy in `%LOCALAPPDATA%\homelab-backup`, a branch switch in the repo doesn't break it
+- review 2026-12-10: the restore ran as root before, `sudo mariadb < file` fails for the admin user (the shell opens the file, `files/` is root-only), now `sudo sh -c`; `scripts/test-homelab-backup-stream.sh` in CI checks the stream against stubs (valid tar, excludes, failed dump leaves no maintenance mode)
 - empty `-N ""` for `ssh-keygen` gets lost in the argument passing of PowerShell, `Start-Process -ArgumentList` with one string passes it through
 - snapshot host fixed to `homelab-pi`, otherwise restic stores the name of the PC
 
