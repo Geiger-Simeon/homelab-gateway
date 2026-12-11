@@ -26,10 +26,9 @@ function roundFor(value: number, unit: string | null): number {
     return 0;
   }
   switch (unit) {
+    // two decimals like the shopping list, the display rounds g and ml further (massText)
     case 'G':
     case 'ML':
-      // display rounds further, see massText
-      return value;
     case 'KG':
     case 'L':
       return Math.round(value * 100) / 100;
