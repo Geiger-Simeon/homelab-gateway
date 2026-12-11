@@ -506,8 +506,11 @@ backup_keys=/var/lib/homelab-backup/.ssh/authorized_keys
 if [[ -n ${BACKUP_SSH_PUBKEY:-} ]]; then
     [[ $BACKUP_SSH_PUBKEY =~ ^ssh-ed25519\ [A-Za-z0-9+/]+=*(\ .*)?$ ]] \
         || die "BACKUP_SSH_PUBKEY is not an ed25519 public key (backup-setup.ps1 prints it)"
+    # from=: the key only works from the LAN, also if nftables changes some day
+    [[ $LAN_CIDR =~ ^[0-9a-fA-F.:/]+$ ]] || die "LAN_CIDR=$LAN_CIDR is no network"
     tmp=$(mktemp)
-    printf 'restrict,command="sudo -n /usr/local/sbin/homelab-backup-stream" %s\n' "$BACKUP_SSH_PUBKEY" > "$tmp"
+    printf 'restrict,from="%s",command="sudo -n /usr/local/sbin/homelab-backup-stream" %s\n' \
+        "$LAN_CIDR" "$BACKUP_SSH_PUBKEY" > "$tmp"
     put "$tmp" "$backup_keys" 0644 || true
     rm -f "$tmp"
 elif [[ -f $backup_keys ]]; then

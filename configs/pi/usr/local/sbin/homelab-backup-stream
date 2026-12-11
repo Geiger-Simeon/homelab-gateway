@@ -42,8 +42,8 @@ install -d -m 0700 "$STAGING/homelab-backup"
 datadir=$(occ config:system:get datadirectory)
 [[ -d $datadir ]] || { log "nextcloud data directory $datadir missing"; exit 1; }
 
-# database and files at the same moment: no nextcloud writes while the dump runs;
-# files changed later are only newer, occ files:scan picks them up after a restore
+# no nextcloud writes while the dump runs; the files are read afterwards with nextcloud running
+# again, so they can be newer than the dump, occ files:scan picks them up after a restore
 if [[ $(occ config:system:get maintenance 2> /dev/null || true) != true ]]; then
     occ maintenance:mode --on > /dev/null
     maintenance_set=1
