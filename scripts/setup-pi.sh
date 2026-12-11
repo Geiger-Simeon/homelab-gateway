@@ -423,6 +423,10 @@ SQL
 unset portal_db_pass
 if [[ -f $PORTAL_DIST/homelab-portal.jar ]]; then
     put "$PORTAL_DIST/homelab-portal.jar" /opt/homelab-portal/homelab-portal.jar && portal_changed=1
+    # BLS food table for the calorie counter, the portal imports it on start when its checksum changed
+    if [[ -f $PORTAL_DIST/bls.xlsx ]]; then
+        put "$PORTAL_DIST/bls.xlsx" /var/lib/homelab-portal/bls.xlsx && portal_changed=1
+    fi
     if ! diff -rq "$PORTAL_DIST/browser" /var/www/portal > /dev/null 2>&1; then
         # swap the whole directory, angular file names change with every build
         rm -rf /var/www/portal.new

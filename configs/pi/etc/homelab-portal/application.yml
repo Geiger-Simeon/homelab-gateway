@@ -6,3 +6,5 @@ portal:
       host: cloud.homelab.test
       url: https://cloud.homelab.test
       health-url: https://cloud.homelab.test/status.php
+    kalorien:
+      host: portal.homelab.test/kalorien

@@ -54,6 +54,7 @@ public class SecurityConfig {
                         .hasAnyRole(RECIPES_ROLE, CALORIES_ROLE)
                         .requestMatchers("/api/recipes", "/api/recipes/**").hasRole(RECIPES_ROLE)
                         .requestMatchers("/api/shopping", "/api/shopping/**").hasRole(RECIPES_ROLE)
+                        .requestMatchers("/api/calories", "/api/calories/**").hasRole(CALORIES_ROLE)
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(authenticationConverter())));

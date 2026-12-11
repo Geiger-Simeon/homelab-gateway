@@ -1,0 +1,42 @@
+:host {
+  display: block;
+}
+
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+  box-sizing: border-box;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  h1 {
+    margin: 0;
+    font: var(--mat-sys-headline-medium);
+  }
+}
+
+.tabs {
+  flex: 1;
+  --mat-tab-divider-height: 0;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 20px 16px 96px;
+  }
+
+  .head {
+    gap: 8px;
+    margin-bottom: 12px;
+
+    h1 {
+      font: var(--mat-sys-title-large);
+    }
+  }
+}

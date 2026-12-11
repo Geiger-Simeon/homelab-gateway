@@ -51,6 +51,18 @@ const ICONS: Record<string, string> = {
   copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
   apps: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
     '<rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  'chevron-left': '<path d="M15 18l-6-6 6-6"/>',
+  'chevron-right': '<path d="M9 18l6-6-6-6"/>',
+  close: '<path d="M18 6L6 18M6 6l12 12"/>',
+  settings:
+    '<path d="M4 6h3M11 6h9M4 12h9M17 12h3M4 18h2M10 18h10"/>' +
+    '<circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+  camera:
+    '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/>' +
+    '<circle cx="12" cy="13.5" r="3.5"/>',
+  barcode:
+    '<path d="M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14"/><path d="M8 5v14M19 5v14" stroke-width="0.8"/>',
+  bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
 };
 
 export const KNOWN_ICONS = new Set(Object.keys(ICONS));

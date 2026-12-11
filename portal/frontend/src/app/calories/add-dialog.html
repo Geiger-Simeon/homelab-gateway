@@ -1,0 +1,242 @@
+@if (picked(); as p) {
+  <div class="title-row" mat-dialog-title>
+    <button mat-icon-button type="button" (click)="back()" aria-label="Zurück">
+      <mat-icon svgIcon="back" />
+    </button>
+    <h2>{{ p.name }}</h2>
+  </div>
+  <mat-dialog-content class="content">
+    <div class="amount-row">
+      <mat-form-field class="amount" subscriptSizing="dynamic">
+        <mat-label>Menge</mat-label>
+        <input
+          matInput
+          type="number"
+          inputmode="decimal"
+          min="0"
+          [step]="p.unit === 'GRAM' ? 1 : 0.25"
+          [ngModel]="amount()"
+          (ngModelChange)="amount.set($event)"
+          (keydown.enter)="add()"
+          cdkFocusInitial
+        />
+        <span matTextSuffix>{{ p.unit === 'GRAM' ? 'g' : 'Portionen' }}</span>
+      </mat-form-field>
+      <mat-chip-listbox
+        aria-label="Schnellauswahl Menge"
+        [value]="amount()"
+        (change)="$event.value && amount.set($event.value)"
+      >
+        @for (q of quick(); track q) {
+          <mat-chip-option [value]="q">{{
+            p.unit === 'GRAM' ? q + ' g' : decimal(q)
+          }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    </div>
+    <mat-chip-listbox
+      aria-label="Mahlzeit"
+      [value]="meal()"
+      (change)="$event.value && meal.set($event.value)"
+    >
+      @for (m of meals; track m.id) {
+        <mat-chip-option [value]="m.id">{{ m.label }}</mat-chip-option>
+      }
+    </mat-chip-listbox>
+    <hl-nutrient-table [perUnit]="p.nutrients" [unit]="p.unit" [amount]="amount() ?? 0" />
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Abbrechen</button>
+    <button mat-flat-button type="button" (click)="add()" [disabled]="!valid() || busy()">
+      Hinzufügen
+    </button>
+  </mat-dialog-actions>
+} @else {
+  <div class="title-row" mat-dialog-title>
+    <h2>Eintragen</h2>
+    <button mat-icon-button type="button" mat-dialog-close aria-label="Schließen">
+      <mat-icon svgIcon="close" />
+    </button>
+  </div>
+  <div class="search-area">
+    <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
+      <mat-icon matPrefix svgIcon="search" />
+      <input
+        matInput
+        type="search"
+        placeholder="Lebensmittel, Rezept oder Barcode"
+        aria-label="Suchen"
+        autocomplete="off"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        cdkFocusInitial
+      />
+    </mat-form-field>
+    <div class="actions">
+      @if (barcode) {
+        <label mat-stroked-button class="file-button" for="hl-barcode-file">
+          <mat-icon svgIcon="barcode" />Barcode
+        </label>
+        <input
+          id="hl-barcode-file"
+          class="visually-hidden"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          (change)="scan($event)"
+        />
+      }
+      <span matTooltip="Noch nicht verfügbar">
+        <button mat-stroked-button type="button" disabled><mat-icon svgIcon="camera" />Foto</button>
+      </span>
+    </div>
+    @if (!query().trim()) {
+      <mat-chip-listbox
+        aria-label="Liste"
+        [value]="tab()"
+        (change)="$event.value && tab.set($event.value)"
+      >
+        @for (t of tabs; track t.id) {
+          <mat-chip-option [value]="t.id">{{ t.label }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    }
+    @if (scanning()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Barcode wird gelesen" />
+    }
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+  </div>
+
+  <mat-dialog-content class="list-area">
+    @if (query().trim().length >= 2) {
+      @if (results(); as list) {
+        @if (list.length) {
+          <ng-container *ngTemplateOutlet="picks; context: { $implicit: list }" />
+        } @else {
+          <div class="none">
+            <p>Nichts gefunden.</p>
+            <button mat-stroked-button type="button" (click)="editFood()">
+              Eigenes Lebensmittel anlegen
+            </button>
+          </div>
+        }
+      } @else {
+        <mat-progress-bar mode="indeterminate" aria-label="Sucht" />
+      }
+    } @else {
+      @switch (tab()) {
+        @case ('recent') {
+          @if (recent(); as list) {
+            @if (list.length) {
+              <ng-container *ngTemplateOutlet="picks; context: { $implicit: list }" />
+            } @else {
+              <p class="none">Noch nichts eingetragen.</p>
+            }
+          }
+        }
+        @case ('recipes') {
+          @if (recipePicks().length) {
+            <ng-container *ngTemplateOutlet="picks; context: { $implicit: recipePicks() }" />
+          } @else {
+            <p class="none">Keine Rezepte.</p>
+          }
+        }
+        @case ('templates') {
+          @if (templates(); as list) {
+            @if (list.length) {
+              <mat-chip-listbox
+                class="meal-choice"
+                aria-label="Mahlzeit"
+                [value]="meal()"
+                (change)="$event.value && meal.set($event.value)"
+              >
+                @for (m of meals; track m.id) {
+                  <mat-chip-option [value]="m.id">{{ m.label }}</mat-chip-option>
+                }
+              </mat-chip-listbox>
+              <ul class="picks">
+                @for (t of list; track t.id) {
+                  <li class="with-action">
+                    <button
+                      type="button"
+                      class="pick"
+                      (click)="applyTemplate(t)"
+                      [disabled]="busy()"
+                    >
+                      <span class="pick-name">{{ t.name }}</span>
+                      <span class="pick-kcal">{{ kcal(t.kcal) }} kcal</span>
+                      <span class="pick-sub"
+                        >{{ t.items.length }}
+                        {{ t.items.length === 1 ? 'Eintrag' : 'Einträge' }}</span
+                      >
+                    </button>
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="deleteTemplate(t)"
+                      [attr.aria-label]="t.name + ' löschen'"
+                    >
+                      <mat-icon svgIcon="delete" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="none">Keine Vorlagen.</p>
+            }
+          }
+        }
+        @case ('own') {
+          <button mat-stroked-button type="button" class="new-food" (click)="editFood()">
+            <mat-icon svgIcon="add" />Neues Lebensmittel
+          </button>
+          @if (own(); as list) {
+            <ul class="picks">
+              @for (p of list; track p.ref) {
+                <li class="with-action">
+                  <button type="button" class="pick" (click)="pick(p)">
+                    <span class="pick-name">{{ p.name }}</span>
+                    <span class="pick-kcal">{{ perUnit(p) }}</span>
+                  </button>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="editFood(p)"
+                    [attr.aria-label]="p.name + ' bearbeiten'"
+                  >
+                    <mat-icon svgIcon="edit" />
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    }
+  </mat-dialog-content>
+}
+
+<ng-template #picks let-list>
+  <ul class="picks">
+    @for (p of list; track p.kind + p.ref) {
+      <li>
+        <button type="button" class="pick" (click)="pick(p)">
+          <span class="pick-name">
+            {{ p.name }}
+            @if (p.kind === 'RECIPE') {
+              <span class="badge">Rezept</span>
+            } @else if (p.source === 'CUSTOM') {
+              <span class="badge own">Eigenes</span>
+            }
+          </span>
+          <span class="pick-kcal">{{ perUnit(p) }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</ng-template>
