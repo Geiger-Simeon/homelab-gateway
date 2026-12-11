@@ -6,9 +6,12 @@ import java.util.List;
 import homelab.auth.SecurityConfig;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.TestPropertySource;
@@ -23,6 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -193,6 +197,44 @@ class ShoppingAndExtrasTest {
         mvc.perform(get("/api/recipes/1/photo").with(user("a"))).andExpect(status().isNotFound());
         em.clear();
         mvc.perform(get("/api/recipes/1").with(user("a"))).andExpect(jsonPath("$.photoVersion").doesNotExist());
+    }
+
+    @Test
+    void givenDeletedPhoto_whenUploadingAgain_thenNewVersionAndNewUrl() throws Exception {
+        // given
+        mvc.perform(put("/api/recipes/1/photo").with(user("a")).contentType(MediaType.IMAGE_JPEG).content(JPEG))
+                .andExpect(jsonPath("$.photoVersion").value(1));
+        mvc.perform(delete("/api/recipes/1/photo").with(user("a"))).andExpect(status().isNoContent());
+
+        // when
+        final var result = mvc.perform(put("/api/recipes/1/photo").with(user("a"))
+                .contentType(MediaType.IMAGE_JPEG).content(JPEG));
+
+        // then
+        result.andExpect(status().isOk()).andExpect(jsonPath("$.photoVersion").value(2));
+        em.clear();
+        mvc.perform(get("/api/recipes/1").with(user("a"))).andExpect(jsonPath("$.photoVersion").value(2));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "PUT, /api/recipes/1",
+            "DELETE, /api/recipes/1",
+            "PUT, /api/recipes/1/photo",
+            "DELETE, /api/recipes/1/photo",
+            "PUT, /api/recipes/filters"
+    })
+    void givenCalorieRoleOnly_whenChangingRecipesPhotosOrFilters_thenForbidden(final String method, final String path)
+            throws Exception {
+        // given
+        final var request = request(HttpMethod.valueOf(method), path).with(jwtWith("a", "app-kalorien"))
+                .contentType(MediaType.APPLICATION_JSON).content("{}");
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isForbidden());
     }
 
     @Test

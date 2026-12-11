@@ -19,6 +19,7 @@ Accepted, replaces the redirect of [ADR 0021](0021-redirect-the-bare-domain-to-t
 - second Angular application `start` in `portal/frontend/projects/start`, it reuses `src/styles.scss`, `icons.ts` and `ThemeService` of the portal
 - content: logo, name, `Anmelden` button, theme toggle; no list of services, no text
 - nginx serves the build from `/var/www/start` with the security headers of the portal (`portal-headers.conf`); every path without a file redirects with `302` to `https://<PORTAL_DOMAIN>/`, also while `/var/www/start` doesn't exist
+- `index.html` gets `Cache-Control: no-cache`, the browser revalidates it, so it never points to hashed files an earlier deploy removed
 - the button links to `/login`, a path without a file, so the page needs no config of its own
 - `deploy.ps1` puts the build into `portal-dist/start`, `setup-pi.sh` copies it like the portal
 

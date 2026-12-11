@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,35 +41,43 @@ final class BlsReader {
 
     static List<Row> read(final Path file) throws IOException {
         final String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-        final List<List<String>> table = name.endsWith(".xlsx") ? readXlsx(file) : readCsv(file);
-        return toRows(table);
-    }
-
-    static List<Row> toRows(final List<List<String>> table) {
-        int headerRow = -1;
-        for (int i = 0; i < table.size() && headerRow < 0; i++) {
-            if (table.get(i).stream().anyMatch(c -> CODE_HEADER.equalsIgnoreCase(c.trim()))) {
-                headerRow = i;
-            }
-        }
-        if (headerRow < 0) {
+        final Table table = name.endsWith(".xlsx") ? readXlsx(file) : readCsv(file);
+        if (!table.hasHeader()) {
             throw new IllegalArgumentException("no header row with '" + CODE_HEADER + "'");
         }
-        final List<String> header = table.get(headerRow);
-        final int code = indexOf(header, CODE_HEADER);
-        final int name = indexOf(header, NAME_HEADER);
-        final int[] values = new int[CODES.length];
-        for (int i = 0; i < CODES.length; i++) {
-            values[i] = valueColumn(header, CODES[i]);
+        return table.rows;
+    }
+
+    /**
+     * Takes the sheet row by row and keeps only the converted rows, the real file has hundreds of columns per
+     * food (value, source and reference per component) that would not fit into the heap of the Pi as cells.
+     */
+    static final class Table {
+
+        private final List<Row> rows = new ArrayList<>();
+        private int code = -1;
+        private int name;
+        private final int[] values = new int[CODES.length];
+
+        boolean hasHeader() {
+            return code >= 0;
         }
 
-        final List<Row> rows = new ArrayList<>();
-        for (int r = headerRow + 1; r < table.size(); r++) {
-            final List<String> row = table.get(r);
+        void add(final List<String> row) {
+            if (!hasHeader()) {
+                if (row.stream().anyMatch(c -> c != null && CODE_HEADER.equalsIgnoreCase(c.trim()))) {
+                    name = indexOf(row, NAME_HEADER);
+                    for (int i = 0; i < CODES.length; i++) {
+                        values[i] = valueColumn(row, CODES[i]);
+                    }
+                    code = indexOf(row, CODE_HEADER);
+                }
+                return;
+            }
             final String c = cell(row, code).trim();
             final String n = cell(row, name).trim();
             if (c.isEmpty() || n.isEmpty()) {
-                continue;
+                return;
             }
             final Double[] v = new Double[CODES.length];
             for (int i = 0; i < CODES.length; i++) {
@@ -76,12 +85,11 @@ final class BlsReader {
             }
             rows.add(new Row(c, n, new Nutrients(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7])));
         }
-        return rows;
     }
 
     private static int indexOf(final List<String> header, final String wanted) {
         for (int i = 0; i < header.size(); i++) {
-            if (header.get(i).trim().equalsIgnoreCase(wanted)) {
+            if (header.get(i) != null && header.get(i).trim().equalsIgnoreCase(wanted)) {
                 return i;
             }
         }
@@ -90,7 +98,7 @@ final class BlsReader {
 
     private static int valueColumn(final List<String> header, final String code) {
         for (int i = 0; i < header.size(); i++) {
-            final String h = header.get(i).trim();
+            final String h = header.get(i) == null ? "" : header.get(i).trim();
             if (h.startsWith(code + " ") && h.contains("[") && !h.contains("Datenherkunft") && !h.contains("Referenz")) {
                 return i;
             }
@@ -123,8 +131,8 @@ final class BlsReader {
 
     // csv
 
-    static List<List<String>> readCsv(final Path file) throws IOException {
-        final List<List<String>> table = new ArrayList<>();
+    static Table readCsv(final Path file) throws IOException {
+        final Table table = new Table();
         try (BufferedReader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             final StringBuilder all = new StringBuilder();
             final char[] buf = new char[8192];
@@ -148,7 +156,7 @@ final class BlsReader {
         return (int) s.chars().filter(x -> x == c).count();
     }
 
-    private static void parseCsv(final String text, final char sep, final List<List<String>> table) {
+    private static void parseCsv(final String text, final char sep, final Table table) {
         List<String> row = new ArrayList<>();
         final StringBuilder cell = new StringBuilder();
         boolean quoted = false;
@@ -185,13 +193,25 @@ final class BlsReader {
 
     // xlsx
 
-    static List<List<String>> readXlsx(final Path file) throws IOException {
+    // the sheet with the "BLS Code" header, an info or licence sheet in front of it is skipped
+    static Table readXlsx(final Path file) throws IOException {
         try (ZipFile zip = new ZipFile(file.toFile())) {
             final List<String> shared = sharedStrings(zip);
-            final ZipEntry sheet = firstSheet(zip);
-            try (InputStream in = zip.getInputStream(sheet)) {
-                return sheetRows(in, shared);
+            final List<ZipEntry> sheets = sheets(zip);
+            if (sheets.isEmpty()) {
+                throw new IOException("no worksheet in xlsx");
             }
+            Table table = new Table();
+            for (final ZipEntry sheet : sheets) {
+                table = new Table();
+                try (InputStream in = zip.getInputStream(sheet)) {
+                    sheetRows(in, shared, table);
+                }
+                if (table.hasHeader()) {
+                    break;
+                }
+            }
+            return table;
         } catch (XMLStreamException e) {
             throw new IOException("invalid xlsx: " + e.getMessage(), e);
         }
@@ -241,32 +261,34 @@ final class BlsReader {
         return out;
     }
 
-    private static ZipEntry firstSheet(final ZipFile zip) throws IOException {
-        final ZipEntry first = zip.getEntry("xl/worksheets/sheet1.xml");
-        if (first != null) {
-            return first;
-        }
+    // sheet1.xml, sheet2.xml, ... in number order
+    private static List<ZipEntry> sheets(final ZipFile zip) {
         return zip.stream()
                 .filter(z -> z.getName().matches("xl/worksheets/sheet\\d+\\.xml"))
-                .findFirst()
-                .orElseThrow(() -> new IOException("no worksheet in xlsx"));
+                .sorted(Comparator.comparingInt(z -> Integer.parseInt(z.getName().replaceAll("\\D", ""))))
+                .map(z -> (ZipEntry) z)
+                .toList();
     }
 
-    private static List<List<String>> sheetRows(final InputStream in, final List<String> shared)
+    private static void sheetRows(final InputStream in, final List<String> shared, final Table table)
             throws XMLStreamException {
-        final List<List<String>> rows = new ArrayList<>();
         final XMLStreamReader r = xml(in);
         Map<Integer, String> row = null;
-        String ref = null;
+        // cells without an "r" attribute follow the one before
+        int col = -1;
         String type = null;
         String value = null;
         while (r.hasNext()) {
             final int ev = r.next();
             if (ev == XMLStreamConstants.START_ELEMENT) {
                 switch (r.getLocalName()) {
-                    case "row" -> row = new HashMap<>();
+                    case "row" -> {
+                        row = new HashMap<>();
+                        col = -1;
+                    }
                     case "c" -> {
-                        ref = r.getAttributeValue(null, "r");
+                        final String ref = r.getAttributeValue(null, "r");
+                        col = ref == null ? col + 1 : column(ref);
                         type = r.getAttributeValue(null, "t");
                         value = null;
                     }
@@ -275,21 +297,20 @@ final class BlsReader {
                     default -> { }
                 }
             } else if (ev == XMLStreamConstants.END_ELEMENT) {
-                if (r.getLocalName().equals("c") && row != null && ref != null && value != null) {
+                if (r.getLocalName().equals("c") && row != null && value != null) {
                     final String text = "s".equals(type) ? shared.get(Integer.parseInt(value.trim())) : value;
-                    row.put(column(ref), text);
+                    row.put(col, text);
                 } else if (r.getLocalName().equals("row") && row != null) {
                     final int width = row.keySet().stream().mapToInt(Integer::intValue).max().orElse(-1) + 1;
                     final List<String> list = new ArrayList<>(width);
                     for (int i = 0; i < width; i++) {
                         list.add(row.getOrDefault(i, ""));
                     }
-                    rows.add(list);
+                    table.add(list);
                     row = null;
                 }
             }
         }
-        return rows;
     }
 
     // "AB12" -> 27

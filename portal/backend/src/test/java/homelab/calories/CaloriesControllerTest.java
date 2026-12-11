@@ -370,6 +370,87 @@ class CaloriesControllerTest {
     }
 
     @Test
+    void givenRecipeRoleOnly_whenGettingADay_thenForbidden() throws Exception {
+        // given
+        final var request = get("/api/calories/days/2026-12-10").with(user("x", "app-rezepte"));
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isForbidden());
+    }
+
+    @Test
+    void givenLoggedOwnFood_whenChangingTheFood_thenTheEntryKeepsItsSnapshot() throws Exception {
+        // given
+        final var me = someone();
+        final String food = send(post("/api/calories/foods"), me, new FoodInput("Müsliriegel", null, 400.0, null,
+                null, null, null, null, null, null)).andReturn().getResponse().getContentAsString();
+        final String foodId = json.readTree(food).get("ref").asString();
+        send(post("/api/calories/entries"), me, new NewEntry(java.time.LocalDate.parse("2026-12-03"),
+                Meal.SNACK, EntryKind.FOOD, foodId, 50.0, null, null)).andExpect(status().isCreated());
+
+        // when
+        final var changed = send(put("/api/calories/foods/" + foodId), me, new FoodInput("Nussriegel", null,
+                500.0, null, null, null, null, null, null, null));
+
+        // then
+        changed.andExpect(status().isOk());
+        mvc.perform(get("/api/calories/days/2026-12-03").with(me))
+                .andExpect(jsonPath("$.entries[0].name").value("Müsliriegel"))
+                .andExpect(jsonPath("$.total.kcal").value(200.0));
+    }
+
+    @Test
+    void givenOwnFoodOfAnotherUser_whenChangingDeletingOrLogging_thenNotFound() throws Exception {
+        // given
+        final var owner = someone();
+        final var other = someone();
+        final String food = send(post("/api/calories/foods"), owner, new FoodInput("Müsliriegel", null, 400.0,
+                null, null, null, null, null, null, null)).andReturn().getResponse().getContentAsString();
+        final String foodId = json.readTree(food).get("ref").asString();
+
+        // when
+        final var changed = send(put("/api/calories/foods/" + foodId), other, new FoodInput("Fremd", null, 1.0,
+                null, null, null, null, null, null, null));
+        final var deleted = mvc.perform(delete("/api/calories/foods/" + foodId).with(other).with(csrf()));
+        final var logged = send(post("/api/calories/entries"), other, new NewEntry(
+                java.time.LocalDate.parse("2026-12-03"), Meal.SNACK, EntryKind.FOOD, foodId, 50.0, null, null));
+
+        // then
+        changed.andExpect(status().isNotFound());
+        deleted.andExpect(status().isNotFound());
+        logged.andExpect(status().isNotFound());
+        mvc.perform(get("/api/calories/foods/own").with(owner))
+                .andExpect(jsonPath("$[0].name").value("Müsliriegel"));
+    }
+
+    @Test
+    void givenTemplateOfAnotherUser_whenApplyingOrDeleting_thenNothingHappens() throws Exception {
+        // given
+        final var owner = someone();
+        final var other = someone();
+        final long oats = firstFoodId(owner, "haferflocken");
+        send(post("/api/calories/entries"), owner, new NewEntry(java.time.LocalDate.parse("2026-12-04"),
+                Meal.BREAKFAST, EntryKind.FOOD, String.valueOf(oats), 60.0, null, null));
+        final String saved = send(post("/api/calories/templates"), owner,
+                new NewTemplate("Frühstück", java.time.LocalDate.parse("2026-12-04"), Meal.BREAKFAST))
+                .andReturn().getResponse().getContentAsString();
+        final long id = json.readTree(saved).get("id").asLong();
+
+        // when
+        final var applied = send(post("/api/calories/templates/" + id + "/apply"), other,
+                new ApplyTemplate(java.time.LocalDate.parse("2026-12-05"), Meal.SNACK));
+        mvc.perform(delete("/api/calories/templates/" + id).with(other).with(csrf()));
+
+        // then
+        applied.andExpect(status().isNotFound());
+        mvc.perform(get("/api/calories/days/2026-12-05").with(other)).andExpect(jsonPath("$.entries", hasSize(0)));
+        mvc.perform(get("/api/calories/templates").with(owner)).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
     void givenLookupSwitchedOff_whenLookingUpABarcode_thenNoContent() throws Exception {
         // given: off-url is empty in the test config
         final var request = get("/api/calories/foods/lookup/4000000000017").with(someone());
