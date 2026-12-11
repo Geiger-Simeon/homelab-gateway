@@ -57,6 +57,9 @@ record DayView(LocalDate date, GoalsView goals, Nutrients total, int withoutKcal
 record DaySummary(LocalDate date, int entries, Double kcal, Double protein) {
 }
 
+/**
+ * @param items the saved foods and recipes, values per unit like every pick
+ */
 record TemplateView(long id, String name, Double kcal, List<PickView> items) {
 
     static TemplateView of(final Template t) {
@@ -66,11 +69,7 @@ record TemplateView(long id, String name, Double kcal, List<PickView> items) {
         }
         final Double kcal = sum.kcal() == null ? null : (double) Math.round(sum.kcal());
         return new TemplateView(t.getId(), t.getName(), kcal,
-                t.getItems().stream().map(TemplateView::item).toList());
-    }
-
-    private static PickView item(final Portion p) {
-        return new PickView(p.kind(), p.ref(), p.name(), null, null, p.unit(), p.total().rounded());
+                t.getItems().stream().map(PickView::of).toList());
     }
 }
 

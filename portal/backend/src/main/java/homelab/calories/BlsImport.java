@@ -1,8 +1,11 @@
 package homelab.calories;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
@@ -74,6 +77,9 @@ public class BlsImport implements ApplicationRunner {
         } catch (IOException | RuntimeException e) {
             // a broken file must not keep the portal from starting, the old data stays
             log.error("BLS import from {} failed, keeping the previous data: {}", file, e.getMessage());
+        } catch (OutOfMemoryError e) {
+            // the rows are garbage after this, a restart loop of the whole portal would be worse
+            log.error("BLS import from {} ran out of memory, keeping the previous data", file);
         }
     }
 
@@ -107,7 +113,11 @@ public class BlsImport implements ApplicationRunner {
 
     private static String sha256(final Path file) throws IOException {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+            final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (InputStream in = new DigestInputStream(Files.newInputStream(file), digest)) {
+                in.transferTo(OutputStream.nullOutputStream());
+            }
+            return HexFormat.of().formatHex(digest.digest());
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

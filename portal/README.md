@@ -79,7 +79,7 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `PATCH`, `DELETE /api/shopping/items/{id}` | `app-rezepte` | tick or remove one item |
 | `DELETE /api/shopping[?done=true]` | `app-rezepte` | empties the list, or only the ticked items |
 | `GET /api/calories/days/{date}` | `app-kalorien` | entries of one day with totals, goals and the number of entries without kcal |
-| `GET /api/calories/days?from&to` | `app-kalorien` | one row per logged day (kcal, protein, entries), at most 92 days |
+| `GET /api/calories/days?from&to` | `app-kalorien` | one row per day of the range, also for days without entries (kcal, protein, entries), at most 92 days |
 | `POST /api/calories/entries` | `app-kalorien` | logs a food (`kind: FOOD`, server takes the values) or a recipe (`kind: RECIPE`, name and values per portion in the body), `201` |
 | `PATCH /api/calories/entries/{id}` / `DELETE` | `app-kalorien` | changes amount and meal / deletes, `404` for entries of other users |
 | `GET /api/calories/foods?q` | `app-kalorien` | search in BLS and own foods, 8 to 14 digits search the barcode |
@@ -94,7 +94,7 @@ The frontend reloads the page once on a `401` (expired oauth2-proxy session). A 
 
 ## Database
 
-MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, recipes `V1_x`, calorie counter `V2_x`), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
+MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, one version sequence for all apps: a new script always gets the next higher version, Flyway refuses one below an applied version), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
 
 | Setting              | Comes from                                                 |
 |----------------------|------------------------------------------------------------|
@@ -204,7 +204,7 @@ Checks the script writes:
 |----|-------|-------|-------|
 | `services` | Dienste | `Alle aktiv` or the units that are down or failed | `FAIL` if nginx, mariadb, redis, php-fpm, wg-gw, nftables, oauth2-proxy or the portal isn't active, or any unit is in `failed` (e.g. a certificate renewal) |
 | `tunnel` | WireGuard-Tunnel | `Verbunden` / `Getrennt` | `FAIL` without a handshake in the last 3 minutes |
-| `certificate` | Zertifikat | days until the first certificate in `/etc/ssl/nginx` expires | `WARN` below 21 days (renewal starts at 30), `FAIL` below 7 |
+| `certificate` | Zertifikat | days until the first certificate in `/etc/ssl/nginx` expires, not the self-signed one for the VPS status | `WARN` below 21 days (renewal starts at 30), `FAIL` below 7 |
 | `updates` | Updates | pending packages, `Neustart nachts` if a reboot is pending | `INFO`, unattended-upgrades installs them at night |
 | `cpu` | CPU-Last | 5 min load per core | `WARN` from 80 %, `FAIL` from 100 % |
 | `temperature` | CPU-Temperatur | only where `/sys/class/thermal/thermal_zone0` exists (Pi, not the VM) | `WARN` from 70 °C, `FAIL` from 80 °C |
@@ -212,7 +212,6 @@ Checks the script writes:
 | `disk-system`, `disk-data` | Systemlaufwerk, Datenlaufwerk | `/` and `DATA_DIR` in % of the size | `WARN` from 80 %, `FAIL` from 90 %, `FAIL` if `DATA_DIR` isn't mounted |
 | `uptime` | Laufzeit | since the last boot | `INFO` |
 
-The VPS sends `services` (nginx, nftables, wg-gw and failed units), `updates`, `cpu`, `memory`, `disk-system` and `uptime` with the same thresholds. On the Pi only known fields with short strings and at most 12 checks are taken over; without a file from the last 15 minutes the VPS group has a single `vps` check (`Keine Daten seit …`, `FAIL`).
+The VPS sends `services` (nginx, nftables, wg-gw and failed units), `updates`, `cpu`, `memory`, `disk-system` and `uptime` with the same thresholds. On the Pi only known fields with short strings and at most 12 checks are taken over; the age is that of the file the VPS wrote (Pi clock), without a file from the last 15 minutes the VPS group has a single `vps` check (`Keine Daten seit …`, `FAIL`).
 
-A check that fails itself is left out and logged, the rest is still written (`journalctl -u homelab-status`).
-- example: `backend/dev/system-status.json`
+A check that fails itself is left out and logged, the rest is still written (`journalctl -u homelab-status`). Example file: `backend/dev/system-status.json`.
