@@ -23,6 +23,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class CaloriesService {
 
+    private static final int MAX_QUERY = 100;
+
     static final int MAX_RANGE_DAYS = 92;
     private static final int RECENT = 12;
 
@@ -112,7 +114,9 @@ public class CaloriesService {
         if (digits.matches("\\d{8,14}")) {
             return foods.findFirstByOwnerAndBarcodeAndDeletedFalse(owner, digits).map(PickView::of).stream().toList();
         }
-        return search.search(query, owner, 40).stream().map(PickView::of).toList();
+        // every word is scored against every food, a pasted text would cost seconds of cpu on the pi
+        final String limited = digits.length() > MAX_QUERY ? digits.substring(0, MAX_QUERY) : digits;
+        return search.search(limited, owner, 40).stream().map(PickView::of).toList();
     }
 
     /**

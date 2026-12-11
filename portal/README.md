@@ -63,7 +63,7 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `PATCH`, `DELETE /api/shopping/items/{id}` | `app-rezepte` | tick or remove one item |
 | `DELETE /api/shopping[?done=true]` | `app-rezepte` | empties the list, or only the ticked items |
 | `GET /api/calories/days/{date}` | `app-kalorien` | entries of one day with totals, goals and the number of entries without kcal |
-| `GET /api/calories/days?from&to` | `app-kalorien` | one row per logged day (kcal, protein, entries), at most 92 days |
+| `GET /api/calories/days?from&to` | `app-kalorien` | one row per day of the range, also for days without entries (kcal, protein, entries), at most 92 days |
 | `POST /api/calories/entries` | `app-kalorien` | logs a food (`kind: FOOD`, server takes the values) or a recipe (`kind: RECIPE`, name and values per portion in the body), `201` |
 | `PATCH /api/calories/entries/{id}` / `DELETE` | `app-kalorien` | changes amount and meal / deletes, `404` for entries of other users |
 | `GET /api/calories/foods?q` | `app-kalorien` | search in BLS and own foods, 8 to 14 digits search the barcode |
