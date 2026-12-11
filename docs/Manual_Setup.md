@@ -413,6 +413,7 @@ Then `deploy.ps1` as in phase 7. New prompt on the Pi: the deSEC token, only whi
 | Pi | `sudo openssl x509 -in /etc/ssl/nginx/<PORTAL_DOMAIN>.crt -noout -ext subjectAltName` | `DNS:*.<domain>, DNS:<domain>` |
 | PC | `curl.exe -s -o NUL -w "%{http_code} verify=%{ssl_verify_result}" https://<domain>/` (`--resolve <domain>:443:<VPS IP>` while DNS still has the old record) | `200 verify=0` |
 | PC | `curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" https://<domain>/login` | `302 https://<PORTAL_DOMAIN>/` |
+| PC | `curl.exe -s -D - -o NUL https://<domain>/` | `Cache-Control: no-cache` next to the `Content-Security-Policy` header |
 | browser | `<domain>` | start page, `Anmelden` leads to the Microsoft login, then the portal; no CSP errors in the console |
 | browser | `cloud` and `portal` | padlock, no warning; turn warnings back on where they were skipped for the test certificate |
 | portal | Nextcloud tile | online, the JVM trusts Let's Encrypt without the test CA |
