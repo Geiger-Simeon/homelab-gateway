@@ -104,7 +104,7 @@ flowchart LR
 | Certificate        | Pi   | `*.<domain>` and `<domain>` in one certificate from Let's Encrypt, DNS-01 through a deSEC subzone (`_acme-challenge` is a CNAME into it), lego from Debian, daily timer with a hook that copies it for nginx; `.test` names keep a self-signed one ([ADR 0020](../adr/0020-get-the-certificate-with-dns-01-through-desec.md)) | done (VM, real domain) |
 | Nextcloud          | Pi   | application, data on the separate data disk                      | done (VM), exists on the real Pi |
 | `user_oidc`        | Pi   | OIDC login against Entra ID, maps app roles to groups, rejects users without an `nc-` role | done (VM) |
-| Portal frontend    | Pi   | Angular start page, tiles per app role, system overview for `portal-admin`, served by nginx as static files | done (VM) |
+| Portal frontend    | Pi   | Angular start page, tiles per app role, system overview for `portal-admin`, served by nginx as static files; installable as a PWA, the service worker caches only the app shell (ADR 0028) | done (VM) |
 | Start page         | Pi   | public Angular page on the bare domain, only a login button to the portal, served by nginx as static files ([ADR 0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md)) | open |
 | Portal API         | Pi   | Spring Boot on `127.0.0.1:8081`, Spring Security resource server that validates the Entra ID token forwarded by oauth2-proxy, service status, system status file | done (VM) |
 | Recipe book        | Pi   | route `/rezepte` of the portal: list with search and filters, detail with servings scaling, create, edit, delete, photo per recipe, shopping list and kcal filters per user; fixed categories, tags and units ([ADR 0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md)) | done (local) |
@@ -267,6 +267,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted |
 | [0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md) | VPS status pushed to the Pi through the tunnel | accepted |
 | [0027](../adr/0027-calorie-counter-with-bls-data-and-entry-snapshots.md) | Calorie counter with BLS data and entry snapshots | accepted |
+| [0028](../adr/0028-install-the-portal-as-a-pwa.md) | Portal as a PWA, service worker caches only the app shell | accepted |
 
 # 10. Quality Requirements
 
