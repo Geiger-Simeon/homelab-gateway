@@ -190,7 +190,7 @@ Checks the script writes:
 |----|-------|-------|-------|
 | `services` | Dienste | `Alle aktiv` or the units that are down or failed | `FAIL` if nginx, mariadb, redis, php-fpm, wg-gw, nftables, oauth2-proxy or the portal isn't active, or any unit is in `failed` (e.g. a certificate renewal) |
 | `tunnel` | WireGuard-Tunnel | `Verbunden` / `Getrennt` | `FAIL` without a handshake in the last 3 minutes |
-| `certificate` | Zertifikat | days until the first certificate in `/etc/ssl/nginx` expires | `WARN` below 21 days (renewal starts at 30), `FAIL` below 7 |
+| `certificate` | Zertifikat | days until the first certificate in `/etc/ssl/nginx` expires, not the self-signed one for the VPS status | `WARN` below 21 days (renewal starts at 30), `FAIL` below 7 |
 | `updates` | Updates | pending packages, `Neustart nachts` if a reboot is pending | `INFO`, unattended-upgrades installs them at night |
 | `cpu` | CPU-Last | 5 min load per core | `WARN` from 80 %, `FAIL` from 100 % |
 | `temperature` | CPU-Temperatur | only where `/sys/class/thermal/thermal_zone0` exists (Pi, not the VM) | `WARN` from 70 °C, `FAIL` from 80 °C |
@@ -198,7 +198,6 @@ Checks the script writes:
 | `disk-system`, `disk-data` | Systemlaufwerk, Datenlaufwerk | `/` and `DATA_DIR` in % of the size | `WARN` from 80 %, `FAIL` from 90 %, `FAIL` if `DATA_DIR` isn't mounted |
 | `uptime` | Laufzeit | since the last boot | `INFO` |
 
-The VPS sends `services` (nginx, nftables, wg-gw and failed units), `updates`, `cpu`, `memory`, `disk-system` and `uptime` with the same thresholds. On the Pi only known fields with short strings and at most 12 checks are taken over; without a file from the last 15 minutes the VPS group has a single `vps` check (`Keine Daten seit …`, `FAIL`).
+The VPS sends `services` (nginx, nftables, wg-gw and failed units), `updates`, `cpu`, `memory`, `disk-system` and `uptime` with the same thresholds. On the Pi only known fields with short strings and at most 12 checks are taken over; the age is that of the file the VPS wrote (Pi clock), without a file from the last 15 minutes the VPS group has a single `vps` check (`Keine Daten seit …`, `FAIL`).
 
-A check that fails itself is left out and logged, the rest is still written (`journalctl -u homelab-status`).
-- example: `backend/dev/system-status.json`
+A check that fails itself is left out and logged, the rest is still written (`journalctl -u homelab-status`). Example file: `backend/dev/system-status.json`.
