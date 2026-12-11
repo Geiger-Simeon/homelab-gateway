@@ -22,7 +22,7 @@ For the data:
 
 - own apps are routes of the portal (`/rezepte`, later `/kalorien`): lazy loaded Angular routes in the same frontend, packages in the same Spring Boot API (`homelab.recipes`), behind the same oauth2-proxy and token check
 - data in an own MariaDB database `homelab_portal` with an own user, next to `nextcloud`; `setup-pi.sh` creates both and generates the password once into `/etc/homelab-portal/db.env`
-- Flyway owns the schema (`db/migration`, recipes `V1_x`, calorie counter `V2_x`), Hibernate only validates it (`ddl-auto: validate`)
+- Flyway owns the schema (`db/migration`, one version sequence for all apps: recipes started with `V1_x`, the calorie counter goes on with `V2_x`, a later script takes the next higher number whatever app it belongs to, because Flyway refuses a version below one already applied), Hibernate only validates it (`ddl-auto: validate`)
 - the starting recipes come in through a Flyway Java migration from `recipes/seed.json`, so they are inserted exactly once and later edits stay in the database
 - categories, tags and units are fixed enums in the backend; the API rejects anything else, the form only offers these values (`GET /api/recipes/schema`)
 - one shared recipe book for everyone with `app-rezepte`, no owner per recipe; reading is also allowed for `app-kalorien`, writing only for `app-rezepte`

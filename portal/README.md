@@ -65,7 +65,7 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `PATCH`, `DELETE /api/shopping/items/{id}` | `app-rezepte` | tick or remove one item |
 | `DELETE /api/shopping[?done=true]` | `app-rezepte` | empties the list, or only the ticked items |
 | `GET /api/calories/days/{date}` | `app-kalorien` | entries of one day with totals, goals and the number of entries without kcal |
-| `GET /api/calories/days?from&to` | `app-kalorien` | one row per logged day (kcal, protein, entries), at most 92 days |
+| `GET /api/calories/days?from&to` | `app-kalorien` | one row per day of the range, also for days without entries (kcal, protein, entries), at most 92 days |
 | `POST /api/calories/entries` | `app-kalorien` | logs a food (`kind: FOOD`, server takes the values) or a recipe (`kind: RECIPE`, name and values per portion in the body), `201` |
 | `PATCH /api/calories/entries/{id}` / `DELETE` | `app-kalorien` | changes amount and meal / deletes, `404` for entries of other users |
 | `GET /api/calories/foods?q` | `app-kalorien` | search in BLS and own foods, 8 to 14 digits search the barcode |
@@ -80,7 +80,7 @@ The frontend reloads the page once on a `401` (expired oauth2-proxy session). A 
 
 ## Database
 
-MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, recipes `V1_x`, calorie counter `V2_x`), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
+MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, one version sequence for all apps: a new script always gets the next higher version, Flyway refuses one below an applied version), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
 
 | Setting              | Comes from                                                 |
 |----------------------|------------------------------------------------------------|

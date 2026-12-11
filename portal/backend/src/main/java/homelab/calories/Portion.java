@@ -20,8 +20,4 @@ public record Portion(
     public Nutrients total() {
         return (nutrients == null ? Nutrients.EMPTY : nutrients).times(unit.factor(amount));
     }
-
-    Portion withAmount(final double newAmount) {
-        return new Portion(kind, ref, name, newAmount, unit, nutrients);
-    }
 }
