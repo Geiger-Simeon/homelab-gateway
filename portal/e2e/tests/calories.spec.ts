@@ -5,6 +5,7 @@ import { expect, test } from './fixtures';
 // the food search runs against dev/bls-sample.csv
 const DAY = '2025-03-10';
 const WEEK = Array.from({ length: 7 }, (_, i) => `2025-03-${String(10 + i).padStart(2, '0')}`);
+const BARCODE = '4000000000017';
 
 test.describe('calorie counter', () => {
   test.beforeEach(async ({ request }) => {
@@ -14,6 +15,9 @@ test.describe('calorie counter', () => {
       for (const entry of (await day.json()).entries) {
         expect((await request.delete(`/api/calories/entries/${entry.id}`)).ok()).toBeTruthy();
       }
+    }
+    for (const food of await (await request.get('/api/calories/foods/own')).json()) {
+      expect((await request.delete(`/api/calories/foods/${food.ref}`)).ok()).toBeTruthy();
     }
   });
 
@@ -82,5 +86,35 @@ test.describe('calorie counter', () => {
     await expect(page.getByRole('region', { name: 'Wochenschnitt' })).toContainText(
       /1 \/ 7\s*Tage erfasst/,
     );
+  });
+
+  // the dev profile has the Open Food Facts lookup switched off, so this is the path for a product it doesn't know
+  test('given an unknown barcode, when the food is created by hand, then the next search by barcode finds it', async ({
+    page,
+  }) => {
+    // given
+    await page.goto(`/kalorien?tag=${DAY}`);
+    await page.getByRole('button', { name: 'Mittagessen eintragen' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('searchbox', { name: 'Suchen' }).fill(BARCODE);
+    await expect(dialog).toContainText('Nichts gefunden.');
+
+    // when
+    await dialog.getByRole('button', { name: 'Eigenes Lebensmittel anlegen' }).click();
+    const form = page.getByRole('dialog', { name: 'Neues Lebensmittel' });
+    await expect(form.getByRole('textbox', { name: 'Barcode' })).toHaveValue(BARCODE);
+    await form.getByRole('textbox', { name: 'Name' }).fill('Salat Dienstag');
+    await form.getByRole('spinbutton', { name: 'Energie' }).fill('120');
+    await form.getByRole('button', { name: 'Speichern' }).click();
+    await page.getByRole('dialog').getByRole('spinbutton', { name: 'Menge' }).fill('250');
+    await page.getByRole('dialog').getByRole('button', { name: 'Hinzufügen' }).click();
+
+    // then
+    await expect(page.getByRole('region', { name: 'Tagessumme' })).toContainText(/^300\s*kcal/);
+    await page.getByRole('button', { name: 'Abendessen eintragen' }).click();
+    await page.getByRole('dialog').getByRole('searchbox', { name: 'Suchen' }).fill(BARCODE);
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name: /^Salat Dienstag/ }),
+    ).toBeVisible();
   });
 });

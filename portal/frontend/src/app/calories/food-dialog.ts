@@ -6,11 +6,20 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
-import { CaloriesApi, FoodInput, NUTRIENTS, Nutrients, Pick } from './calories-api';
+import {
+  BARCODE,
+  CaloriesApi,
+  FoodInput,
+  NUTRIENTS,
+  Nutrients,
+  Pick,
+  newFood,
+} from './calories-api';
 
 export interface FoodDialogData {
   food?: Pick;
-  barcode?: string;
+  // prefilled new food, from Open Food Facts or with the scanned barcode
+  draft?: FoodInput;
 }
 
 // own food with values per 100 g; closes with the saved food or 'deleted'
@@ -115,26 +124,27 @@ export class FoodDialog {
   protected readonly data = inject<FoodDialogData>(MAT_DIALOG_DATA);
 
   protected readonly fields = NUTRIENTS;
-  protected readonly name = signal(this.data.food?.name ?? '');
-  protected readonly barcode = signal(this.data.food?.barcode ?? this.data.barcode ?? '');
-  protected readonly values = signal<Nutrients>(
-    this.data.food?.nutrients ?? {
-      kcal: null,
-      protein: null,
-      fat: null,
-      carbs: null,
-      sugar: null,
-      fiber: null,
-      salt: null,
-      saturatedFat: null,
-    },
-  );
+  private readonly start = this.data.food
+    ? { ...this.data.food.nutrients, name: this.data.food.name, barcode: this.data.food.barcode }
+    : (this.data.draft ?? newFood('', null));
+  protected readonly name = signal(this.start.name);
+  protected readonly barcode = signal(this.start.barcode ?? '');
+  protected readonly values = signal<Nutrients>({
+    kcal: this.start.kcal,
+    protein: this.start.protein,
+    fat: this.start.fat,
+    carbs: this.start.carbs,
+    sugar: this.start.sugar,
+    fiber: this.start.fiber,
+    salt: this.start.salt,
+    saturatedFat: this.start.saturatedFat,
+  });
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly badBarcode = computed(() => {
     const b = this.barcode().trim();
-    return b !== '' && !/^\d{8,14}$/.test(b);
+    return b !== '' && !BARCODE.test(b);
   });
   protected readonly valid = computed(() => {
     const k = this.values().kcal;

@@ -8,3 +8,5 @@ spring:
 portal:
   calories:
     bls-file: dev/bls-sample.csv
+    # no calls to open food facts from development and tests
+    off-url: ""
