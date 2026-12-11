@@ -1,0 +1,152 @@
+@use '@angular/material' as mat;
+@use 'recipes' as r;
+
+:host {
+  display: block;
+  // the ingredient rows have many fields, the compact density keeps them on one line
+  @include mat.form-field-density(-2);
+}
+
+.page {
+  @include r.page;
+  max-width: 980px;
+
+  h1 {
+    margin: 0;
+    font: var(--mat-sys-headline-large);
+  }
+}
+
+.back {
+  align-self: flex-start;
+  margin-left: -12px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel {
+  @include r.panel;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+
+  h3 {
+    margin: 4px 0 0;
+    font: var(--mat-sys-title-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0 12px;
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.line {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 5.5rem 5.5rem 7.5rem minmax(8rem, 2fr) minmax(7rem, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--mat-sys-outline-variant);
+}
+
+// second row per ingredient: only matters for the shopping list
+.line-options {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+
+  .aisle {
+    width: 15rem;
+  }
+}
+
+.line-error {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-error);
+}
+
+.texts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  mat-form-field {
+    flex: 1;
+  }
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 0;
+  background: var(--mat-sys-surface);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.empty {
+  @include r.empty;
+}
+
+@media (max-width: 759px) {
+  .line {
+    grid-template-columns: 1fr 1fr 1fr auto;
+
+    .name,
+    .note {
+      grid-column: span 3;
+    }
+  }
+}

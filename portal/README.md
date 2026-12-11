@@ -10,7 +10,7 @@ Decision and trade-offs: [ADR 0017](../docs/adr/0017-build-the-portal-with-angul
 
 ## Local development
 
-Backend with a fake user (profile `dev`, outside this profile the app requires a real Entra ID token):
+Backend with a fake user and an in-memory database (profile `dev`, outside this profile the app requires a real Entra ID token and MariaDB):
 
 ```bash
 cd portal/backend
@@ -48,10 +48,38 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `GET /api/me`      | signed-in users | name, email, `admin` flag                                     |
 | `GET /api/services`| signed-in users | services the user has the role for, with status               |
 | `GET /api/system`  | `portal-admin`  | parsed system status file plus `stale` flag, `403` for everyone else, `404` if the file is missing or invalid |
+| `GET /api/recipes` | `app-rezepte`, `app-kalorien` | all recipes, sorted by title, nutrition per serving |
+| `GET /api/recipes/{id}` | `app-rezepte`, `app-kalorien` | one recipe with ingredient groups, steps, notes, `version` |
+| `GET /api/recipes/schema` | `app-rezepte`, `app-kalorien` | the fixed categories, tags and units with their labels |
+| `POST /api/recipes` | `app-rezepte` | creates, `201` with `Location` |
+| `PUT /api/recipes/{id}` | `app-rezepte` | replaces, body needs the `version` it was loaded with, `409` if someone saved in between |
+| `DELETE /api/recipes/{id}` | `app-rezepte` | `204`, `404` if it doesn't exist |
+| `GET /api/recipes/{id}/photo` | `app-rezepte`, `app-kalorien` | the photo, cached for a year (the URL carries `?v=<photoVersion>`) |
+| `PUT /api/recipes/{id}/photo` | `app-rezepte` | raw JPEG, PNG or WebP body up to 3 MiB, returns the new `photoVersion` |
+| `DELETE /api/recipes/{id}/photo` | `app-rezepte` | removes the photo |
+| `GET`, `PUT /api/recipes/filters` | `GET` both roles, `PUT` `app-rezepte` | the user's kcal filters, defaults Mittagessen 500 to 700 and Abendessen 700 to 1000 until saved |
+| `GET /api/shopping` | `app-rezepte` | the user's shopping list with the recipes it came from |
+| `POST /api/shopping` | `app-rezepte` | adds scaled lines of one recipe, same name and unit add up |
+| `PATCH`, `DELETE /api/shopping/items/{id}` | `app-rezepte` | tick or remove one item |
+| `DELETE /api/shopping[?done=true]` | `app-rezepte` | empties the list, or only the ticked items |
 
 Without a valid token every endpoint answers `401`. Spring Security guards all of `/api/**`, so new endpoints are covered automatically.
 
 The frontend reloads the page once on a `401` (expired oauth2-proxy session). A second `401` within 30 s shows the error page instead, since that means the API didn't get a valid token (nginx/proxy config or expired token from oauth2-proxy), not just an expired session.
+
+## Database
+
+MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, one version sequence for all apps: a new script always gets the next higher version, Flyway refuses one below an applied version), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
+
+| Setting              | Comes from                                                 |
+|----------------------|------------------------------------------------------------|
+| `PORTAL_DB_PASSWORD` | `/etc/homelab-portal/db.env`, generated once by `setup-pi.sh` |
+
+The `dev` profile and the tests use H2 in memory in MariaDB mode (tests through `src/test/resources/config/application.yml`), so local development needs no database; every start begins with the seed recipes again. Against a local MariaDB instead:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=dev -Dspring-boot.run.arguments="--spring.datasource.url=jdbc:mariadb://localhost:3306/homelab_portal --spring.datasource.username=homelab_portal --spring.datasource.password=<PASSWORD>"
+```
 
 ## Auth
 

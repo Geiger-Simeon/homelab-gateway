@@ -276,6 +276,9 @@ Pi-VM:
 | `systemctl status homelab-portal` | `Memory:` well below `MemoryMax` (512M) after some clicks |
 | `journalctl -u oauth2-proxy -b` | no Redis or config errors |
 | `journalctl -u homelab-portal \| grep "health check"` | no `WARN` for nextcloud (JVM trusts the test certificate) |
+| `journalctl -u homelab-portal \| grep -i flyway` | `Successfully applied` or `Schema ... is up to date` |
+| `sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.recipe;"` | `12` after the first start, later the number of recipes |
+| `ls -l /etc/homelab-portal/db.env` | `-rw-r----- root homelab-portal` |
 
 PC (hosts entry on the vps IP):
 
@@ -294,6 +297,9 @@ Browser, each login in a new private window:
 | `<USER>@` with `app-nextcloud` | portal with the Nextcloud tile, status online |
 | `<USER>@` with `portal-admin` | system panel visible |
 | `<USER>@` with an `app-*` role but not `portal-admin` | no system panel, `/api/system` gives `403` |
+| `<USER>@` with `app-rezepte` | Rezeptbuch tile opens `/rezepte`, create, edit, delete a test recipe; a phone photo uploads (no `413`); two recipes on the shopping list add up |
+| `<USER>@` without `app-rezepte` and `app-kalorien` | `/rezepte` shows "Die Rezepte konnten nicht geladen werden.", `/api/recipes` gives `403` |
+| `<USER>@` with `app-kalorien` only | `/rezepte` lists the recipes without "Neues Rezept", "Einkaufsliste", "Bearbeiten", photo and "Zur Einkaufsliste" buttons, no `403` in the browser console |
 | `test-unassigned@` | Entra error page (AADSTS50105) |
 | Global Admin | passes Entra, oauth2-proxy answers `403` |
 | normal browser already signed in to Microsoft with another account | account picker, choosing `<USER>@` opens the portal |

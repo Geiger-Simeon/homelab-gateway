@@ -106,6 +106,8 @@ flowchart LR
 | `user_oidc`        | Pi   | OIDC login against Entra ID, maps app roles to groups, rejects users without an `nc-` role | done (VM) |
 | Portal frontend    | Pi   | Angular start page, tiles per app role, system overview for `portal-admin`, served by nginx as static files | done (VM) |
 | Portal API         | Pi   | Spring Boot on `127.0.0.1:8081`, Spring Security resource server that validates the Entra ID token forwarded by oauth2-proxy, service status, system status file | done (VM) |
+| Recipe book        | Pi   | route `/rezepte` of the portal: list with search and filters, detail with servings scaling, create, edit, delete, photo per recipe, shopping list and kcal filters per user; fixed categories, tags and units ([ADR 0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md)) | done (local) |
+| Portal database    | Pi   | MariaDB database `homelab_portal` next to `nextcloud`, schema through Flyway in the portal API | done (local) |
 | Auth proxy         | Pi   | oauth2-proxy on `127.0.0.1:4180` in front of the portal (later own apps), login against the Entra app "portal", sessions in Redis, only users with a portal app role ([ADR 0019](../adr/0019-put-oauth2-proxy-in-front-of-the-portal.md)) | done (VM) |
 
 # 6. Runtime View
@@ -180,6 +182,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 - exception: the WireGuard preshared key is created on the VPS and copied to the Pi by `deploy.ps1` over SSH, both copies `/etc/wireguard/wg-gw.psk` (`0600 root`) ([ADR 0023](../adr/0023-add-a-preshared-key-to-the-wireguard-tunnel.md))
 - client secret lives in the password manager, expiry date noted; it goes into `occ` through an environment variable (`--clientsecret-env`), never as a command line argument, because the shell history records every command
 - client secret of the portal app: asked for on the terminal by `setup-pi.sh`, written to `/etc/oauth2-proxy/client-secret` (`0640 root:oauth2-proxy`), next to the generated cookie secret
+- password of the MariaDB user `homelab_portal`: generated once by `setup-pi.sh` into `/etc/homelab-portal/db.env` (`0640 root:homelab-portal`), read by the systemd unit as `PORTAL_DB_PASSWORD`; nobody types it, losing it only means generating a new one
 - deSEC token: asked for by `setup-pi.sh`, written to `/etc/lego/desec-token` (`0600 root`), copy in the password manager; its token policy only allows TXT on `_acme-challenge.acme.<domain>`
 - `configs/<host>/` mirrors the paths on each machine; configs without secrets (nftables) are committed as they are, WireGuard only as templates (`*.conf.example`), the real files are git-ignored
 - `/etc/.git` (etckeeper) contains private keys and is never pushed
@@ -256,6 +259,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0021](../adr/0021-redirect-the-bare-domain-to-the-portal.md) | Bare domain redirects to the portal | accepted |
 | [0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md) | Checks in GitHub Actions, no deployment from CI | accepted |
 | [0023](../adr/0023-add-a-preshared-key-to-the-wireguard-tunnel.md) | Preshared key for the WireGuard tunnel | accepted |
+| [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted |
 
 # 10. Quality Requirements
 
@@ -291,7 +295,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | oauth2-proxy is a pinned binary, not updated by unattended-upgrades   | weekly CI job fails when a newer release is out, then bump version and hash in `setup-pi.sh`; listens on loopback only |
 | certificate renewal fails unnoticed, Let's Encrypt sends no expiry mails anymore | daily timer, renewal 30 days ahead, `journalctl -u homelab-cert`; later monitoring |
 | deSEC, or the NS/CNAME records for it at netcup, break                | renewal fails as above; records in `Manual_Setup.md` phase 9 |
-| no backup of the Pi (database, config, data)                           | files are synced to the PC; backup concept (open) |
+| no backup of the Pi (databases `nextcloud` and `homelab_portal`, config, data) | files are synced to the PC; backup concept (open) |
 | Nextcloud isn't updated by unattended-upgrades                         | `occ update:check`, update notification in the admin UI, documented update path; later monitoring |
 | a nightly automatic reboot leaves a host down                          | snapshots in testing; uptime monitoring outside the Pi (open) |
 | several users behind one IP (CGNAT, office) share the rate limits     | limits far above browser and desktop client needs, counters show drops |

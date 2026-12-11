@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -119,6 +120,20 @@ class PortalControllerTest {
                 .andExpect(jsonPath("$.admin").value(false));
     }
 
+    @ParameterizedTest
+    @CsvSource({"app-rezepte, true", "app-kalorien, false"})
+    void givenRecipeOrCalorieRole_whenGettingMe_thenEditRecipesOnlyForRecipeRole(final String role,
+            final boolean editRecipes) throws Exception {
+        // given
+        final var request = get("/api/me").with(user(role));
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(jsonPath("$.editRecipes").value(editRecipes));
+    }
+
     @Test
     void givenOneRole_whenGettingServices_thenOnlyThatServiceWithoutRoleField() throws Exception {
         // given
@@ -151,7 +166,7 @@ class PortalControllerTest {
     @Test
     void givenPlannedServiceRole_whenGettingServices_thenStatusIsPlanned() throws Exception {
         // given
-        final var request = get("/api/services").with(user("app-rezepte"));
+        final var request = get("/api/services").with(user("app-jellyfin"));
 
         // when
         final var result = mvc.perform(request);
@@ -159,7 +174,7 @@ class PortalControllerTest {
         // then
         result.andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].id").value("rezepte"))
+                .andExpect(jsonPath("$[0].id").value("jellyfin"))
                 .andExpect(jsonPath("$[0].status").value("PLANNED"));
     }
 

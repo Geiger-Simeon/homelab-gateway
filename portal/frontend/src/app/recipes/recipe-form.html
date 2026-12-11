@@ -1,0 +1,250 @@
+<main class="page">
+  <a mat-button [routerLink]="id() === undefined ? '/rezepte' : ['/rezepte', id()]" class="back">
+    <mat-icon svgIcon="back" />
+    Abbrechen
+  </a>
+
+  <h1>{{ id() === undefined ? 'Neues Rezept' : 'Rezept bearbeiten' }}</h1>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Lädt" />
+  } @else if (loadFailed()) {
+    <div class="empty">
+      <p>Das Rezept konnte nicht geladen werden.</p>
+      <button mat-stroked-button type="button" (click)="load(id()!)">Erneut versuchen</button>
+    </div>
+  } @else if (schema(); as s) {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <section class="panel">
+        <h2>Allgemein</h2>
+        <div class="fields">
+          <mat-form-field class="wide">
+            <mat-label>Titel</mat-label>
+            <input matInput formControlName="title" maxlength="120" />
+            @if (form.controls.title.hasError('required')) {
+              <mat-error>Titel fehlt</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Kategorie</mat-label>
+            <mat-select formControlName="category">
+              @for (c of s.categories; track c.id) {
+                <mat-option [value]="c.id">{{ c.label }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>Kategorie fehlt</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Portionen</mat-label>
+            <input matInput type="number" min="1" max="100" formControlName="servings" />
+            <mat-error>1 bis 100</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Dauer</mat-label>
+            <input matInput type="number" min="1" formControlName="durationMinutes" />
+            <span matTextSuffix>Min.</span>
+          </mat-form-field>
+        </div>
+
+        <h3>Eigenschaften</h3>
+        <mat-chip-listbox multiple formControlName="tags" aria-label="Eigenschaften">
+          @for (t of s.tags; track t.id) {
+            <mat-chip-option [value]="t.id">{{ t.label }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+      </section>
+
+      <section class="panel">
+        <h2>Nährwerte pro Portion</h2>
+        <div class="fields">
+          <mat-form-field>
+            <mat-label>Kalorien</mat-label>
+            <input matInput type="number" min="0" formControlName="kcalPerServing" />
+            <span matTextSuffix>kcal</span>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Eiweiß</mat-label>
+            <input matInput type="number" min="0" formControlName="proteinPerServing" />
+            <span matTextSuffix>g</span>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Fett</mat-label>
+            <input matInput type="number" min="0" formControlName="fatPerServing" />
+            <span matTextSuffix>g</span>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Kohlenhydrate</mat-label>
+            <input matInput type="number" min="0" formControlName="carbsPerServing" />
+            <span matTextSuffix>g</span>
+          </mat-form-field>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Zutaten</h2>
+        <p class="hint">Mengen für die oben angegebenen Portionen. Ohne Menge heißt nach Bedarf.</p>
+        @for (group of groups.controls; track group; let g = $index) {
+          <div class="group" [formGroup]="group">
+            <div class="group-head">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Gruppe (optional)</mat-label>
+                <input matInput formControlName="name" placeholder="z. B. Sauce" maxlength="60" />
+              </mat-form-field>
+              @if (groups.length > 1) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  aria-label="Gruppe entfernen"
+                  (click)="removeGroup(g)"
+                >
+                  <mat-icon svgIcon="delete" />
+                </button>
+              }
+            </div>
+
+            @for (line of group.controls.ingredients.controls; track line; let i = $index) {
+              <div class="line" [formGroup]="line">
+                <mat-form-field subscriptSizing="dynamic" class="num">
+                  <mat-label>Menge</mat-label>
+                  <input matInput type="number" min="0" step="any" formControlName="amount" />
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic" class="num">
+                  <mat-label>bis</mat-label>
+                  <input matInput type="number" min="0" step="any" formControlName="amountMax" />
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic" class="unit">
+                  <mat-label>Einheit</mat-label>
+                  <mat-select formControlName="unit">
+                    <mat-option [value]="null">–</mat-option>
+                    @for (u of s.units; track u.id) {
+                      <mat-option [value]="u.id">{{ u.label }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic" class="name">
+                  <mat-label>Zutat</mat-label>
+                  <input matInput formControlName="name" maxlength="120" />
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic" class="note">
+                  <mat-label>Zusatz</mat-label>
+                  <input
+                    matInput
+                    formControlName="note"
+                    placeholder="z. B. gewürfelt"
+                    maxlength="120"
+                  />
+                </mat-form-field>
+                <button
+                  mat-icon-button
+                  type="button"
+                  aria-label="Zutat entfernen"
+                  (click)="removeLine(group, i)"
+                >
+                  <mat-icon svgIcon="remove" />
+                </button>
+                <div class="line-options">
+                  <mat-form-field subscriptSizing="dynamic" class="aisle">
+                    <mat-label>Abteilung</mat-label>
+                    <mat-select formControlName="shopCategory">
+                      <mat-option [value]="null">Sonstiges</mat-option>
+                      @for (c of s.shopCategories; track c.id) {
+                        <mat-option [value]="c.id">{{ c.label }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-checkbox formControlName="scalable">skalieren</mat-checkbox>
+                  <mat-checkbox formControlName="pantry">Vorrat</mat-checkbox>
+                </div>
+                @if (line.touched && line.errors; as e) {
+                  <p class="line-error" role="alert">
+                    @if (e['unitMissing']) {
+                      Einheit fehlt.
+                    }
+                    @if (e['amountMissing']) {
+                      Menge fehlt.
+                    }
+                    @if (e['range']) {
+                      „bis“ braucht eine Menge und darf nicht kleiner sein.
+                    }
+                  </p>
+                }
+                @if (line.controls.name.touched && line.controls.name.hasError('required')) {
+                  <p class="line-error" role="alert">Name der Zutat fehlt.</p>
+                }
+              </div>
+            }
+            <button mat-button type="button" (click)="addLine(group)">
+              <mat-icon svgIcon="add" />
+              Zutat
+            </button>
+          </div>
+        }
+        <button mat-stroked-button type="button" (click)="addGroup()">
+          <mat-icon svgIcon="add" />
+          Gruppe
+        </button>
+      </section>
+
+      <section class="panel">
+        <h2>Zubereitung</h2>
+        <ol class="texts">
+          @for (step of steps.controls; track step; let i = $index) {
+            <li>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Schritt {{ i + 1 }}</mat-label>
+                <textarea matInput [formControl]="step" rows="2" maxlength="1000"></textarea>
+              </mat-form-field>
+              <button
+                mat-icon-button
+                type="button"
+                aria-label="Schritt entfernen"
+                (click)="removeText(steps, i)"
+              >
+                <mat-icon svgIcon="remove" />
+              </button>
+            </li>
+          }
+        </ol>
+        <button mat-button type="button" (click)="addText(steps, 1000)">
+          <mat-icon svgIcon="add" />
+          Schritt
+        </button>
+      </section>
+
+      <section class="panel">
+        <h2>Hinweise</h2>
+        <ul class="texts">
+          @for (note of notes.controls; track note; let i = $index) {
+            <li>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Hinweis</mat-label>
+                <textarea matInput [formControl]="note" rows="2" maxlength="500"></textarea>
+              </mat-form-field>
+              <button
+                mat-icon-button
+                type="button"
+                aria-label="Hinweis entfernen"
+                (click)="removeText(notes, i)"
+              >
+                <mat-icon svgIcon="remove" />
+              </button>
+            </li>
+          }
+        </ul>
+        <button mat-button type="button" (click)="addText(notes, 500)">
+          <mat-icon svgIcon="add" />
+          Hinweis
+        </button>
+      </section>
+
+      <div class="bar">
+        <a mat-button [routerLink]="id() === undefined ? '/rezepte' : ['/rezepte', id()]"
+          >Abbrechen</a
+        >
+        <button mat-flat-button type="submit" [disabled]="saving()">Speichern</button>
+      </div>
+    </form>
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Lädt" />
+  }
+</main>
