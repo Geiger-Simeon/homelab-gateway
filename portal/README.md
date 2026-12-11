@@ -43,7 +43,7 @@ cd portal/backend && mvn package       # -> target/homelab-portal-<version>.jar
 
 ### End-to-end tests
 
-Playwright in `e2e` ([ADR 0029](../docs/adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)): the backend in the `dev` profile, the production build behind `e2e/serve.mjs`, which stands in for nginx (portal on port 4300, start page on 4301, `/api` to 8081, headers from [`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)). Every test fails on console errors, CSP violations included. Desktop and mobile viewport, one worker, since all tests are the same dev user.
+Playwright in `e2e` ([ADR 0029](../docs/adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)): the backend in the `dev` profile, the production build behind `e2e/serve.mjs`, which stands in for nginx (portal on port 4300, start page on 4301, `/api` to 8081, headers from [`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)). Every test fails on console errors, CSP violations included. Service workers are blocked (`serviceWorkers: 'block'`), a test that needs one sets `test.use({ serviceWorkers: 'allow' })`. Desktop and mobile viewport, one worker, since all tests are the same dev user.
 
 ```bash
 cd portal/frontend && npm ci

@@ -20,6 +20,7 @@ The CI ([ADR 0022](0022-run-checks-in-github-actions-without-deploy-access.md)) 
 - Playwright in its own npm project `portal/e2e`, so the frontend's dependencies stay as they are
 - the backend runs in the `dev` profile, the frontend as production build; a small Node server (`serve.mjs`) stands in for nginx: it serves the portal and the start page, proxies `/api` and sends the headers from `portal-headers.conf`, so the CSP of the Pi is part of the test
 - every test fails on console errors and uncaught exceptions, which includes CSP violations
+- service workers are blocked in every test, a cached answer would hide what `serve.mjs` sends; a test for the service worker has to allow it itself
 - tests run on a desktop and a mobile viewport (Chromium), one worker, because all tests share the dev user's shopping list and diary; data a test needs it creates itself or cleans up before
 - an `e2e` job in `ci.yml`, the HTML report with traces as artifact when it fails
 
