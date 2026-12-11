@@ -6,6 +6,8 @@ export interface Me {
   name: string;
   email: string;
   admin: boolean;
+  // app-rezepte: change recipes, shopping list and kcal filters
+  editRecipes: boolean;
 }
 
 export type ServiceStatus = 'ONLINE' | 'OFFLINE' | 'UNKNOWN' | 'PLANNED';
@@ -43,7 +45,9 @@ export class PortalApi {
   private readonly http = inject(HttpClient);
 
   // toolbar and routes share one request; an error isn't cached, the next subscriber tries again
-  private readonly me$ = this.http.get<Me>('/api/me').pipe(shareReplay({ bufferSize: 1, refCount: false }));
+  private readonly me$ = this.http
+    .get<Me>('/api/me')
+    .pipe(shareReplay({ bufferSize: 1, refCount: false }));
 
   me(): Observable<Me> {
     return this.me$;

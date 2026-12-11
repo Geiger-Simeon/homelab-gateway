@@ -298,7 +298,8 @@ Browser, each login in a new private window:
 | `<USER>@` with `portal-admin` | system panel visible |
 | `<USER>@` with an `app-*` role but not `portal-admin` | no system panel, `/api/system` gives `403` |
 | `<USER>@` with `app-rezepte` | Rezeptbuch tile opens `/rezepte`, create, edit, delete a test recipe; a phone photo uploads (no `413`); two recipes on the shopping list add up |
-| `<USER>@` without `app-rezepte` | `/rezepte` shows "Die Rezepte konnten nicht geladen werden.", `/api/recipes` gives `403` |
+| `<USER>@` without `app-rezepte` and `app-kalorien` | `/rezepte` shows "Die Rezepte konnten nicht geladen werden.", `/api/recipes` gives `403` |
+| `<USER>@` with `app-kalorien` only | `/rezepte` lists the recipes without "Neues Rezept", "Einkaufsliste", "Bearbeiten", photo and "Zur Einkaufsliste" buttons, no `403` in the browser console |
 | `test-unassigned@` | Entra error page (AADSTS50105) |
 | Global Admin | passes Entra, oauth2-proxy answers `403` |
 | normal browser already signed in to Microsoft with another account | account picker, choosing `<USER>@` opens the portal |

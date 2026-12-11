@@ -1,19 +1,21 @@
 <main class="page">
   <div class="head">
     <h1>Rezepte</h1>
-    <div class="head-actions">
-      <a mat-stroked-button routerLink="einkaufsliste">
-        <mat-icon svgIcon="cart" />
-        Einkaufsliste
-        @if (shopping.open()) {
-          <span class="badge">{{ shopping.open() }}</span>
-        }
-      </a>
-      <a mat-flat-button routerLink="neu">
-        <mat-icon svgIcon="add" />
-        Neues Rezept
-      </a>
-    </div>
+    @if (canEdit()) {
+      <div class="head-actions">
+        <a mat-stroked-button routerLink="einkaufsliste">
+          <mat-icon svgIcon="cart" />
+          Einkaufsliste
+          @if (shopping.open()) {
+            <span class="badge">{{ shopping.open() }}</span>
+          }
+        </a>
+        <a mat-flat-button routerLink="neu">
+          <mat-icon svgIcon="add" />
+          Neues Rezept
+        </a>
+      </div>
+    }
   </div>
 
   <div class="filters">
@@ -55,7 +57,9 @@
           <mat-chip-option [value]="t.id">{{ t.label }}</mat-chip-option>
         }
       </mat-chip-listbox>
-      <button mat-button type="button" (click)="editFilters()">Kalorienfilter bearbeiten</button>
+      @if (canEdit()) {
+        <button mat-button type="button" (click)="editFilters()">Kalorienfilter bearbeiten</button>
+      }
     }
   </div>
 
