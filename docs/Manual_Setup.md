@@ -306,6 +306,10 @@ PC (hosts entry on the vps IP):
 | `curl.exe -sk -o NUL -w "%{http_code}" https://portal.<domain>/api/me` | `401`, no redirect |
 | `curl.exe -sk -o NUL -w "%{http_code}" -H "Authorization: Bearer x" https://portal.<domain>/api/me` | `401`, a client header doesn't get through |
 | `curl.exe -sk -o NUL -w "%{http_code}" https://cloud.<domain>/status.php` | `200`, Nextcloud unaffected |
+| `curl.exe -sk -D - -o NUL https://portal.<domain>/manifest.webmanifest` | `200`, `Content-Type: application/manifest+json`, without login (ADR 0028) |
+| `curl.exe -sk -o NUL -w "%{http_code}" https://portal.<domain>/icons/icon-192.png` | `200`, without login |
+| `curl.exe -sk -o NUL -w "%{http_code} %{redirect_url}" https://portal.<domain>/ngsw-worker.js` | `302 .../oauth2/start?...`, only manifest and icons skip the login |
+| `curl.exe -sk --path-as-is -o NUL -w "%{http_code}" https://portal.<domain>/icons/../index.html` | `302`, `..` doesn't get around the login |
 
 Browser, each login in a new private window:
 
@@ -325,6 +329,8 @@ Browser, each login in a new private window:
 | anyone, after logout: `https://cloud.<domain>/` in the same browser, without an open Nextcloud session | Microsoft login asks for the password |
 | anyone, DevTools console | no CSP errors |
 | anyone, DevTools cookies | only `__Host-hl_session`, `Secure`, `HttpOnly`, `SameSite=Lax`, a short ticket value |
+| anyone, phone (Chrome: "App installieren", Safari: "Zum Startbildschirm hinzufügen") | portal opens as an app without browser bar; after the session expired the app shows the Microsoft login, not an error page |
+| anyone, DevTools Application, Service workers | `ngsw-worker.js` active; Cache storage has no `/api/` entries; Network tab: `index.html` with `Cache-Control: no-cache` |
 
 Redis, after a login:
 

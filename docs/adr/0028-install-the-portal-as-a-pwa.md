@@ -26,6 +26,7 @@ Rejected: no service worker at all. Chrome and Safari install without one, but e
 - `navigationRequestStrategy: freshness`: navigations go to the network first, the cached `index.html` only when the network fails
 - `/api/**`, `/oauth2/**` and `/logout` excluded from `navigationUrls`
 - nginx serves `manifest.webmanifest` and `icons/*.png` without `auth_request`; everything else, `ngsw-worker.js` and `ngsw.json` included, stays behind the login
+- the static files behind the login are sent with `Cache-Control: no-cache`, so the network fetch of the service worker always reaches nginx and never takes an old `index.html` from the browser cache
 
 ## Consequences
 
