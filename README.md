@@ -41,7 +41,7 @@ Browser ---- HTTPS 443 ----> VPS ===== WireGuard =====> Raspberry Pi
 ```
 .github/   CI workflows and Dependabot
 configs/   config files per host (vps, pi) and for both (shared), installed by the setup scripts
-scripts/   deploy.ps1 (runs everything from a Windows PC), setup-vps.sh, setup-pi.sh
+scripts/   deploy.ps1 (runs everything from a Windows PC), setup-vps.sh, setup-pi.sh, backup-setup.ps1 and backup-pi.ps1 (backup of the Pi to the PC)
 portal/    portal frontend (portal and start page) and backend
 docs/      manual steps and checks, architecture (arc42), decisions (ADRs)
 ```
@@ -63,6 +63,7 @@ Then:
 2. run `.\scripts\deploy.ps1 -VpsIp <VPS_IP> -PiIp <PI_IP>` from the repo root
 3. answer the prompts: sudo passwords, database and Nextcloud admin password, the Entra client secrets, the deSEC token
 4. set up TOTP for the local Nextcloud admin at `https://cloud.<domain>/login?direct=1`
+5. backup to a disk in the PC: `.\scripts\backup-setup.ps1 -PiHost <PI_IP> -Repository <DISK>\homelab-backup`, details in [`docs/Manual_Setup.md`](docs/Manual_Setup.md) phase 11
 
 Running `deploy.ps1` again only applies what changed. With `ACME_DOMAIN` left empty, the Pi gets self-signed certificates, which is enough for a test with `.test` names in the hosts file.
 
@@ -74,4 +75,4 @@ Running `deploy.ps1` again only applies what changed. With `ACME_DOMAIN` left em
 - [`portal/README.md`](portal/README.md): local development of the portal
 ## Status
 
-Version 1.0.0: running on a Raspberry Pi behind the VPS with the real domain. CI runs on every pull request. Still missing for regular operation: backups and monitoring (certificate expiry, availability, vulnerable packages on the hosts).
+Version 1.0.0: running on a Raspberry Pi behind the VPS with the real domain. CI runs on every pull request. Backups: the PC pulls them daily with restic ([ADR 0030](docs/adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md)). Still missing for regular operation: monitoring (certificate expiry, availability, vulnerable packages on the hosts).

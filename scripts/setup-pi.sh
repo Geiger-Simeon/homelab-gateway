@@ -484,6 +484,43 @@ systemctl enable -q --now homelab-status.timer
 # first file right away, not only after a minute
 systemctl start homelab-status.service || warn "homelab-status failed, see journalctl -u homelab-status"
 
+log "backup"
+# the PC pulls the backup over ssh (ADR 0030): user homelab-backup, its only key may run
+# nothing but homelab-backup-stream, and sudo allows exactly that script without arguments
+if ! id homelab-backup > /dev/null 2>&1; then
+    useradd --system --home-dir /var/lib/homelab-backup --shell /bin/sh homelab-backup
+    # '*' instead of the locked '!': no password login, but sshd still takes the key
+    usermod -p '*' homelab-backup
+fi
+# home and key belong to root, the user can't change its own forced command
+install -d -m 0755 -o root -g root /var/lib/homelab-backup /var/lib/homelab-backup/.ssh
+tmp=$(mktemp)
+printf 'DATA_DIR="%s"\n' "$DATA_DIR" > "$tmp"
+put "$tmp" /etc/default/homelab-backup || true
+rm -f "$tmp"
+put "$REPO_DIR/configs/pi/usr/local/sbin/homelab-backup-stream" /usr/local/sbin/homelab-backup-stream 0755 || true
+tmp=$(mktemp)
+echo 'homelab-backup ALL=(root) NOPASSWD: /usr/local/sbin/homelab-backup-stream ""' > "$tmp"
+visudo -cqf "$tmp" || die "sudoers line for homelab-backup invalid"
+put "$tmp" /etc/sudoers.d/homelab-backup 0440 || true
+rm -f "$tmp"
+backup_keys=/var/lib/homelab-backup/.ssh/authorized_keys
+if [[ -n ${BACKUP_SSH_PUBKEY:-} ]]; then
+    [[ $BACKUP_SSH_PUBKEY =~ ^ssh-ed25519\ [A-Za-z0-9+/]+=*(\ .*)?$ ]] \
+        || die "BACKUP_SSH_PUBKEY is not an ed25519 public key (backup-setup.ps1 prints it)"
+    # from=: the key only works from the LAN, also if nftables changes some day
+    [[ $LAN_CIDR =~ ^[0-9a-fA-F.:/]+$ ]] || die "LAN_CIDR=$LAN_CIDR is no network"
+    tmp=$(mktemp)
+    printf 'restrict,from="%s",command="sudo -n /usr/local/sbin/homelab-backup-stream" %s\n' \
+        "$LAN_CIDR" "$BACKUP_SSH_PUBKEY" > "$tmp"
+    put "$tmp" "$backup_keys" 0644 || true
+    rm -f "$tmp"
+elif [[ -f $backup_keys ]]; then
+    # empty in .env: the backup login is gone
+    rm -f "$backup_keys"
+    log "removed $backup_keys"
+fi
+
 log "automatic updates"
 setup_unattended_upgrades pi
 

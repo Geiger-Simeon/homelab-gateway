@@ -72,6 +72,8 @@ jobs:
           shellcheck --severity=warning --external-sources --source-path=SCRIPTDIR "${files[@]}"
       - name: homelab-status
         run: bash scripts/test-homelab-status.sh
+      - name: homelab-backup-stream
+        run: bash scripts/test-homelab-backup-stream.sh
       - name: psscriptanalyzer
         shell: pwsh
         run: |

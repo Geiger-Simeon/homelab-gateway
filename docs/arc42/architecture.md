@@ -5,7 +5,7 @@ Structure based on the [arc42](https://arc42.org) template (version 9.1-EN) by D
 Related documents:
 
 - [`docs/NOTES.md`](../NOTES.md): shell commands, source for the setup scripts
-- [`scripts/`](../../scripts/): `setup-vps.sh`, `setup-pi.sh`
+- [`scripts/`](../../scripts/): `setup-vps.sh`, `setup-pi.sh`, `deploy.ps1`, `backup-setup.ps1` and `backup-pi.ps1` (backup to the PC)
 - [`docs/Manual_Setup.md`](../Manual_Setup.md): steps that can't be scripted, verification
 - [`docs/adr/`](../adr/): architecture decision records
 
@@ -189,6 +189,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 - deSEC token: asked for by `setup-pi.sh`, written to `/etc/lego/desec-token` (`0600 root`), copy in the password manager; its token policy only allows TXT on `_acme-challenge.acme.<domain>`
 - `configs/<host>/` mirrors the paths on each machine; configs without secrets (nftables) are committed as they are, WireGuard only as templates (`*.conf.example`), the real files are git-ignored
 - `/etc/.git` (etckeeper) contains private keys and is never pushed
+- restic password of the backup repository: password manager, on the PC as a DPAPI file in `%LOCALAPPDATA%\homelab-backup`; the backup contains every secret of the Pi and is only stored encrypted
 - SSH key on the PC with a passphrase, passphrase and fingerprint in the password manager; TOTP backup codes of the local admin there as well
 
 ## Authentication and authorization
@@ -205,7 +206,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 | Layer | Measure |
 |-------|---------|
 | VPS network | nftables rate limits for new connections per IP, nginx `limit_conn` and short preread timeout ([ADR 0014](../adr/0014-rate-limit-connections-on-the-vps-instead-of-fail2ban-on-the-pi.md)) |
-| SSH (both hosts) | key only, no root login, only the admin user from `ADMIN_USER`, `MaxAuthTries 3` |
+| SSH (both hosts) | key only, no root login, only the admin user from `ADMIN_USER` (Pi: plus `homelab-backup`, forced command), `MaxAuthTries 3` |
 | Nextcloud login | brute force protection per real client IP (PROXY protocol), Entra MFA for users, TOTP for the local admin |
 | Nextcloud sharing | public links need a password and expire after 7 days, no public upload |
 | Packages | unattended-upgrades with nightly reboot ([ADR 0016](../adr/0016-install-updates-automatically-with-a-nightly-reboot.md)) |
@@ -226,7 +227,8 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 - system status for `portal-admin`: `homelab-status.timer` on both hosts every 5 minutes, shown in the portal grouped by host; no alerts, only visible when the portal is open
 - Nextcloud: not installed through apt, updated by hand with the built-in updater after a snapshot / backup; `occ update:check` and the update notification in the admin UI show new versions
 - portal dependencies and the pinned oauth2-proxy: Dependabot and a weekly CI job, see Build and checks
-- planned: backups, uptime monitoring outside the Pi, alerts on available Nextcloud updates, client secret expiry, rate limit counters
+- backup: the PC pulls it daily with restic into a local repository, a failed run shows a Windows notification ([ADR 0030](../adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md))
+- planned: uptime monitoring outside the Pi, alerts on available Nextcloud updates, client secret expiry, rate limit counters
 
 ## Build and checks
 
@@ -267,6 +269,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted |
 | [0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md) | VPS status pushed to the Pi through the tunnel | accepted |
 | [0027](../adr/0027-calorie-counter-with-bls-data-and-entry-snapshots.md) | Calorie counter with BLS data and entry snapshots | accepted |
+| [0030](../adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md) | Backup pulled by the PC with restic | accepted |
 
 # 10. Quality Requirements
 
@@ -302,7 +305,9 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | oauth2-proxy is a pinned binary, not updated by unattended-upgrades   | weekly CI job fails when a newer release is out, then bump version and hash in `setup-pi.sh`; listens on loopback only |
 | certificate renewal fails unnoticed, Let's Encrypt sends no expiry mails anymore | daily timer, renewal 30 days ahead, `journalctl -u homelab-cert`, days left in the portal system panel (`WARN` below 21); later monitoring |
 | deSEC, or the NS/CNAME records for it at netcup, break                | renewal fails as above; records in `Manual_Setup.md` phase 9 |
-| no backup of the Pi (databases `nextcloud` and `homelab_portal`, config, data) | files are synced to the PC; backup concept (open) |
+| the backup key on the PC reads all data of the Pi | key can only start the backup stream (forced command, `restrict`, sudo for one script), only from the LAN (`from=` in the key and nftables), revoked by emptying `BACKUP_SSH_PUBKEY` ([ADR 0030](../adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md)) |
+| backup only while the PC is on, Pi and backup in the same flat | missed runs are made up at the next start; offsite copy (open) |
+| restic password lost | copy in the password manager, the DPAPI file only opens for the Windows account |
 | Nextcloud isn't updated by unattended-upgrades                         | `occ update:check`, update notification in the admin UI, documented update path; later monitoring |
 | a nightly automatic reboot leaves a host down                          | snapshots in testing; uptime monitoring outside the Pi (open) |
 | several users behind one IP (CGNAT, office) share the rate limits     | limits far above browser and desktop client needs, counters show drops |
