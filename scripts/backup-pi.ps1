@@ -1,5 +1,6 @@
 # pulls the backup of the pi into the restic repository on the backup disk (ADR 0030)
-# started by the scheduled task \homelab\homelab-backup (daily and at logon), set up by backup-setup.ps1
+# started by the scheduled task \homelab\homelab-backup (daily and at logon), set up by backup-setup.ps1;
+# the task runs the copy in %LOCALAPPDATA%\homelab-backup that backup-setup.ps1 puts there
 # usage (from the repo):
 #   .\scripts\backup-pi.ps1                    backup, unless the last good one is younger than 20 hours
 #   .\scripts\backup-pi.ps1 -Force             backup now
@@ -59,29 +60,38 @@ function Restic([string[]]$Arguments) {
     if ($code -ne 0) { throw "restic $($Arguments[0]) failed (exit code $code)" }
 }
 
-foreach ($f in @($restic, $passFile, $configFile)) {
-    if (-not (Test-Path $f)) { throw "$f missing, run .\scripts\backup-setup.ps1 first" }
-}
-$config = Get-Content -Raw $configFile | ConvertFrom-Json
+# the log goes there, also for the errors below
 New-Item -ItemType Directory -Force $stateDir | Out-Null
 # keep the log small, one old file is enough
 if ((Test-Path $logFile) -and (Get-Item $logFile).Length -gt 1MB) {
     Move-Item -Force $logFile "$logFile.old"
 }
 
-if (-not ($Force -or $List -or $Restore) -and (Test-Path $lastFile)) {
-    $last = [datetime]::Parse((Get-Content $lastFile -Raw).Trim(), [Globalization.CultureInfo]::InvariantCulture)
-    if ((Get-Date) - $last -lt (New-TimeSpan -Hours $MinHours)) {
-        Log "last backup $($last.ToString('yyyy-MM-dd HH:mm')), younger than $MinHours hours, nothing to do"
-        exit 0
-    }
-}
-
-$env:RESTIC_REPOSITORY = $config.Repository
-$secure = Get-Content $passFile | ConvertTo-SecureString
-$env:RESTIC_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
-    [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+# everything that can fail is in the try, so every error gets into the log and the notification
 try {
+    foreach ($f in @($restic, $passFile, $configFile)) {
+        if (-not (Test-Path $f)) { throw "$f missing, run .\scripts\backup-setup.ps1 first" }
+    }
+    $config = Get-Content -Raw $configFile | ConvertFrom-Json
+
+    if (-not ($Force -or $List -or $Restore) -and (Test-Path $lastFile)) {
+        $last = [datetime]::Parse((Get-Content $lastFile -Raw).Trim(), [Globalization.CultureInfo]::InvariantCulture)
+        if ((Get-Date) - $last -lt (New-TimeSpan -Hours $MinHours)) {
+            Log "last backup $($last.ToString('yyyy-MM-dd HH:mm')), younger than $MinHours hours, nothing to do"
+            exit 0
+        }
+    }
+
+    $env:RESTIC_REPOSITORY = $config.Repository
+    # fails e.g. after an admin reset the Windows password, DPAPI can't decrypt the file then
+    $secure = Get-Content $passFile | ConvertTo-SecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    try {
+        $env:RESTIC_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    }
+
     if (-not (Test-Path (Join-Path $config.Repository 'config'))) {
         throw "repository $($config.Repository) not reachable, is the backup disk there?"
     }
@@ -96,6 +106,8 @@ try {
         exit 0
     }
 
+    # the start time counts for the 20 hours: a run that ends late doesn't push the next day's run out
+    $started = Get-Date
     Log "backup of $($config.PiHost) to $($config.Repository)"
     # the pi ignores the command, the key's forced command starts homelab-backup-stream;
     # restic stores no snapshot when ssh ends with an error
@@ -108,7 +120,7 @@ try {
         '--keep-daily', $config.KeepDaily, '--keep-weekly', $config.KeepWeekly, '--keep-monthly', $config.KeepMonthly)
     # structure of the repository plus a random 5 % of the data read back from the disk
     Restic @('check', '--read-data-subset', '5%')
-    (Get-Date).ToString('o', [Globalization.CultureInfo]::InvariantCulture) | Set-Content -Encoding ASCII $lastFile
+    $started.ToString('o', [Globalization.CultureInfo]::InvariantCulture) | Set-Content -Encoding ASCII $lastFile
     Log 'backup done'
 } catch {
     Log "ERROR: $($_.Exception.Message)"
