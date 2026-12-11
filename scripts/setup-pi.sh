@@ -431,6 +431,8 @@ if [[ ! -f /etc/homelab-portal/db.env ]]; then
     portal_changed=1
 fi
 portal_db_pass=$(sed -n 's/^PORTAL_DB_PASSWORD="\(.*\)"$/\1/p' /etc/homelab-portal/db.env)
+# an edited db.env without quotes would set an empty password here while systemd reads the real one
+[[ -n $portal_db_pass ]] || { echo 'PORTAL_DB_PASSWORD="..." missing in /etc/homelab-portal/db.env' >&2; exit 1; }
 mariadb <<SQL
 CREATE DATABASE IF NOT EXISTS homelab_portal CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'homelab_portal'@'localhost' IDENTIFIED BY '${portal_db_pass}';
@@ -450,7 +452,7 @@ if [[ -f $PORTAL_DIST/homelab-portal.jar ]]; then
     if [[ -d $PORTAL_DIST/start ]]; then
         static_files "$PORTAL_DIST/start" /var/www/start
     else
-        warn "portal-dist/start missing, the bare domain redirects to the portal"
+        warn "portal-dist/start missing, the bare domain keeps the old start page, or redirects to the portal if there is none"
     fi
 else
     warn "portal-dist missing, portal not deployed (deploy.ps1 builds it)"

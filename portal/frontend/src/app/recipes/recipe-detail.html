@@ -5,7 +5,11 @@
   </a>
 
   @if (recipe(); as r) {
-    <hl-recipe-photo [recipe]="r" (changed)="recipe.set({ ...r, photoVersion: $event })" />
+    <hl-recipe-photo
+      [recipe]="r"
+      [editable]="canEdit()"
+      (changed)="recipe.set({ ...r, photoVersion: $event })"
+    />
 
     <header class="head">
       <div class="title">
@@ -20,15 +24,17 @@
           }
         </div>
       </div>
-      <div class="actions">
-        <a mat-stroked-button routerLink="bearbeiten">
-          <mat-icon svgIcon="edit" />
-          Bearbeiten
-        </a>
-        <button mat-icon-button type="button" aria-label="Rezept löschen" (click)="remove()">
-          <mat-icon svgIcon="delete" />
-        </button>
-      </div>
+      @if (canEdit()) {
+        <div class="actions">
+          <a mat-stroked-button routerLink="bearbeiten">
+            <mat-icon svgIcon="edit" />
+            Bearbeiten
+          </a>
+          <button mat-icon-button type="button" aria-label="Rezept löschen" (click)="remove()">
+            <mat-icon svgIcon="delete" />
+          </button>
+        </div>
+      }
     </header>
 
     <section class="panel" aria-label="Portionen und Nährwerte">
@@ -92,10 +98,12 @@
               }
             </ul>
           }
-          <button mat-flat-button type="button" class="to-list" (click)="addToShopping()">
-            <mat-icon svgIcon="cart" />
-            Zur Einkaufsliste
-          </button>
+          @if (canEdit()) {
+            <button mat-flat-button type="button" class="to-list" (click)="addToShopping()">
+              <mat-icon svgIcon="cart" />
+              Zur Einkaufsliste
+            </button>
+          }
         </div>
       </section>
     }

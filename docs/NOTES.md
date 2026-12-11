@@ -912,7 +912,7 @@ Decision in ADR 0027. Built and tested locally (H2 and MariaDB 10.11), not deplo
 - route `/kalorien`, tile `kalorien` links there with a fixed `ONLINE` status like the recipe book
 - requirements from the browser prototype: day view with goal, macros and meals, week view, search over BLS, recipes and own foods, recently used, saved meals, barcode for own foods, photo button as placeholder
 - BLS 4.0 is not in the repo; the sandbox could not reach blsdb.de, so the importer was only tested with the CSV sample and a minimal xlsx built in the test, not with the real 7,100-row file
-- xlsx is read with the JDK only (zip plus StAX, DTDs off), no Apache POI; column headers are matched by the BLS code at the start (`ENERCC`, `PROT625`, `FAT`, `CHO`, `SUGAR`, `FIBT`, `NACL`, `FASAT`), `-` is unknown, `TR`, `<LOQ`, `<LOD` count as 0
+- xlsx is read with the JDK only (zip plus StAX, DTDs off), no Apache POI; rows are converted while the sheet streams, only the 10 needed columns stay in memory (the real file has value, source and reference columns per component); the first sheet with a "BLS Code" header is used, an info sheet in front is skipped; an `OutOfMemoryError` only fails the import, not the start; column headers are matched by the BLS code at the start (`ENERCC`, `PROT625`, `FAT`, `CHO`, `SUGAR`, `FIBT`, `NACL`, `FASAT`), `-` is unknown, `TR`, `<LOQ`, `<LOD` count as 0
 - table and column names avoid SQL keywords (`entry_date`, `item_order`)
 - `BarcodeDetector` is missing in Firefox and in headless Chromium, the button only shows where the browser has it
 

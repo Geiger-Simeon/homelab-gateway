@@ -9,13 +9,14 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { CaloriesApi, Goals } from './calories-api';
 
 const FIELDS: { key: keyof Goals; label: string; unit: string; max: number }[] = [
-  { key: 'kcal', label: 'Energie', unit: 'kcal', max: 10000 },
-  { key: 'protein', label: 'Eiweiß', unit: 'g', max: 1000 },
-  { key: 'fat', label: 'Fett', unit: 'g', max: 1000 },
-  { key: 'carbs', label: 'Kohlenhydrate', unit: 'g', max: 1000 },
+  { key: 'kcal', label: 'Energie', unit: 'kcal', max: 20000 },
+  { key: 'protein', label: 'Eiweiß', unit: 'g', max: 2000 },
+  { key: 'fat', label: 'Fett', unit: 'g', max: 2000 },
+  { key: 'carbs', label: 'Kohlenhydrate', unit: 'g', max: 2000 },
 ];
 
 // daily goals, an empty field means no goal; closes with true after saving
+// limits as in the backend (GoalsInput)
 @Component({
   selector: 'hl-goals-dialog',
   imports: [
@@ -48,6 +49,8 @@ const FIELDS: { key: keyof Goals; label: string; unit: string; max: number }[] =
         @if (failed()) {
           <p class="error" role="alert">Speichern fehlgeschlagen.</p>
         }
+      } @else if (loadFailed()) {
+        <p class="error" role="alert">Die Ziele konnten nicht geladen werden.</p>
       } @else {
         <mat-progress-bar mode="indeterminate" aria-label="Lädt" />
       }
@@ -77,6 +80,7 @@ export class GoalsDialog {
   protected readonly goals = signal<Goals | null>(null);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  protected readonly loadFailed = signal(false);
 
   protected readonly valid = computed(() => {
     const g = this.goals();
@@ -86,7 +90,8 @@ export class GoalsDialog {
   constructor() {
     this.api.goals().subscribe({
       next: (g) => this.goals.set(g),
-      error: () => this.goals.set({ kcal: null, protein: null, fat: null, carbs: null }),
+      // no empty form: saving it would clear the goals that could not be loaded
+      error: () => this.loadFailed.set(true),
     });
   }
 

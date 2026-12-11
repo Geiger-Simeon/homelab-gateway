@@ -98,8 +98,12 @@ check_certificate() {
     local crt end days min=""
     for crt in /etc/ssl/nginx/*.crt; do
         [[ -f $crt ]] || continue
-        end=$(openssl x509 -in "$crt" -noout -enddate | cut -d= -f2)
-        days=$((($(date -d "$end" +%s) - $(date +%s)) / 86400))
+        # self-signed for the vps status only, never renewed, the vps doesn't check it
+        [[ $crt == */$VPS_STATUS_NAME.crt ]] && continue
+        # set -e is off inside run, so a broken certificate returns here instead of counting as 0 days
+        end=$(openssl x509 -in "$crt" -noout -enddate | cut -d= -f2) && [[ -n $end ]] || return 1
+        end=$(date -d "$end" +%s) || return 1
+        days=$(((end - $(date +%s)) / 86400))
         [[ -z $min || $days -lt $min ]] && min=$days
     done
     [[ -n $min ]] || return 0
@@ -157,6 +161,7 @@ check_disk() {
     local size pct
     mountpoint -q "$3" || { add "$1" "$2" "Nicht eingehängt" FAIL; return; }
     read -r size pct < <(df -B1 --output=size,pcent "$3" | awk 'NR == 2 {gsub("%", "", $2); print $1, $2}')
+    [[ -n $pct ]] || return 1
     add "$1" "$2" "$pct % von $(decimal "$(awk -v s="$size" 'BEGIN { print s / 1e9 }')") GB" "$(level "$pct" 80 90)"
 }
 
@@ -182,10 +187,12 @@ merge_vps() {
         add vps Status "Keine Daten" FAIL VPS
         return
     fi
-    if ! at=$(jq -er '.generatedAt | fromdateiso8601' "$VPS_FILE" 2> /dev/null); then
+    if ! jq -e '.generatedAt | fromdateiso8601' "$VPS_FILE" > /dev/null 2>&1; then
         add vps Status "Ungültige Daten" FAIL VPS
         return
     fi
+    # when nginx wrote the file, the pi's clock; a vps clock ahead must not keep old values fresh
+    at=$(stat -c %Y "$VPS_FILE")
     age=$(($(date +%s) - at))
     if ((age > VPS_MAX_AGE)); then
         add vps Status "Keine Daten seit $(date -d "@$at" '+%d.%m. %H:%M')" FAIL VPS
