@@ -22,7 +22,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { catchError, debounceTime, distinctUntilChanged, filter, map, of, switchMap } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  finalize,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 
 import { barcodeSupported, readBarcode } from './barcode';
 import {
@@ -242,7 +251,8 @@ export class AddDialog {
     this.findBarcode(code);
   }
 
-  // own foods first, then Open Food Facts; a hit or nothing both end in the form with the barcode filled in
+  // own foods first, then Open Food Facts; a hit or nothing both end in the form with the barcode
+  // filled in, a failed search too, the form then shows its own error when saving fails
   private findBarcode(code: string): void {
     this.error.set(null);
     this.scanning.set(true);
@@ -250,10 +260,11 @@ export class AddDialog {
       .search(code)
       .pipe(
         switchMap((hits) => (hits.length ? of(hits[0]) : this.api.lookup(code))),
+        catchError(() => of(null)),
+        finalize(() => this.scanning.set(false)),
         takeUntilDestroyed(this.destroy),
       )
       .subscribe((found) => {
-        this.scanning.set(false);
         if (found && 'kind' in found) {
           this.pick(found);
         } else {
