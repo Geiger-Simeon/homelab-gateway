@@ -1,12 +1,17 @@
 package homelab.calories;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +29,8 @@ public class OpenFoodFacts {
 
     private static final Logger log = LoggerFactory.getLogger(OpenFoodFacts.class);
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
+    // one product with the few fields asked for is a few KB
+    private static final int MAX_BODY = 256 * 1024;
     private static final String FIELDS = "product_name_de,product_name,brands,nutriments";
     private static final double KJ_PER_KCAL = 4.184;
 
@@ -58,14 +65,17 @@ public class OpenFoodFacts {
                 .GET()
                 .build();
         try {
-            final HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) {
+            // the request timeout ends with the headers, get() limits the body as well
+            final byte[] body = client.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream())
+                    .thenApply(OpenFoodFacts::limitedBody)
+                    .get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+            if (body == null) {
                 return Optional.empty();
             }
-            final JsonNode product = json.readTree(response.body()).path("product");
+            final JsonNode product = json.readTree(body).path("product");
             return product.isObject() ? Optional.of(draft(barcode, product)) : Optional.empty();
-        } catch (IOException | JacksonException e) {
-            log.warn("open food facts lookup for {} failed: {}", barcode, e.getMessage());
+        } catch (ExecutionException | TimeoutException | JacksonException e) {
+            log.warn("open food facts lookup for {} failed: {}", barcode, e);
             return Optional.empty();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -73,10 +83,27 @@ public class OpenFoodFacts {
         }
     }
 
+    // null for any answer but 200 and for one larger than MAX_BODY
+    private static byte[] limitedBody(final HttpResponse<InputStream> response) {
+        try (InputStream in = response.body()) {
+            if (response.statusCode() != 200) {
+                return null;
+            }
+            final byte[] bytes = in.readNBytes(MAX_BODY + 1);
+            return bytes.length > MAX_BODY ? null : bytes;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     private static FoodInput draft(final String barcode, final JsonNode product) {
         final JsonNode n = product.path("nutriments");
         Double kcal = number(n, "energy-kcal_100g");
-        final Double kj = number(n, "energy-kj_100g");
+        // older products only have energy_100g, always in kJ
+        Double kj = number(n, "energy-kj_100g");
+        if (kj == null) {
+            kj = number(n, "energy_100g");
+        }
         if (kcal == null && kj != null) {
             kcal = Math.round(kj / KJ_PER_KCAL * 10) / 10.0;
         }

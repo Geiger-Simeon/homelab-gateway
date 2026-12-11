@@ -84,6 +84,34 @@ class OpenFoodFactsTest {
     }
 
     @Test
+    void givenOnlyOldEnergyField_whenLookingUp_thenItCountsAsKilojoules() {
+        // given
+        code = 200;
+        body = """
+                {"status": 1, "product": {"product_name": "Keks", "nutriments": {"energy_100g": 2092}}}
+                """;
+
+        // when
+        final FoodInput draft = off.lookup("12345678").orElseThrow();
+
+        // then
+        assertThat(draft.kcal()).isEqualTo(500.0);
+    }
+
+    @Test
+    void givenHugeAnswer_whenLookingUp_thenEmpty() {
+        // given
+        code = 200;
+        body = "{\"product\": {\"product_name\": \"" + "x".repeat(300 * 1024) + "\"}}";
+
+        // when
+        final var draft = off.lookup("4000000000017");
+
+        // then
+        assertThat(draft).isEmpty();
+    }
+
+    @Test
     void givenUnknownProduct_whenLookingUp_thenEmpty() {
         // given
         code = 404;

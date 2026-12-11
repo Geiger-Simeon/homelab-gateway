@@ -915,7 +915,7 @@ Decision in ADR 0027. Built and tested locally (H2 and MariaDB 10.11), not deplo
 - xlsx is read with the JDK only (zip plus StAX, DTDs off), no Apache POI; column headers are matched by the BLS code at the start (`ENERCC`, `PROT625`, `FAT`, `CHO`, `SUGAR`, `FIBT`, `NACL`, `FASAT`), `-` is unknown, `TR`, `<LOQ`, `<LOD` count as 0
 - table and column names avoid SQL keywords (`entry_date`, `item_order`)
 - `BarcodeDetector` is missing in Firefox and in headless Chromium, the button only shows where the browser has it
-- Open Food Facts lookup (#54): through the API, not from the browser; unknown products answer `204`, a `404` would show up as a console error in the browser; the sandbox could not reach world.openfoodfacts.org, the response format comes from the API docs and is covered by a stubbed test only; the e2e test covers the manual path (lookup off in the dev profile)
+- Open Food Facts lookup (#54): through the API, not from the browser; unknown products answer `204`, a `404` would show up as a console error in the browser; the sandbox could not reach world.openfoodfacts.org, the response format comes from the API docs and is covered by a stubbed test only; the e2e test covers the manual path (lookup off in the dev profile); the whole lookup is limited to 5 s and 256 KB, energy falls back to the older `energy_100g` (kJ); a failed search or lookup still opens the form with the barcode
 
 ```bash
 # on the pi after the deploy
