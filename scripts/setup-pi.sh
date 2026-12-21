@@ -32,6 +32,20 @@ test_cert() {
     log "test certificate for $domain"
 }
 
+# copies a static build to the web root, only if something changed
+# swaps the whole directory, angular file names change with every build
+static_files() {
+    local src=$1 dst=$2
+    diff -rq "$src" "$dst" > /dev/null 2>&1 && return
+    rm -rf "$dst.new"
+    cp -r "$src" "$dst.new"
+    chown -R root:root "$dst.new"
+    chmod -R u=rwX,go=rX "$dst.new"
+    rm -rf "$dst"
+    mv "$dst.new" "$dst"
+    log "updated $dst"
+}
+
 # system user without home and login, for the services
 system_user() {
     id "$1" > /dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$1"
@@ -405,15 +419,12 @@ chgrp homelab-portal /etc/homelab-portal/portal.env
 render "$REPO_DIR/configs/pi/etc/homelab-portal/application.yml" /etc/homelab-portal/application.yml && portal_changed=1
 if [[ -f $PORTAL_DIST/homelab-portal.jar ]]; then
     put "$PORTAL_DIST/homelab-portal.jar" /opt/homelab-portal/homelab-portal.jar && portal_changed=1
-    if ! diff -rq "$PORTAL_DIST/browser" /var/www/portal > /dev/null 2>&1; then
-        # swap the whole directory, angular file names change with every build
-        rm -rf /var/www/portal.new
-        cp -r "$PORTAL_DIST/browser" /var/www/portal.new
-        chown -R root:root /var/www/portal.new
-        chmod -R u=rwX,go=rX /var/www/portal.new
-        rm -rf /var/www/portal
-        mv /var/www/portal.new /var/www/portal
-        log "updated /var/www/portal"
+    static_files "$PORTAL_DIST/browser" /var/www/portal
+    # start page on the bare domain, served by apex.conf
+    if [[ -d $PORTAL_DIST/start ]]; then
+        static_files "$PORTAL_DIST/start" /var/www/start
+    else
+        warn "portal-dist/start missing, the bare domain keeps the old start page, or redirects to the portal if there is none"
     fi
 else
     warn "portal-dist missing, portal not deployed (deploy.ps1 builds it)"

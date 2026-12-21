@@ -51,7 +51,7 @@ jobs:
           cache-dependency-path: portal/frontend/package-lock.json
       - run: npm ci
       - name: test
-        run: npm test -- --watch=false
+        run: npm test
       - name: build
         run: npm run build
 
