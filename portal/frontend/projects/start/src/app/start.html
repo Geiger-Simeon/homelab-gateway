@@ -1,0 +1,20 @@
+<button
+  mat-icon-button
+  type="button"
+  class="theme"
+  (click)="themes.toggle()"
+  [attr.aria-label]="isDark() ? 'Helles Design' : 'Dunkles Design'"
+>
+  <mat-icon [svgIcon]="isDark() ? 'light-mode' : 'dark-mode'" />
+</button>
+
+<main class="page">
+  <div class="card">
+    <div class="logo"><mat-icon svgIcon="logo" aria-hidden="true" /></div>
+    <h1>homelab</h1>
+    <a mat-flat-button href="/login" class="login">
+      <mat-icon svgIcon="login" />
+      Anmelden
+    </a>
+  </div>
+</main>
