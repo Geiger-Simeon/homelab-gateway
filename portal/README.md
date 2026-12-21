@@ -3,6 +3,8 @@
 Start page on the Pi: shows the services a user has an Entra app role for, plus a short system overview for the admin.
 Decision and trade-offs: [ADR 0017](../docs/adr/0017-build-the-portal-with-angular-and-spring-boot.md).
 
+The frontend workspace holds a second application `start` (`frontend/projects/start`): the public page on the bare domain with the login button ([ADR 0024](../docs/adr/0024-serve-a-public-start-page-on-the-bare-domain.md)). It reuses the theme, icons and `ThemeService` of the portal.
+
 | Part       | Stack                                   | Runs as                                      |
 |------------|-----------------------------------------|----------------------------------------------|
 | `frontend` | Angular 22, Angular Material (M3)       | static files, served by nginx                |
@@ -25,17 +27,17 @@ npm ci
 npm start
 ```
 
-Then open http://localhost:4200.
+Then open http://localhost:4200. The start page: `npx ng serve start`, the button links to `/login`, which only nginx on the Pi answers.
 
 ## Tests and build
 
 ```bash
 cd portal/backend && mvn test
-cd portal/frontend && npm test -- --watch=false
+cd portal/frontend && npm test    # portal and start page
 ```
 
 ```bash
-cd portal/frontend && npm run build    # -> dist/portal/browser
+cd portal/frontend && npm run build    # -> dist/portal/browser and dist/start/browser
 cd portal/backend && mvn package       # -> target/homelab-portal-<version>.jar
 ```
 
@@ -145,7 +147,7 @@ Loopback bind (`server.address = 127.0.0.1`) stays as a second layer, but the re
 ## Deployment
 
 - `scripts/deploy.ps1` builds frontend and backend on the PC (`-SkipPortalBuild` takes the existing output), puts both into `portal-dist/` (git-ignored) and copies that to the Pi only
-- `scripts/setup-pi.sh` installs the jar to `/opt/homelab-portal/homelab-portal.jar` and the static files to `/var/www/portal`, systemd unit `homelab-portal` as user `homelab-portal`
+- `scripts/setup-pi.sh` installs the jar to `/opt/homelab-portal/homelab-portal.jar` and the static files to `/var/www/portal` and `/var/www/start`, systemd unit `homelab-portal` as user `homelab-portal`
 - overrides for the packaged `application.yml` in `/etc/homelab-portal/application.yml`, tenant and client id in `/etc/homelab-portal/portal.env`; the system status file lives in `/var/lib/homelab-portal/`
 - logs: `journalctl -u homelab-portal`
 - setup and checks: phase 8 in [`docs/Manual_Setup.md`](../docs/Manual_Setup.md)

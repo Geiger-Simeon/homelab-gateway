@@ -100,11 +100,12 @@ flowchart LR
 | TCP/TLS proxy      | VPS  | nginx `stream` with `ssl_preread`, forwards 443 for known hostnames (`cloud`, `portal`, the bare domain) into the tunnel, adds the PROXY header, limits open connections per IP | done (VM) |
 | WireGuard client   | Pi   | connects to the VPS, keepalive 25 s, preshared key ([ADR 0023](../adr/0023-add-a-preshared-key-to-the-wireguard-tunnel.md)) | done (VM)    |
 | Firewall           | Pi   | nftables, from the tunnel only 443 from the VPS, SSH only from the LAN | done (VM) |
-| Reverse proxy      | Pi   | nginx, reads the PROXY header, TLS termination, certificate, forwards to Nextcloud and the portal, redirects the bare domain to the portal ([ADR 0021](../adr/0021-redirect-the-bare-domain-to-the-portal.md)) | done (VM) |
+| Reverse proxy      | Pi   | nginx, reads the PROXY header, TLS termination, certificate, forwards to Nextcloud and the portal, serves the start page on the bare domain ([ADR 0021](../adr/0021-redirect-the-bare-domain-to-the-portal.md), [ADR 0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md)) | done (VM) |
 | Certificate        | Pi   | `*.<domain>` and `<domain>` in one certificate from Let's Encrypt, DNS-01 through a deSEC subzone (`_acme-challenge` is a CNAME into it), lego from Debian, daily timer with a hook that copies it for nginx; `.test` names keep a self-signed one ([ADR 0020](../adr/0020-get-the-certificate-with-dns-01-through-desec.md)) | done (VM, real domain) |
 | Nextcloud          | Pi   | application, data on the separate data disk                      | done (VM), exists on the real Pi |
 | `user_oidc`        | Pi   | OIDC login against Entra ID, maps app roles to groups, rejects users without an `nc-` role | done (VM) |
 | Portal frontend    | Pi   | Angular start page, tiles per app role, system overview for `portal-admin`, served by nginx as static files | done (VM) |
+| Start page         | Pi   | public Angular page on the bare domain, only a login button to the portal, served by nginx as static files ([ADR 0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md)) | open |
 | Portal API         | Pi   | Spring Boot on `127.0.0.1:8081`, Spring Security resource server that validates the Entra ID token forwarded by oauth2-proxy, service status, system status file | done (VM) |
 | Recipe book        | Pi   | route `/rezepte` of the portal: list with search and filters, detail with servings scaling, create, edit, delete, photo per recipe, shopping list and kcal filters per user; fixed categories, tags and units ([ADR 0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md)) | done (local) |
 | Calorie counter    | Pi   | route `/kalorien` of the portal: day and week view, entries from BLS 4.0 foods, recipes and own foods with barcode, saved meals, goals; entries keep their values as logged ([ADR 0027](../adr/0027-calorie-counter-with-bls-data-and-entry-snapshots.md)) | done (local) |
@@ -257,9 +258,10 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0018](../adr/0018-validate-the-entra-id-token-in-the-portal-api.md) | Validate the Entra ID token in the portal API | accepted, Nextcloud part corrected by 0019 |
 | [0019](../adr/0019-put-oauth2-proxy-in-front-of-the-portal.md) | oauth2-proxy in front of the portal, not Nextcloud | accepted |
 | [0020](../adr/0020-get-the-certificate-with-dns-01-through-desec.md) | Certificate with DNS-01 through deSEC | accepted, names amended by 0021 |
-| [0021](../adr/0021-redirect-the-bare-domain-to-the-portal.md) | Bare domain redirects to the portal | accepted |
+| [0021](../adr/0021-redirect-the-bare-domain-to-the-portal.md) | Bare domain redirects to the portal | accepted, redirect replaced by 0024 |
 | [0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md) | Checks in GitHub Actions, no deployment from CI | accepted |
 | [0023](../adr/0023-add-a-preshared-key-to-the-wireguard-tunnel.md) | Preshared key for the WireGuard tunnel | accepted |
+| [0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md) | Public start page on the bare domain | accepted |
 | [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted |
 | [0027](../adr/0027-calorie-counter-with-bls-data-and-entry-snapshots.md) | Calorie counter with BLS data and entry snapshots | accepted |
 
