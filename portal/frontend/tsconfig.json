@@ -28,6 +28,12 @@
     },
     {
       "path": "./tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/start/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/start/tsconfig.spec.json"
     }
   ]
 }
