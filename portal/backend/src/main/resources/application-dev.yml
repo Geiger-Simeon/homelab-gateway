@@ -10,6 +10,8 @@ spring:
 portal:
   calories:
     bls-file: dev/bls-sample.csv
+    # no calls to open food facts from development and tests
+    off-url: ""
 
   system-status-file: dev/system-status.json
   # the example file is old, keep it from showing up as outdated

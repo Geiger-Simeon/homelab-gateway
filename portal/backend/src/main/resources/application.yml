@@ -29,6 +29,8 @@ portal:
   calories:
     # BLS 4.0 export (xlsx or csv), imported on start when it changed; no file means no import
     bls-file: /var/lib/homelab-portal/bls.xlsx
+    # barcodes without an own food are looked up here, only the barcode is sent
+    off-url: https://world.openfoodfacts.org
 
   auth:
     # Entra tenant and client id of the portal app registration

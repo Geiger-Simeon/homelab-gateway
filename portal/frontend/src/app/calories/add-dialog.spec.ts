@@ -1,14 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { registerIcons } from '../core/icons';
 import { AddDialog, AddDialogData } from './add-dialog';
-import { Pick, RecipeSummary } from './calories-api';
+import { FoodInput, Pick, RecipeSummary } from './calories-api';
 
 const OATS: Pick = {
   kind: 'FOOD',
@@ -80,9 +81,27 @@ describe('AddDialog', () => {
     await settle();
   }
 
+  // the food form opens as a dialog of its own, only its data matters here
+  function spyOnFoodForm() {
+    return vi
+      .spyOn(MatDialog.prototype, 'open')
+      .mockReturnValue({ afterClosed: () => of(undefined) } as ReturnType<MatDialog['open']>);
+  }
+
+  async function createByBarcode(el: HTMLElement, code: string): Promise<void> {
+    await type(el, code);
+    http.expectOne((r) => r.url === '/api/calories/foods' && r.params.get('q') === code).flush([]);
+    await settle();
+    buttons(el, 'button')
+      .find((b) => b.textContent?.includes('Eigenes Lebensmittel anlegen'))!
+      .click();
+    await settle();
+  }
+
   afterEach(() => {
     http.verify();
     close.mockReset();
+    vi.restoreAllMocks();
   });
 
   it('given recent foods, when a food is picked and added, then the entry is posted with the amount', async () => {
@@ -153,6 +172,57 @@ describe('AddDialog', () => {
     expect(body.amount).toBe(1);
     expect(body.name).toBe('Linsencurry');
     expect(body.nutrients.kcal).toBe(510);
+  });
+
+  it('given an unknown barcode, when open food facts knows it, then the form opens with its values', async () => {
+    // given
+    const el = await open();
+    const form = spyOnFoodForm();
+    const draft: FoodInput = {
+      name: 'Salat Bowl',
+      barcode: '4000000000017',
+      kcal: 95,
+      protein: 4.5,
+      fat: 3.1,
+      carbs: 11,
+      sugar: null,
+      fiber: null,
+      salt: 0.8,
+      saturatedFat: null,
+    };
+
+    // when
+    await createByBarcode(el, '4000000000017');
+    http
+      .expectOne((r) => r.url === '/api/calories/foods' && r.params.get('q') === '4000000000017')
+      .flush([]);
+    http.expectOne('/api/calories/foods/lookup/4000000000017').flush(draft);
+    await settle();
+
+    // then
+    expect(form).toHaveBeenCalledOnce();
+    expect(form.mock.calls[0][1]?.data).toEqual({ food: undefined, draft });
+    expect(el.querySelector('mat-progress-bar')).toBeNull();
+  });
+
+  it('given a barcode, when the search fails, then the form opens with the barcode and the progress ends', async () => {
+    // given
+    const el = await open();
+    const form = spyOnFoodForm();
+
+    // when
+    await createByBarcode(el, '4000000000017');
+    http
+      .expectOne((r) => r.url === '/api/calories/foods' && r.params.get('q') === '4000000000017')
+      .flush('down', { status: 502, statusText: 'Bad Gateway' });
+    await settle();
+
+    // then
+    expect(form).toHaveBeenCalledOnce();
+    expect((form.mock.calls[0][1]?.data as { draft: FoodInput }).draft.barcode).toBe(
+      '4000000000017',
+    );
+    expect(el.querySelector('mat-progress-bar')).toBeNull();
   });
 
   it('given the dialog, when it opens, then the photo button exists but is disabled', async () => {

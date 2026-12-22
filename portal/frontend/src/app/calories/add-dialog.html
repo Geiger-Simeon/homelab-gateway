@@ -105,7 +105,7 @@
       </mat-chip-listbox>
     }
     @if (scanning()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Barcode wird gelesen" />
+      <mat-progress-bar mode="indeterminate" aria-label="Barcode wird gesucht" />
     }
     @if (error(); as e) {
       <p class="error" role="alert">{{ e }}</p>
@@ -120,7 +120,7 @@
         } @else {
           <div class="none">
             <p>Nichts gefunden.</p>
-            <button mat-stroked-button type="button" (click)="editFood()">
+            <button mat-stroked-button type="button" (click)="createFood()">
               Eigenes Lebensmittel anlegen
             </button>
           </div>

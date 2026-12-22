@@ -83,6 +83,7 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `POST /api/calories/entries` | `app-kalorien` | logs a food (`kind: FOOD`, server takes the values) or a recipe (`kind: RECIPE`, name and values per portion in the body), `201` |
 | `PATCH /api/calories/entries/{id}` / `DELETE` | `app-kalorien` | changes amount and meal / deletes, `404` for entries of other users |
 | `GET /api/calories/foods?q` | `app-kalorien` | search in BLS and own foods, 8 to 14 digits search the barcode |
+| `GET /api/calories/foods/lookup/{barcode}` | `app-kalorien` | draft of an own food from Open Food Facts, `204` if unknown or the lookup is off |
 | `GET /api/calories/foods/recent` / `own` | `app-kalorien` | recently logged foods and recipes / own foods |
 | `POST`, `PUT /api/calories/foods/{id}`, `DELETE` | `app-kalorien` | own foods, values per 100 g, `409` if the barcode is taken |
 | `GET`, `POST /api/calories/templates`, `POST .../{id}/apply`, `DELETE` | `app-kalorien` | saved meals: save a meal of a day, add it to another day |
@@ -119,6 +120,7 @@ Food table: BLS 4.0, Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (B
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | `portal.calories.bls-file` | `/var/lib/homelab-portal/bls.xlsx` | BLS export as xlsx or csv; missing file means no import, own foods still work |
+| `portal.calories.off-url` | `https://world.openfoodfacts.org` | Open Food Facts for barcodes without an own food, only the barcode is sent; empty switches it off (dev profile, tests) |
 
 The `dev` profile and the tests use `backend/dev/bls-sample.csv`, 37 BLS rows in the same columns.
 
