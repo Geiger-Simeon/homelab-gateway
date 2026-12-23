@@ -52,7 +52,8 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `GET /api/system`  | `portal-admin`  | parsed system status file plus `stale` flag, `403` for everyone else, `404` if the file is missing or invalid |
 | `GET /api/recipes` | `app-rezepte`, `app-kalorien` | all recipes, sorted by title, nutrition per serving |
 | `GET /api/recipes/{id}` | `app-rezepte`, `app-kalorien` | one recipe with ingredient groups, steps, notes, `version` |
-| `GET /api/recipes/schema` | `app-rezepte`, `app-kalorien` | the fixed categories, tags and units with their labels |
+| `GET /api/recipes/schema` | `app-rezepte`, `app-kalorien` | the fixed units and aisles with their labels |
+| `PUT /api/recipes/tags`, `DELETE /api/recipes/tags?name=` | `app-rezepte` | renames (or merges) a tag on all recipes, removes it from all recipes |
 | `POST /api/recipes` | `app-rezepte` | creates, `201` with `Location` |
 | `PUT /api/recipes/{id}` | `app-rezepte` | replaces, body needs the `version` it was loaded with, `409` if someone saved in between |
 | `DELETE /api/recipes/{id}` | `app-rezepte` | `204`, `404` if it doesn't exist |
@@ -71,7 +72,7 @@ The frontend reloads the page once on a `401` (expired oauth2-proxy session). A 
 
 ## Database
 
-MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, one version sequence for all apps: a new script always gets the next higher version, Flyway refuses one below an applied version), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
+MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, one version sequence for all apps: a new script always gets the next higher version, Flyway refuses one below an applied version), Hibernate only validates it. The starting recipes come from `recipes/seed.json` (migration 1.5): an empty database gets all of them, a database with recipes only gets the steps and notes refreshed on seed recipes nobody has edited (same title, version 0). Recipe import format: [docs/recipe-import-format.md](../docs/recipe-import-format.md).
 
 | Setting              | Comes from                                                 |
 |----------------------|------------------------------------------------------------|
