@@ -270,12 +270,25 @@ Pi-VM:
 
 | Check | Expected |
 |-------|----------|
-| end of `setup-pi.sh` | `active` eight times, `oauth2-proxy ping: 200` |
+| end of `setup-pi.sh` | `active` nine times (the last one `homelab-status.timer`), `oauth2-proxy ping: 200` |
+| `systemctl list-timers homelab-status.timer --no-pager` | next run within 5 minutes |
+| `sudo jq . /var/lib/homelab-portal/system-status.json` | `generatedAt` from the last minutes, `services` with `Alle aktiv`, `tunnel` with `Verbunden` |
+| `journalctl -u homelab-status -b --no-pager` | no `failed` lines from the script |
+| `nginx -V 2>&1 \| grep -o http_dav_module` | `http_dav_module` (needed for the VPS status, ADR 0026) |
+| `sudo jq '.checks[] \| select(.group == "VPS") \| .id' /var/lib/homelab-portal/system-status.json` | `services`, `updates`, `cpu`, `memory`, `disk-system`, `uptime`; not `vps` |
 | `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/api/me` | `401`, the API wants a token even from the Pi itself |
 | `sudo ss -ltnp \| grep -E ':(4180\|8081)'` | both on `127.0.0.1` only |
 | `systemctl status homelab-portal` | `Memory:` well below `MemoryMax` (512M) after some clicks |
 | `journalctl -u oauth2-proxy -b` | no Redis or config errors |
 | `journalctl -u homelab-portal \| grep "health check"` | no `WARN` for nextcloud (JVM trusts the test certificate) |
+
+VPS:
+
+| Check | Expected |
+|-------|----------|
+| end of `setup-vps.sh` | `active` four times, the last one `homelab-status.timer` |
+| `sudo systemctl start homelab-status.service; systemctl is-failed homelab-status.service` | `inactive` (ran and succeeded), with `failed`: `journalctl -u homelab-status -n 20` |
+| `curl -sk -o /dev/null -w '%{http_code}\n' --haproxy-protocol --resolve vps-status.internal:443:10.99.0.2 https://vps-status.internal/vps.json` | `403`, only `PUT` is allowed |
 
 PC (hosts entry on the vps IP):
 
@@ -292,7 +305,7 @@ Browser, each login in a new private window:
 | Who | Expected |
 |-----|----------|
 | `<USER>@` with `app-nextcloud` | portal with the Nextcloud tile, status online |
-| `<USER>@` with `portal-admin` | system panel visible |
+| `<USER>@` with `portal-admin` | system panel visible, `Stand` at most 5 minutes old |
 | `<USER>@` with an `app-*` role but not `portal-admin` | no system panel, `/api/system` gives `403` |
 | `test-unassigned@` | Entra error page (AADSTS50105) |
 | Global Admin | passes Entra, oauth2-proxy answers `403` |

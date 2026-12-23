@@ -1,0 +1,15 @@
+# /etc/systemd/system/homelab-status.service on the pi, written by setup-pi.sh
+[Unit]
+Description=system status file for the portal, with the values from the vps
+# the portal unit creates /var/lib/homelab-portal
+After=homelab-portal.service
+
+[Service]
+Type=oneshot
+# root for wg show and the apt simulation; the portal only reads the file
+ExecStart=/usr/local/sbin/homelab-status
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/homelab-portal
+NoNewPrivileges=yes
