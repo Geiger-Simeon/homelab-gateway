@@ -26,6 +26,10 @@ portal:
   system-status-max-age: 15m
   health-cache-ttl: 30s
 
+  calories:
+    # BLS 4.0 export (xlsx or csv), imported on start when it changed; no file means no import
+    bls-file: /var/lib/homelab-portal/bls.xlsx
+
   auth:
     # Entra tenant and client id of the portal app registration
     tenant-id: ${ENTRA_TENANT_ID:}
@@ -67,9 +71,10 @@ portal:
     kalorien:
       name: Kalorienzähler
       description: Mahlzeiten und Kalorien erfassen.
-      host: kalorien.homelab.test
-      url: https://kalorien.homelab.test
+      # part of the portal itself, if the tile shows the calorie counter is up too
+      host: portal.homelab.test/kalorien
+      url: /kalorien
       icon: flame
       color: teal
       role: app-kalorien
-      planned: true
+      status-override: ONLINE

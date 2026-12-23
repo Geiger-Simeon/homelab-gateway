@@ -443,6 +443,10 @@ SQL
 unset portal_db_pass
 if [[ -f $PORTAL_DIST/homelab-portal.jar ]]; then
     put "$PORTAL_DIST/homelab-portal.jar" /opt/homelab-portal/homelab-portal.jar && portal_changed=1
+    # BLS food table for the calorie counter, the portal imports it on start when its checksum changed
+    if [[ -f $PORTAL_DIST/bls.xlsx ]]; then
+        put "$PORTAL_DIST/bls.xlsx" /var/lib/homelab-portal/bls.xlsx && portal_changed=1
+    fi
     static_files "$PORTAL_DIST/browser" /var/www/portal
     # start page on the bare domain, served by apex.conf
     if [[ -d $PORTAL_DIST/start ]]; then

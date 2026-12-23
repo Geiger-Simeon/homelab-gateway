@@ -3,3 +3,8 @@
 spring:
   datasource:
     url: jdbc:h2:mem:portal-test;MODE=MariaDB;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+
+# small BLS extract for the calorie counter tests
+portal:
+  calories:
+    bls-file: dev/bls-sample.csv

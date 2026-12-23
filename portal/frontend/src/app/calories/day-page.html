@@ -1,0 +1,123 @@
+<div class="daynav">
+  <button mat-icon-button type="button" (click)="go(-1)" aria-label="Vorheriger Tag">
+    <mat-icon svgIcon="chevron-left" />
+  </button>
+  <h2 class="date">{{ label() }}</h2>
+  <button mat-icon-button type="button" (click)="go(1)" aria-label="Nächster Tag">
+    <mat-icon svgIcon="chevron-right" />
+  </button>
+  @if (!isToday()) {
+    <button mat-button type="button" (click)="goToday()">Heute</button>
+  }
+</div>
+
+@if (day.error()) {
+  <div class="empty">
+    <p>Der Tag konnte nicht geladen werden.</p>
+    <button mat-stroked-button type="button" (click)="day.reload()">Erneut versuchen</button>
+  </div>
+} @else if (summary(); as s) {
+  <section class="summary" aria-label="Tagessumme">
+    <div class="hero">
+      <span class="eaten">{{ kcal(s.eaten) }}</span>
+      <span class="of">{{ s.goal != null ? 'von ' + kcal(s.goal) + ' kcal' : 'kcal' }}</span>
+      @if (s.rest != null) {
+        <span class="rest" [class.over]="s.rest < 0">
+          {{ s.rest >= 0 ? 'noch ' + kcal(s.rest) : kcal(-s.rest) + ' drüber' }}
+        </span>
+      }
+    </div>
+    @if (s.percent != null) {
+      <mat-progress-bar
+        mode="determinate"
+        [value]="s.percent"
+        [class.over]="s.rest! < 0"
+        aria-label="Anteil am Tagesziel"
+      />
+    }
+    <div class="macros">
+      @for (m of s.macros; track m.key) {
+        <div class="macro">
+          <span class="macro-label">{{ m.label }}</span>
+          <span class="macro-value">
+            {{ grams(m.value) }} g
+            @if (m.target != null) {
+              <span class="macro-goal">/ {{ m.target }} g</span>
+            }
+          </span>
+          @if (m.percent != null) {
+            <mat-progress-bar
+              mode="determinate"
+              [value]="m.percent"
+              [attr.aria-label]="m.label + ' vom Ziel'"
+            />
+          }
+        </div>
+      }
+    </div>
+    @if (s.withoutKcal > 0) {
+      <p class="warn">
+        {{ s.withoutKcal }} {{ s.withoutKcal === 1 ? 'Eintrag' : 'Einträge' }} ohne kcal
+      </p>
+    }
+  </section>
+
+  @for (m of meals(); track m.id) {
+    <section class="meal" [attr.aria-labelledby]="'meal-' + m.id">
+      <div class="meal-head">
+        <h3 [id]="'meal-' + m.id">{{ m.label }}</h3>
+        @if (m.entries.length) {
+          <span class="meal-kcal">{{ kcal(m.kcal) }} kcal</span>
+          <button
+            mat-icon-button
+            type="button"
+            [matMenuTriggerFor]="menu"
+            [attr.aria-label]="m.label + ': Menü'"
+          >
+            <mat-icon svgIcon="bookmark" />
+          </button>
+          <mat-menu #menu="matMenu">
+            <button mat-menu-item type="button" (click)="saveAsTemplate(m.id, m.label)">
+              Als Vorlage speichern
+            </button>
+          </mat-menu>
+        }
+        <button
+          mat-icon-button
+          type="button"
+          (click)="add(m.id)"
+          [attr.aria-label]="m.label + ' eintragen'"
+        >
+          <mat-icon svgIcon="add" />
+        </button>
+      </div>
+      @if (m.entries.length) {
+        <ul class="entries">
+          @for (e of m.entries; track e.id) {
+            <li>
+              <button type="button" class="entry" (click)="edit(e)">
+                <span class="entry-name">{{ e.name }}</span>
+                <span class="entry-kcal"
+                  >{{ e.total.kcal == null ? '?' : kcal(e.total.kcal) }} kcal</span
+                >
+                <span class="entry-detail">
+                  {{ amount(e.amount, e.unit) }}
+                  @if (e.total.protein != null) {
+                    · {{ grams(e.total.protein) }} g Eiweiß
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+} @else {
+  <mat-progress-bar mode="indeterminate" aria-label="Lädt" />
+}
+
+<button mat-fab extended type="button" class="fab" (click)="add()">
+  <mat-icon svgIcon="add" />
+  Eintragen
+</button>
