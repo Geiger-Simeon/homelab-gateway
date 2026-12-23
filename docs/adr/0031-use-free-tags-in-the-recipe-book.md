@@ -12,7 +12,7 @@ ADR 0025 made categories (Frühstück, Hauptgericht, Snack, Dessert) and tags (E
 
 ## Decision
 
-- one list of free text tags per recipe, no categories; Snack and Dessert became tags, Frühstück and Hauptgericht were dropped (`V1_4`)
+- one list of free text tags per recipe, no categories; Snack and Dessert became tags, Frühstück and Hauptgericht were dropped (`V2_2`)
 - no tag table: a tag exists while a recipe uses it, the filter chips are built from the loaded recipes
 - new tags are typed in the recipe form; renaming and removing works on all recipes at once (`PUT`, `DELETE /api/recipes/tags`), renaming onto an existing tag merges both
 - spelling is unified case-insensitively on save, "vegetarisch" joins an existing "Vegetarisch"

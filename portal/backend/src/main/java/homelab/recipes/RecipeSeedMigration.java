@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Fills an empty recipe book with the recipes from {@code recipes/seed.json}. In a database that already has
  * recipes it only refreshes steps and notes of seed recipes nobody has edited yet (same title, version 0),
- * so the amounts in the steps reach existing installations without touching own changes. Runs after V1_4,
+ * so the amounts in the steps reach existing installations without touching own changes. Runs after V2_2,
  * the seed is written for the current schema. Spring Boot hands every JavaMigration bean to Flyway.
  */
 @Component
@@ -31,7 +31,7 @@ public class RecipeSeedMigration implements JavaMigration {
 
     @Override
     public MigrationVersion getVersion() {
-        return MigrationVersion.fromVersion("1.5");
+        return MigrationVersion.fromVersion("2.3");
     }
 
     @Override
