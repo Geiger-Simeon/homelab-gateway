@@ -1,7 +1,7 @@
 package homelab.recipes;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -9,8 +9,6 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -18,8 +16,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /**
  * One recipe of the shared recipe book. Nutrition values are per serving, amounts are for {@code servings}.
@@ -39,11 +35,6 @@ public class Recipe {
 
     @Column(nullable = false, length = 120)
     private String title;
-
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(nullable = false, length = 20)
-    private Category category;
 
     @Column(nullable = false)
     private int servings;
@@ -69,10 +60,8 @@ public class Recipe {
 
     @ElementCollection
     @CollectionTable(name = "recipe_tag", joinColumns = @JoinColumn(name = "recipe_id"))
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "tag", nullable = false, length = 20)
-    private Set<RecipeTag> tags = EnumSet.noneOf(RecipeTag.class);
+    @Column(name = "tag", nullable = false, length = 30)
+    private Set<String> tags = new LinkedHashSet<>();
 
     @ElementCollection
     @CollectionTable(name = "recipe_ingredient", joinColumns = @JoinColumn(name = "recipe_id"))
@@ -101,10 +90,6 @@ public class Recipe {
 
     public String title() {
         return title;
-    }
-
-    public Category category() {
-        return category;
     }
 
     public int servings() {
@@ -138,7 +123,7 @@ public class Recipe {
         return photoVersion == null || photoVersion <= 0 ? null : photoVersion;
     }
 
-    public Set<RecipeTag> tags() {
+    public Set<String> tags() {
         return tags;
     }
 
@@ -158,9 +143,8 @@ public class Recipe {
      * Replaces every field the user can edit. The collections are cleared and refilled, so Hibernate
      * keeps tracking the same instances.
      */
-    void apply(final RecipeInput in) {
+    void apply(final RecipeInput in, final Set<String> canonicalTags) {
         title = in.title().strip();
-        category = in.category();
         servings = in.servings();
         durationMinutes = in.durationMinutes();
         kcalPerServing = in.kcalPerServing();
@@ -169,7 +153,7 @@ public class Recipe {
         carbsPerServing = in.carbsPerServing();
 
         tags.clear();
-        tags.addAll(in.tags());
+        tags.addAll(canonicalTags);
 
         ingredients.clear();
         for (final RecipeInput.Group group : in.ingredientGroups()) {
