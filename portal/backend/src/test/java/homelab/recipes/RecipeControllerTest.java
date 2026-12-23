@@ -44,12 +44,11 @@ class RecipeControllerTest {
     private static final String NEW_RECIPE = """
             {
               "title": "  Testauflauf  ",
-              "category": "HAUPTGERICHT",
               "servings": 2,
               "durationMinutes": 40,
               "kcalPerServing": 600,
               "proteinPerServing": 35,
-              "tags": ["VEGETARISCH", "EINFRIERBAR"],
+              "tags": ["Vegetarisch", " einfrierbar ", "Einfrierbar"],
               "ingredientGroups": [
                 {"name": "", "ingredients": [
                   {"amount": 250, "unit": "G", "name": "Nudeln", "note": "roh"},
@@ -104,9 +103,10 @@ class RecipeControllerTest {
         result.andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(12)))
                 .andExpect(jsonPath("$[0].title").value("Hähnchen-Reis-Pfanne mit Brokkoli"))
-                .andExpect(jsonPath("$[?(@.title == 'Zimtschnecken')].category").value(contains("DESSERT")))
+                .andExpect(jsonPath("$[?(@.title == 'Zimtschnecken')].tags[*]", contains("Dessert", "Vegetarisch")))
                 .andExpect(jsonPath("$[?(@.title == 'Linsen-Bolognese mit Nudeln')].tags[*]",
-                        contains("EINFRIERBAR", "VEGETARISCH")));
+                        contains("Einfrierbar", "Vegetarisch")))
+                .andExpect(jsonPath("$[*].tags[*]", not(hasItem("Hauptgericht"))));
     }
 
     @Test
@@ -138,7 +138,8 @@ class RecipeControllerTest {
         result.andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.title").value("Testauflauf"))
-                .andExpect(jsonPath("$.tags", contains("EINFRIERBAR", "VEGETARISCH")))
+                // spelling of the seed recipes wins, case-insensitive duplicates are dropped
+                .andExpect(jsonPath("$.tags", contains("Einfrierbar", "Vegetarisch")))
                 .andExpect(jsonPath("$.ingredientGroups", hasSize(2)))
                 .andExpect(jsonPath("$.ingredientGroups[0].name").doesNotExist())
                 .andExpect(jsonPath("$.ingredientGroups[0].ingredients[0].amount").value(250))
@@ -207,8 +208,8 @@ class RecipeControllerTest {
             "{\"name\": \"Salz\"}|{\"amount\": 1, \"name\": \"Salz\"}",
             // upper end of the range below the amount
             "\"amount\": 1, \"amountMax\": 2|\"amount\": 3, \"amountMax\": 2",
-            // tag outside the fixed schema
-            "\"VEGETARISCH\"|\"BACKEN\""
+            // blank tag
+            "\"Vegetarisch\"|\" \""
     })
     void givenInvalidRecipe_whenCreating_thenBadRequest(final String valid, final String invalid) throws Exception {
         // given
@@ -238,7 +239,7 @@ class RecipeControllerTest {
     }
 
     @Test
-    void givenRecipeRole_whenGettingSchema_thenFixedCategoriesTagsAndUnits() throws Exception {
+    void givenRecipeRole_whenGettingSchema_thenFixedUnitsAndAisles() throws Exception {
         // given
         final var request = get("/api/recipes/schema").with(cook());
 
@@ -247,9 +248,53 @@ class RecipeControllerTest {
 
         // then
         result.andExpect(status().isOk())
-                .andExpect(jsonPath("$.categories[*].label", hasItem("Dessert")))
-                .andExpect(jsonPath("$.tags[*].id", contains("EINFRIERBAR", "KALT", "VEGETARISCH")))
+                .andExpect(jsonPath("$.categories").doesNotExist())
+                .andExpect(jsonPath("$.shopCategories[*].id", hasItem("KUEHLREGAL")))
                 .andExpect(jsonPath("$.units[?(@.id == 'ZEHE')].plural").value(contains("Zehen")));
+    }
+
+    @Test
+    void givenTagOnSeveralRecipes_whenRenamingOntoAnExistingTag_thenMergedEverywhere() throws Exception {
+        // given
+        final var request = put("/api/recipes/tags").with(cook()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"from\": \"Kalt\", \"to\": \"vegetarisch\"}");
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isNoContent());
+        mvc.perform(get("/api/recipes").with(cook()))
+                .andExpect(jsonPath("$[*].tags[*]", not(hasItem("Kalt"))))
+                .andExpect(jsonPath("$[?(@.title == 'Thunfisch-Couscous-Salat')].tags[*]", contains("Vegetarisch")))
+                .andExpect(jsonPath("$[?(@.title == 'Mezze-Box mit Bohnensalat, Tzatziki und Brötchen')].tags[*]",
+                        contains("Vegetarisch")));
+    }
+
+    @Test
+    void givenTag_whenDeleting_thenGoneFromAllRecipes() throws Exception {
+        // given
+        final var request = delete("/api/recipes/tags").param("name", "Einfrierbar").with(cook());
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isNoContent());
+        mvc.perform(get("/api/recipes").with(cook())).andExpect(jsonPath("$[*].tags[*]", not(hasItem("Einfrierbar"))));
+    }
+
+    @Test
+    void givenCalorieRoleOnly_whenRenamingTag_thenForbidden() throws Exception {
+        // given
+        final var request = put("/api/recipes/tags").with(user("app-kalorien")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"from\": \"Kalt\", \"to\": \"Sommer\"}");
+
+        // when
+        final var result = mvc.perform(request);
+
+        // then
+        result.andExpect(status().isForbidden());
     }
 
     private JsonNode create() throws Exception {

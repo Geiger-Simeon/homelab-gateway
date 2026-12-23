@@ -8,7 +8,10 @@ import java.util.List;
  */
 public record SystemStatus(Instant generatedAt, boolean stale, List<Check> checks) {
 
-    public record Check(String id, String label, String value, State state) {
+    /**
+     * @param group host the value belongs to ("Pi", "VPS"), optional; the panel shows one heading per group
+     */
+    public record Check(String id, String label, String value, State state, String group) {
     }
 
     public enum State {

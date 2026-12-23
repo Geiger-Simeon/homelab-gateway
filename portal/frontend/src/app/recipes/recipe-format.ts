@@ -1,4 +1,4 @@
-import { IngredientLine, Option, UnitOption } from './recipe-api';
+import { IngredientLine, UnitOption } from './recipe-api';
 
 const FRACTIONS: Record<number, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
 const number = (value: number, digits: number) =>
@@ -9,7 +9,7 @@ const number = (value: number, digits: number) =>
  * something you can measure. Lines marked as not scalable (a pinch of salt) keep their amount.
  */
 export function scaleLine(
-  line: IngredientLine,
+  line: Pick<IngredientLine, 'amount' | 'amountMax' | 'unit' | 'scalable'>,
   factor: number,
 ): { amount: number | null; amountMax: number | null } {
   if (line.amount === null || !line.scalable || factor === 1) {
@@ -104,6 +104,81 @@ export function durationText(minutes: number | null): string {
   return m ? `${h} Std. ${m} Min.` : `${h} Std.`;
 }
 
-export function labelOf(options: Option[] | undefined, id: string): string {
-  return options?.find((o) => o.id === id)?.label ?? id;
+const NUMBER = String.raw`(\d+(?:[.,]\d+)?\s*[½¼¾]?|[½¼¾])`;
+const AMOUNT = new RegExp(
+  String.raw`^${NUMBER}(?:\s*(?:-|–|bis)\s*${NUMBER})?(?:\s+|$|(?=\p{L}))`,
+  'u',
+);
+const VULGAR: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75 };
+// spellings that aren't the label or plural of a unit
+const UNIT_ALIASES: Record<string, string> = { stück: 'STUECK', packung: 'PACKUNG', gramm: 'G' };
+
+function toNumber(text: string): number {
+  const t = text.replace(/\s/g, '');
+  const vulgar = VULGAR[t.slice(-1)];
+  if (vulgar !== undefined) {
+    return (t.length > 1 ? Number(t.slice(0, -1)) : 0) + vulgar;
+  }
+  return Number(t.replace(',', '.'));
+}
+
+/**
+ * Reads an amount at the start of a text: "250 g Nudeln", "1-2 Zehen Knoblauch", "½ TL", "2 Eier".
+ * Without a known unit after the number the unit is pieces. Text without a leading number has no amount.
+ */
+export function parseAmount(
+  text: string,
+  units: UnitOption[],
+): { amount: number | null; amountMax: number | null; unit: string | null; rest: string } {
+  const m = AMOUNT.exec(text.trim());
+  if (!m) {
+    return { amount: null, amountMax: null, unit: null, rest: text.trim() };
+  }
+  let rest = text.trim().slice(m[0].length);
+  const word = /^\S+/.exec(rest)?.[0] ?? '';
+  const lower = word.toLowerCase();
+  const known =
+    units.find((u) => u.label.toLowerCase() === lower || u.plural.toLowerCase() === lower)?.id ??
+    UNIT_ALIASES[lower];
+  if (known) {
+    rest = rest.slice(word.length).trim();
+  }
+  return {
+    amount: toNumber(m[1]),
+    amountMax: m[2] === undefined ? null : toNumber(m[2]),
+    unit: known ?? 'STUECK',
+    rest,
+  };
+}
+
+export interface StepPart {
+  text: string;
+  amount: boolean;
+}
+
+/**
+ * Splits a step into text and amounts. Amounts are written in braces, "{250 g} Nudeln kochen", and are
+ * scaled like an ingredient line. A brace that doesn't hold an amount is shown as written.
+ */
+export function stepParts(step: string, factor: number, units: UnitOption[]): StepPart[] {
+  const parts: StepPart[] = [];
+  let last = 0;
+  for (const m of step.matchAll(/\{([^{}]+)\}/g)) {
+    if (m.index > last) {
+      parts.push({ text: step.slice(last, m.index), amount: false });
+    }
+    const a = parseAmount(m[1], units);
+    if (a.amount === null || a.rest) {
+      parts.push({ text: m[1], amount: false });
+    } else {
+      const unit = a.unit === 'STUECK' && !/stk|stück/i.test(m[1]) ? null : a.unit;
+      const scaled = scaleLine({ ...a, unit, scalable: true }, factor);
+      parts.push({ text: amountText(scaled.amount, scaled.amountMax, unit, units), amount: true });
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < step.length) {
+    parts.push({ text: step.slice(last), amount: false });
+  }
+  return parts;
 }

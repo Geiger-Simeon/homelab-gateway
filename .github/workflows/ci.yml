@@ -70,6 +70,8 @@ jobs:
           mapfile -t files < <(grep -rlE '^#!/(usr/)?bin/(env )?bash|^# shellcheck shell=bash' scripts configs)
           printf '%s\n' "${files[@]}"
           shellcheck --severity=warning --external-sources --source-path=SCRIPTDIR "${files[@]}"
+      - name: homelab-status
+        run: bash scripts/test-homelab-status.sh
       - name: psscriptanalyzer
         shell: pwsh
         run: |

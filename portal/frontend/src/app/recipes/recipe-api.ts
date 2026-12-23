@@ -2,23 +2,21 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 
-// ids of the fixed schema, labels come from GET /api/recipes/schema
-export type Category = 'FRUEHSTUECK' | 'HAUPTGERICHT' | 'SNACK' | 'DESSERT';
-export type RecipeTag = 'EINFRIERBAR' | 'KALT' | 'VEGETARISCH';
+// ids of the fixed units and aisles, labels come from GET /api/recipes/schema
 export type Unit = string;
 export type ShopCategory = string;
 
 export interface RecipeSummary {
   id: number;
   title: string;
-  category: Category;
   servings: number;
   durationMinutes: number | null;
   kcalPerServing: number | null;
   proteinPerServing: number | null;
   fatPerServing: number | null;
   carbsPerServing: number | null;
-  tags: RecipeTag[];
+  // free text, a tag exists as long as a recipe uses it
+  tags: string[];
   // null without photo, part of the photo URL so a new upload isn't served from the browser cache
   photoVersion: number | null;
 }
@@ -56,8 +54,8 @@ export interface KcalFilter {
   kcalMax: number | null;
 }
 
-export interface Option<T extends string = string> {
-  id: T;
+export interface Option {
+  id: string;
   label: string;
 }
 
@@ -66,8 +64,6 @@ export interface UnitOption extends Option {
 }
 
 export interface RecipeSchema {
-  categories: Option<Category>[];
-  tags: Option<RecipeTag>[];
   units: UnitOption[];
   shopCategories: Option[];
 }
@@ -103,6 +99,14 @@ export class RecipeApi {
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`/api/recipes/${id}`);
+  }
+
+  renameTag(from: string, to: string): Observable<void> {
+    return this.http.put<void>('/api/recipes/tags', { from, to });
+  }
+
+  deleteTag(name: string): Observable<void> {
+    return this.http.delete<void>('/api/recipes/tags', { params: { name } });
   }
 
   filters(): Observable<{ filters: KcalFilter[] }> {

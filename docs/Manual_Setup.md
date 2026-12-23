@@ -272,7 +272,12 @@ Pi-VM:
 
 | Check | Expected |
 |-------|----------|
-| end of `setup-pi.sh` | `active` eight times, `oauth2-proxy ping: 200` |
+| end of `setup-pi.sh` | `active` nine times (the last one `homelab-status.timer`), `oauth2-proxy ping: 200` |
+| `systemctl list-timers homelab-status.timer --no-pager` | next run within 5 minutes |
+| `sudo jq . /var/lib/homelab-portal/system-status.json` | `generatedAt` from the last minutes, `services` with `Alle aktiv`, `tunnel` with `Verbunden` |
+| `journalctl -u homelab-status -b --no-pager` | no `failed` lines from the script |
+| `nginx -V 2>&1 \| grep -o http_dav_module` | `http_dav_module` (needed for the VPS status, ADR 0026) |
+| `sudo jq '.checks[] \| select(.group == "VPS") \| .id' /var/lib/homelab-portal/system-status.json` | `services`, `updates`, `cpu`, `memory`, `disk-system`, `uptime`; not `vps` |
 | `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/api/me` | `401`, the API wants a token even from the Pi itself |
 | `sudo ss -ltnp \| grep -E ':(4180\|8081)'` | both on `127.0.0.1` only |
 | `systemctl status homelab-portal` | `Memory:` well below `MemoryMax` (512M) after some clicks |
@@ -283,6 +288,14 @@ Pi-VM:
 | `ls -l /etc/homelab-portal/db.env` | `-rw-r----- root homelab-portal` |
 | `journalctl -u homelab-portal \| grep BLS` | `imported ... BLS foods` after the first start with `bls/` filled, later `food search ready with ... BLS foods` |
 | `sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.cal_food WHERE source='BLS' AND NOT deleted;"` | about 7100 |
+
+VPS:
+
+| Check | Expected |
+|-------|----------|
+| end of `setup-vps.sh` | `active` four times, the last one `homelab-status.timer` |
+| `sudo systemctl start homelab-status.service; systemctl is-failed homelab-status.service` | `inactive` (ran and succeeded), with `failed`: `journalctl -u homelab-status -n 20` |
+| `curl -sk -o /dev/null -w '%{http_code}\n' --haproxy-protocol --resolve vps-status.internal:443:10.99.0.2 https://vps-status.internal/vps.json` | `403`, only `PUT` is allowed |
 
 PC (hosts entry on the vps IP):
 
@@ -299,7 +312,7 @@ Browser, each login in a new private window:
 | Who | Expected |
 |-----|----------|
 | `<USER>@` with `app-nextcloud` | portal with the Nextcloud tile, status online |
-| `<USER>@` with `portal-admin` | system panel visible |
+| `<USER>@` with `portal-admin` | system panel visible, `Stand` at most 5 minutes old |
 | `<USER>@` with an `app-*` role but not `portal-admin` | no system panel, `/api/system` gives `403` |
 | `<USER>@` with `app-rezepte` | Rezeptbuch tile opens `/rezepte`, create, edit, delete a test recipe; a phone photo uploads (no `413`); two recipes on the shopping list add up |
 | `<USER>@` without `app-rezepte` and `app-kalorien` | `/rezepte` shows "Die Rezepte konnten nicht geladen werden.", `/api/recipes` gives `403` |

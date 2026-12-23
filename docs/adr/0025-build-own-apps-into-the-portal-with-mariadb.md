@@ -4,7 +4,7 @@ Date: 2026-12-10
 
 ## Status
 
-Accepted
+Accepted; fixed categories and tags replaced by [31. Use free tags in the recipe book](0031-use-free-tags-in-the-recipe-book.md)
 
 ## Context
 

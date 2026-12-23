@@ -1,5 +1,5 @@
 import { IngredientLine, UnitOption } from './recipe-api';
-import { amountText, durationText, scaleLine } from './recipe-format';
+import { amountText, durationText, parseAmount, scaleLine, stepParts } from './recipe-format';
 
 const UNITS: UnitOption[] = [
   { id: 'G', label: 'g', plural: 'g' },
@@ -159,5 +159,61 @@ describe('recipe-format', () => {
 
     // then
     expect(texts).toEqual(['35 Min.', '2 Std.', '2 Std. 30 Min.', '']);
+  });
+});
+
+describe('parseAmount', () => {
+  it('given lines with amount, range and unit spellings, when parsed, then amount, unit and rest split', () => {
+    // given
+    const texts = [
+      '250 g Nudeln',
+      '1-2 Zehen Knoblauch',
+      '1 bis 2 TL Zimt',
+      '½ TL Salz',
+      '2 Zwiebeln',
+      '200g Feta',
+      'Salz',
+    ];
+
+    // when
+    const parsed = texts.map((t) => parseAmount(t, UNITS));
+
+    // then
+    expect(parsed).toEqual([
+      { amount: 250, amountMax: null, unit: 'G', rest: 'Nudeln' },
+      { amount: 1, amountMax: 2, unit: 'ZEHE', rest: 'Knoblauch' },
+      { amount: 1, amountMax: 2, unit: 'TL', rest: 'Zimt' },
+      { amount: 0.5, amountMax: null, unit: 'TL', rest: 'Salz' },
+      { amount: 2, amountMax: null, unit: 'STUECK', rest: 'Zwiebeln' },
+      { amount: 200, amountMax: null, unit: 'G', rest: 'Feta' },
+      { amount: null, amountMax: null, unit: null, rest: 'Salz' },
+    ]);
+  });
+});
+
+describe('stepParts', () => {
+  it('given amounts in braces, when shown for double the servings, then they are scaled and marked', () => {
+    // given
+    const step = '{250 g} Nudeln mit {2} Zwiebeln und {1 bis 2 Zehen} Knoblauch 10 Minuten kochen.';
+
+    // when
+    const parts = stepParts(step, 2, UNITS);
+
+    // then
+    expect(parts.map((p) => (p.amount ? `[${p.text}]` : p.text)).join('')).toBe(
+      '[500 g] Nudeln mit [4] Zwiebeln und [2 bis 4 Zehen] Knoblauch 10 Minuten kochen.',
+    );
+  });
+
+  it('given a brace without an amount, when shown, then the text stays as written', () => {
+    // given
+    const step = 'Mit {etwas} Salz abschmecken.';
+
+    // when
+    const parts = stepParts(step, 2, UNITS);
+
+    // then
+    expect(parts.map((p) => p.text).join('')).toBe('Mit etwas Salz abschmecken.');
+    expect(parts.some((p) => p.amount)).toBe(false);
   });
 });

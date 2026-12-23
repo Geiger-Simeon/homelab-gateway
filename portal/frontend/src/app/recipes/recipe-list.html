@@ -10,10 +10,23 @@
             <span class="badge">{{ shopping.open() }}</span>
           }
         </a>
-        <a mat-flat-button routerLink="neu">
+        <button mat-flat-button type="button" [matMenuTriggerFor]="newMenu">
           <mat-icon svgIcon="add" />
           Neues Rezept
-        </a>
+        </button>
+        <mat-menu #newMenu="matMenu" xPosition="before">
+          <a mat-menu-item routerLink="neu">Leer anlegen</a>
+          <button mat-menu-item type="button" (click)="file.click()">
+            Aus Datei importieren (.md, .txt)
+          </button>
+        </mat-menu>
+        <input
+          #file
+          hidden
+          type="file"
+          accept=".md,.txt,text/markdown,text/plain"
+          (change)="importFile(file)"
+        />
       </div>
     }
   </div>
@@ -25,17 +38,7 @@
       <input matInput type="search" [value]="query()" (input)="onQuery($event)" />
     </mat-form-field>
 
-    @if (schema(); as s) {
-      <mat-chip-listbox
-        aria-label="Kategorie"
-        [value]="category()"
-        (change)="onCategory($event.value)"
-      >
-        @for (c of s.categories; track c.id) {
-          <mat-chip-option [value]="c.id">{{ c.label }}</mat-chip-option>
-        }
-      </mat-chip-listbox>
-
+    <div class="filter-row">
       <mat-chip-listbox aria-label="Kalorien" [value]="kcal()" (change)="onKcal($event.value)">
         @for (f of kcalFilters(); track $index) {
           <mat-chip-option [value]="$index">
@@ -46,20 +49,27 @@
           </mat-chip-option>
         }
       </mat-chip-listbox>
-
-      <mat-chip-listbox
-        aria-label="Eigenschaften"
-        multiple
-        [value]="tags()"
-        (change)="onTags($event.value)"
-      >
-        @for (t of s.tags; track t.id) {
-          <mat-chip-option [value]="t.id">{{ t.label }}</mat-chip-option>
-        }
-      </mat-chip-listbox>
       @if (canEdit()) {
         <button mat-button type="button" (click)="editFilters()">Kalorienfilter bearbeiten</button>
       }
+    </div>
+
+    @if (usedTags().length) {
+      <div class="filter-row">
+        <mat-chip-listbox
+          aria-label="Tags"
+          multiple
+          [value]="tags()"
+          (change)="onTags($event.value)"
+        >
+          @for (t of usedTags(); track t.name) {
+            <mat-chip-option [value]="t.name">{{ t.name }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+        @if (canEdit() && usedTags().length) {
+          <button mat-button type="button" (click)="editTags()">Tags bearbeiten</button>
+        }
+      </div>
     }
   </div>
 
@@ -105,9 +115,8 @@
                 }
               </p>
               <div class="tags">
-                <span class="tag category">{{ label(r.category) }}</span>
                 @for (t of r.tags; track t) {
-                  <span class="tag">{{ label(t) }}</span>
+                  <span class="tag">{{ t }}</span>
                 }
               </div>
             </mat-card>

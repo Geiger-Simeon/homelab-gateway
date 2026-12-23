@@ -52,7 +52,8 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `GET /api/system`  | `portal-admin`  | parsed system status file plus `stale` flag, `403` for everyone else, `404` if the file is missing or invalid |
 | `GET /api/recipes` | `app-rezepte`, `app-kalorien` | all recipes, sorted by title, nutrition per serving |
 | `GET /api/recipes/{id}` | `app-rezepte`, `app-kalorien` | one recipe with ingredient groups, steps, notes, `version` |
-| `GET /api/recipes/schema` | `app-rezepte`, `app-kalorien` | the fixed categories, tags and units with their labels |
+| `GET /api/recipes/schema` | `app-rezepte`, `app-kalorien` | the fixed units and aisles with their labels |
+| `PUT /api/recipes/tags`, `DELETE /api/recipes/tags?name=` | `app-rezepte` | renames (or merges) a tag on all recipes, removes it from all recipes |
 | `POST /api/recipes` | `app-rezepte` | creates, `201` with `Location` |
 | `PUT /api/recipes/{id}` | `app-rezepte` | replaces, body needs the `version` it was loaded with, `409` if someone saved in between |
 | `DELETE /api/recipes/{id}` | `app-rezepte` | `204`, `404` if it doesn't exist |
@@ -80,7 +81,7 @@ The frontend reloads the page once on a `401` (expired oauth2-proxy session). A 
 
 ## Database
 
-MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, one version sequence for all apps: a new script always gets the next higher version, Flyway refuses one below an applied version), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
+MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, one version sequence for all apps: a new script always gets the next higher version, Flyway refuses one below an applied version), Hibernate only validates it. The starting recipes come from `recipes/seed.json` (migration 1.5): an empty database gets all of them, a database with recipes only gets the steps and notes refreshed on seed recipes nobody has edited (same title, version 0). Recipe import format: [docs/recipe-import-format.md](../docs/recipe-import-format.md).
 
 | Setting              | Comes from                                                 |
 |----------------------|------------------------------------------------------------|
@@ -168,19 +169,36 @@ The health URL must not go through oauth2-proxy (a redirect or `401` counts as o
 
 ## System status file
 
-Written by a timer on the Pi (not built yet), read by the backend from `portal.system-status-file`:
+Written every 5 minutes by `homelab-status.timer` on the Pi (script `configs/shared/usr/local/sbin/homelab-status`, runs as root), read by the backend from `portal.system-status-file`. The same script on the VPS sends its values to the Pi through the tunnel, the Pi adds them with `group` `VPS` ([ADR 0026](../docs/adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md)):
 
 ```json
 {
   "generatedAt": "2026-11-15T13:55:00Z",
   "checks": [
-    { "id": "tunnel", "label": "WireGuard-Tunnel", "value": "Verbunden", "state": "OK" }
+    { "id": "tunnel", "label": "WireGuard-Tunnel", "value": "Verbunden", "state": "OK", "group": "Pi" }
   ]
 }
 ```
 
-- all fields are required, `state` is `OK`, `WARN`, `FAIL` or `INFO`; anything else and the backend ignores the file (logged as `WARN`)
+- `group` is optional, the panel shows one heading per group in the order they appear; all other fields are required, `state` is `OK`, `WARN`, `FAIL` or `INFO`; anything else and the backend ignores the file (logged as `WARN`)
 - older than `portal.system-status-max-age` (15 min) and the panel marks the values as outdated
-- the timer should write a temp file and `mv` it into place, so the backend never reads a half-written file
-- `id` picks the icon (`server`, `tunnel`, `backup`, `updates`), unknown ids get a default icon
-- example: `backend/dev/system-status.json`
+- the script writes a temp file in the same directory and `mv`s it into place, so the backend never reads a half-written file
+- `id` picks the icon, the part before a `-` counts (`disk-system` and `disk-data` get `disk`), unknown ids get `server`
+
+Checks the script writes:
+
+| id | Label | Value | State |
+|----|-------|-------|-------|
+| `services` | Dienste | `Alle aktiv` or the units that are down or failed | `FAIL` if nginx, mariadb, redis, php-fpm, wg-gw, nftables, oauth2-proxy or the portal isn't active, or any unit is in `failed` (e.g. a certificate renewal) |
+| `tunnel` | WireGuard-Tunnel | `Verbunden` / `Getrennt` | `FAIL` without a handshake in the last 3 minutes |
+| `certificate` | Zertifikat | days until the first certificate in `/etc/ssl/nginx` expires, not the self-signed one for the VPS status | `WARN` below 21 days (renewal starts at 30), `FAIL` below 7 |
+| `updates` | Updates | pending packages, `Neustart nachts` if a reboot is pending | `INFO`, unattended-upgrades installs them at night |
+| `cpu` | CPU-Last | 5 min load per core | `WARN` from 80 %, `FAIL` from 100 % |
+| `temperature` | CPU-Temperatur | only where `/sys/class/thermal/thermal_zone0` exists (Pi, not the VM) | `WARN` from 70 °C, `FAIL` from 80 °C |
+| `memory` | Arbeitsspeicher | used in % of the total | `WARN` from 85 %, `FAIL` from 95 % |
+| `disk-system`, `disk-data` | Systemlaufwerk, Datenlaufwerk | `/` and `DATA_DIR` in % of the size | `WARN` from 80 %, `FAIL` from 90 %, `FAIL` if `DATA_DIR` isn't mounted |
+| `uptime` | Laufzeit | since the last boot | `INFO` |
+
+The VPS sends `services` (nginx, nftables, wg-gw and failed units), `updates`, `cpu`, `memory`, `disk-system` and `uptime` with the same thresholds. On the Pi only known fields with short strings and at most 12 checks are taken over; the age is that of the file the VPS wrote (Pi clock), without a file from the last 15 minutes the VPS group has a single `vps` check (`Keine Daten seit …`, `FAIL`).
+
+A check that fails itself is left out and logged, the rest is still written (`journalctl -u homelab-status`). Example file: `backend/dev/system-status.json`.

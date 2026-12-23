@@ -19,9 +19,10 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Fills the empty recipe book once with the recipes from {@code recipes/seed.json}. Flyway runs it a
- * single time after V1_1, so changing the file later doesn't touch an existing database; edits after
- * that happen in the app. Spring Boot hands every JavaMigration bean to Flyway.
+ * Fills an empty recipe book with the recipes from {@code recipes/seed.json}. In a database that already has
+ * recipes it only refreshes steps and notes of seed recipes nobody has edited yet (same title, version 0),
+ * so the amounts in the steps reach existing installations without touching own changes. Runs after V1_4,
+ * the seed is written for the current schema. Spring Boot hands every JavaMigration bean to Flyway.
  */
 @Component
 public class RecipeSeedMigration implements JavaMigration {
@@ -30,12 +31,12 @@ public class RecipeSeedMigration implements JavaMigration {
 
     @Override
     public MigrationVersion getVersion() {
-        return MigrationVersion.fromVersion("1.2");
+        return MigrationVersion.fromVersion("1.5");
     }
 
     @Override
     public String getDescription() {
-        return "seed recipes";
+        return "seed or refresh recipes";
     }
 
     @Override
@@ -51,8 +52,17 @@ public class RecipeSeedMigration implements JavaMigration {
     @Override
     public void migrate(final Context context) throws Exception {
         final Connection c = context.getConnection();
+        final boolean empty;
+        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM recipe")) {
+            rs.next();
+            empty = rs.getLong(1) == 0;
+        }
         for (final RecipeInput recipe : read()) {
-            insert(c, recipe);
+            if (empty) {
+                insert(c, recipe);
+            } else {
+                refreshTexts(c, recipe);
+            }
         }
     }
 
@@ -66,17 +76,16 @@ public class RecipeSeedMigration implements JavaMigration {
     private static void insert(final Connection c, final RecipeInput r) throws SQLException {
         final long id;
         try (PreparedStatement ps = c.prepareStatement("""
-                INSERT INTO recipe (version, title, category, servings, duration_minutes, kcal_per_serving,
+                INSERT INTO recipe (version, title, servings, duration_minutes, kcal_per_serving,
                                     protein_per_serving, fat_per_serving, carbs_per_serving)
-                VALUES (0, ?, ?, ?, ?, ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS)) {
+                VALUES (0, ?, ?, ?, ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, r.title());
-            ps.setString(2, r.category().name());
-            ps.setInt(3, r.servings());
-            ps.setObject(4, r.durationMinutes(), Types.INTEGER);
-            ps.setObject(5, r.kcalPerServing(), Types.INTEGER);
-            ps.setObject(6, r.proteinPerServing(), Types.INTEGER);
-            ps.setObject(7, r.fatPerServing(), Types.INTEGER);
-            ps.setObject(8, r.carbsPerServing(), Types.INTEGER);
+            ps.setInt(2, r.servings());
+            ps.setObject(3, r.durationMinutes(), Types.INTEGER);
+            ps.setObject(4, r.kcalPerServing(), Types.INTEGER);
+            ps.setObject(5, r.proteinPerServing(), Types.INTEGER);
+            ps.setObject(6, r.fatPerServing(), Types.INTEGER);
+            ps.setObject(7, r.carbsPerServing(), Types.INTEGER);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 keys.next();
@@ -85,9 +94,9 @@ public class RecipeSeedMigration implements JavaMigration {
         }
 
         try (PreparedStatement ps = c.prepareStatement("INSERT INTO recipe_tag (recipe_id, tag) VALUES (?, ?)")) {
-            for (final RecipeTag tag : r.tags()) {
+            for (final String tag : r.tags()) {
                 ps.setLong(1, id);
-                ps.setString(2, tag.name());
+                ps.setString(2, tag);
                 ps.executeUpdate();
             }
         }
@@ -115,6 +124,30 @@ public class RecipeSeedMigration implements JavaMigration {
             }
         }
 
+        insertTexts(c, id, r);
+    }
+
+    private static void refreshTexts(final Connection c, final RecipeInput r) throws SQLException {
+        final Long id;
+        try (PreparedStatement ps = c.prepareStatement("SELECT id FROM recipe WHERE title = ? AND version = 0")) {
+            ps.setString(1, r.title());
+            try (ResultSet rs = ps.executeQuery()) {
+                id = rs.next() ? rs.getLong(1) : null;
+            }
+        }
+        if (id == null) {
+            return;
+        }
+        for (final String table : List.of("recipe_step", "recipe_note")) {
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + table + " WHERE recipe_id = ?")) {
+                ps.setLong(1, id);
+                ps.executeUpdate();
+            }
+        }
+        insertTexts(c, id, r);
+    }
+
+    private static void insertTexts(final Connection c, final long id, final RecipeInput r) throws SQLException {
         insertLines(c, "INSERT INTO recipe_step (recipe_id, sort_order, instruction) VALUES (?, ?, ?)", id, r.steps());
         insertLines(c, "INSERT INTO recipe_note (recipe_id, sort_order, note) VALUES (?, ?, ?)", id, r.notes());
     }
