@@ -108,7 +108,7 @@ flowchart LR
 | Start page         | Pi   | public Angular page on the bare domain, only a login button to the portal, served by nginx as static files ([ADR 0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md)) | open |
 | Portal API         | Pi   | Spring Boot on `127.0.0.1:8081`, Spring Security resource server that validates the Entra ID token forwarded by oauth2-proxy, service status, system status file | done (VM) |
 | System status      | both | `homelab-status.timer` every 5 minutes as root: units, pending updates, load, memory, disks, uptime; on the Pi also tunnel handshake, certificate expiry, temperature. The VPS sends its values to the Pi with a `PUT` through the tunnel ([ADR 0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md)), the Pi writes both into `/var/lib/homelab-portal/system-status.json`; the portal only reads it | done (code), not tested on the VMs |
-| Recipe book        | Pi   | route `/rezepte` of the portal: list with search and filters, detail with servings scaling, create, edit, delete, photo per recipe, shopping list and kcal filters per user; fixed categories, tags and units ([ADR 0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md)) | done (local) |
+| Recipe book        | Pi   | route `/rezepte` of the portal: list with search and filters, detail with servings scaling, create, edit, delete, photo per recipe, shopping list and kcal filters per user; free tags, fixed units, amounts in the steps scale with the servings, import from a Markdown file ([ADR 0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md), [ADR 0031](../adr/0031-use-free-tags-in-the-recipe-book.md)) | done (local) |
 | Portal database    | Pi   | MariaDB database `homelab_portal` next to `nextcloud`, schema through Flyway in the portal API | done (local) |
 | Auth proxy         | Pi   | oauth2-proxy on `127.0.0.1:4180` in front of the portal (later own apps), login against the Entra app "portal", sessions in Redis, only users with a portal app role ([ADR 0019](../adr/0019-put-oauth2-proxy-in-front-of-the-portal.md)) | done (VM) |
 
@@ -263,8 +263,9 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md) | Checks in GitHub Actions, no deployment from CI | accepted |
 | [0023](../adr/0023-add-a-preshared-key-to-the-wireguard-tunnel.md) | Preshared key for the WireGuard tunnel | accepted |
 | [0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md) | Public start page on the bare domain | accepted |
-| [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted |
+| [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted, tags replaced by 0031 |
 | [0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md) | VPS status pushed to the Pi through the tunnel | accepted |
+| [0031](../adr/0031-use-free-tags-in-the-recipe-book.md) | Free tags in the recipe book | accepted |
 
 # 10. Quality Requirements
 

@@ -905,6 +905,18 @@ sudo mariadb -e "SHOW DATABASES LIKE 'homelab_portal'; SELECT version, descripti
 sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.recipe;"   # 12 after the first start
 ```
 
+## Recipe book changes after the first test (2026-12-23)
+
+Decision on tags in ADR 0031.
+
+- free tags instead of categories and fixed tags; `V1_4` turns `SNACK`/`DESSERT` into tags, drops Frühstück and Hauptgericht and the `category` column
+- the seed moved from 1.2 to 1.5 because it now needs the schema after `V1_4`; `LegacySeedMigration` keeps 1.2 as an empty step, otherwise Flyway refuses databases that applied 1.2 (applied but not resolved)
+- 1.5 on a database with recipes refreshes steps and notes of untouched seed recipes (title match, `version = 0`); the photo upload writes JDBC and doesn't bump `version`, an edit in the form does
+- amounts in steps are written in braces, `{250 g} Nudeln`, and scale with the servings; the starting recipes have them, their notes were removed
+- import: "Neues Rezept" → "Aus Datei importieren" parses a Markdown file in the browser and opens the form, nothing is stored before saving; format in `docs/recipe-import-format.md`
+- tag rename on MariaDB: `utf8mb4` compares case-insensitively, a rename that only changes the case is a plain `UPDATE`, otherwise the insert-then-delete would drop the tag
+- checked against MariaDB 10.11: upgrade from 1.3 to 1.5 on a database with an edited seed recipe (kept) and a recipe with category `SNACK` (got the tag)
+
 ## Open
 
 - [ ] fixed DHCP leases for both VMs
