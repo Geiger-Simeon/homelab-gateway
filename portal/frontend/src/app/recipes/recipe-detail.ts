@@ -23,7 +23,7 @@ import { AddToShopping, AddToShoppingData } from './add-to-shopping';
 import { ConfirmDelete } from './confirm-delete';
 import { RecipePhoto } from './recipe-photo';
 import { Recipe, RecipeApi } from './recipe-api';
-import { amountText, durationText, labelOf, scaleLine } from './recipe-format';
+import { amountText, durationText, scaleLine, stepParts } from './recipe-format';
 import { ShoppingApi, ShoppingLine } from './shopping-api';
 
 const MAX_SERVINGS = 100;
@@ -70,14 +70,12 @@ export class RecipeDetail {
     return duration ? `Dauer ${duration}` : '';
   });
 
-  protected readonly categoryLabel = computed(() => {
+  // amounts in braces follow the servings stepper like the ingredient list
+  protected readonly steps = computed(() => {
     const r = this.recipe();
-    return r ? labelOf(this.schema()?.categories, r.category) : '';
+    const units = this.schema()?.units ?? [];
+    return r ? r.steps.map((s) => stepParts(s, this.servings() / r.servings, units)) : [];
   });
-
-  protected readonly tagLabels = computed(
-    () => this.recipe()?.tags.map((t) => labelOf(this.schema()?.tags, t)) ?? [],
-  );
 
   protected readonly nutrition = computed(() => {
     const r = this.recipe();

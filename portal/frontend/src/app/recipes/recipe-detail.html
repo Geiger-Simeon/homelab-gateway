@@ -18,8 +18,7 @@
           <p class="info">{{ info() }}</p>
         }
         <div class="tags">
-          <span class="tag category">{{ categoryLabel() }}</span>
-          @for (t of tagLabels(); track t) {
+          @for (t of r.tags; track t) {
             <span class="tag">{{ t }}</span>
           }
         </div>
@@ -86,7 +85,7 @@
                 <li>
                   <span class="amount">{{ line.amount }}</span>
                   <span>
-                    {{ line.name }}
+                    <span>{{ line.name }}</span>
                     @if (line.note) {
                       <span class="note">, {{ line.note }}</span>
                     }
@@ -112,8 +111,19 @@
       <section class="section">
         <h2>Zubereitung</h2>
         <ol class="steps">
-          @for (step of r.steps; track $index) {
-            <li>{{ step }}</li>
+          @for (step of steps(); track $index) {
+            <!-- one span, the li is a grid of number and text -->
+            <li>
+              <span>
+                @for (p of step; track $index) {
+                  @if (p.amount) {
+                    <b class="amount">{{ p.text }}</b>
+                  } @else {
+                    <span>{{ p.text }}</span>
+                  }
+                }
+              </span>
+            </li>
           }
         </ol>
       </section>

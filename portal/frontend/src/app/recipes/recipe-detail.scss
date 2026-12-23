@@ -166,6 +166,10 @@
   color: var(--hl-warn-fg);
 }
 
+.amount {
+  color: var(--mat-sys-primary);
+}
+
 .steps {
   counter-reset: step;
   list-style: none;

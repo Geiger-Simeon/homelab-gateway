@@ -7,16 +7,19 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { RouterLink } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, concat, firstValueFrom, last, map, of } from 'rxjs';
 
 import { PortalApi } from '../core/portal-api';
 import { KcalFilterDialog } from './kcal-filter-dialog';
-import { Category, KcalFilter, RecipeApi, RecipeSummary, RecipeTag, photoUrl } from './recipe-api';
-import { durationText, labelOf } from './recipe-format';
+import { KcalFilter, RecipeApi, RecipeSummary, photoUrl } from './recipe-api';
+import { durationText } from './recipe-format';
+import { parseRecipe } from './recipe-import';
 import { ShoppingApi } from './shopping-api';
+import { TagChange, TagCount, TagDialog } from './tag-dialog';
 
 @Component({
   selector: 'hl-recipe-list',
@@ -28,6 +31,7 @@ import { ShoppingApi } from './shopping-api';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatProgressBarModule,
   ],
   templateUrl: './recipe-list.html',
@@ -39,6 +43,7 @@ export class RecipeList {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly portal = inject(PortalApi);
+  private readonly router = inject(Router);
   protected readonly shopping = inject(ShoppingApi);
 
   // app-kalorien alone only reads recipes, the backend answers 403 on every change
@@ -49,29 +54,36 @@ export class RecipeList {
     ),
     { initialValue: false },
   );
-  protected readonly schema = toSignal(this.api.schema());
   protected readonly recipes = signal<RecipeSummary[] | null>(null);
   protected readonly failed = signal(false);
 
   protected readonly query = signal('');
-  protected readonly category = signal<Category | null>(null);
-  protected readonly tags = signal<RecipeTag[]>([]);
+  protected readonly tags = signal<string[]>([]);
   protected readonly kcalFilters = signal<KcalFilter[]>([]);
   // index into kcalFilters, one at a time
   protected readonly kcal = signal<number | null>(null);
 
   protected readonly shown = computed(() => {
     const q = this.query().trim().toLowerCase();
-    const category = this.category();
     const tags = this.tags();
     const kcal = this.kcal() === null ? null : this.kcalFilters()[this.kcal()!];
     return (this.recipes() ?? []).filter(
       (r) =>
         (!q || r.title.toLowerCase().includes(q)) &&
-        (!category || r.category === category) &&
         tags.every((t) => r.tags.includes(t)) &&
         (!kcal || inRange(r.kcalPerServing, kcal)),
     );
+  });
+
+  /** Only tags that a recipe uses, with how many use them. */
+  protected readonly usedTags = computed<TagCount[]>(() => {
+    const counts = new Map<string, number>();
+    for (const r of this.recipes() ?? []) {
+      r.tags.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1));
+    }
+    return [...counts]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
   });
 
   protected readonly durationText = durationText;
@@ -99,20 +111,11 @@ export class RecipeList {
     });
   }
 
-  protected label(id: string): string {
-    const s = this.schema();
-    return labelOf([...(s?.categories ?? []), ...(s?.tags ?? [])], id);
-  }
-
   protected onQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
   }
 
-  protected onCategory(value: Category | undefined): void {
-    this.category.set(value ?? null);
-  }
-
-  protected onTags(value: RecipeTag[] | undefined): void {
+  protected onTags(value: string[] | undefined): void {
     this.tags.set(value ?? []);
   }
 
@@ -148,9 +151,52 @@ export class RecipeList {
       });
   }
 
+  /** Parses the picked file and opens the form with it, nothing is stored before saving there. */
+  protected async importFile(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    try {
+      const schema = await firstValueFrom(this.api.schema());
+      const draft = parseRecipe(await file.text(), schema.units);
+      await this.router.navigate(['/rezepte/neu'], { state: { draft } });
+    } catch (e) {
+      this.snack.open(e instanceof Error ? e.message : 'Datei konnte nicht gelesen werden', 'OK');
+    }
+  }
+
+  protected editTags(): void {
+    this.dialog
+      .open(TagDialog, { data: this.usedTags(), width: '480px' })
+      .afterClosed()
+      .subscribe((changes?: TagChange[]) => {
+        if (!changes?.length) {
+          return;
+        }
+        // one after the other, a rename can merge into a tag that is renamed in the same dialog
+        concat(
+          ...changes.map((c) =>
+            'remove' in c ? this.api.deleteTag(c.remove) : this.api.renameTag(c.rename, c.to),
+          ),
+        )
+          .pipe(last(undefined, undefined))
+          .subscribe({
+            complete: () => {
+              this.tags.set([]);
+              this.load();
+            },
+            error: () => {
+              this.snack.open('Tags konnten nicht gespeichert werden', 'OK');
+              this.load();
+            },
+          });
+      });
+  }
+
   protected reset(): void {
     this.query.set('');
-    this.category.set(null);
     this.tags.set([]);
     this.kcal.set(null);
   }

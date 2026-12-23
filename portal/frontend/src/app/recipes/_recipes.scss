@@ -35,11 +35,6 @@
     background: var(--mat-sys-surface-container-highest);
     color: var(--mat-sys-on-surface-variant);
   }
-
-  .tag.category {
-    background: var(--hl-orange-bg);
-    color: var(--hl-orange-fg);
-  }
 }
 
 @mixin empty {
