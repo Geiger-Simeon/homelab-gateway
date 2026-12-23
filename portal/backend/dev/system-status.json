@@ -1,9 +1,21 @@
 {
-  "generatedAt": "2026-11-15T13:55:00Z",
+  "generatedAt": "2026-12-10T13:55:00Z",
   "checks": [
-    { "id": "server", "label": "Gateway (VPS)", "value": "Online", "state": "OK" },
-    { "id": "tunnel", "label": "WireGuard-Tunnel", "value": "Verbunden", "state": "OK" },
-    { "id": "backup", "label": "Letztes Backup", "value": "vor 7 Std.", "state": "INFO" },
-    { "id": "updates", "label": "Updates", "value": "2 verfügbar", "state": "WARN" }
+    { "id": "services", "label": "Dienste", "value": "Alle aktiv", "state": "OK", "group": "Pi" },
+    { "id": "tunnel", "label": "WireGuard-Tunnel", "value": "Verbunden", "state": "OK", "group": "Pi" },
+    { "id": "certificate", "label": "Zertifikat", "value": "noch 62 Tage", "state": "OK", "group": "Pi" },
+    { "id": "updates", "label": "Updates", "value": "2 ausstehend", "state": "INFO", "group": "Pi" },
+    { "id": "cpu", "label": "CPU-Last", "value": "12 %", "state": "OK", "group": "Pi" },
+    { "id": "temperature", "label": "CPU-Temperatur", "value": "52 °C", "state": "OK", "group": "Pi" },
+    { "id": "memory", "label": "Arbeitsspeicher", "value": "38 % von 3,8 GB", "state": "OK", "group": "Pi" },
+    { "id": "disk-system", "label": "Systemlaufwerk", "value": "41 % von 31,3 GB", "state": "OK", "group": "Pi" },
+    { "id": "disk-data", "label": "Datenlaufwerk", "value": "83 % von 983 GB", "state": "WARN", "group": "Pi" },
+    { "id": "uptime", "label": "Laufzeit", "value": "9 Std.", "state": "INFO", "group": "Pi" },
+    { "id": "services", "label": "Dienste", "value": "Alle aktiv", "state": "OK", "group": "VPS" },
+    { "id": "updates", "label": "Updates", "value": "Aktuell", "state": "OK", "group": "VPS" },
+    { "id": "cpu", "label": "CPU-Last", "value": "3 %", "state": "OK", "group": "VPS" },
+    { "id": "memory", "label": "Arbeitsspeicher", "value": "24 % von 2,0 GB", "state": "OK", "group": "VPS" },
+    { "id": "disk-system", "label": "Systemlaufwerk", "value": "18 % von 63,4 GB", "state": "OK", "group": "VPS" },
+    { "id": "uptime", "label": "Laufzeit", "value": "10 Std.", "state": "INFO", "group": "VPS" }
   ]
 }

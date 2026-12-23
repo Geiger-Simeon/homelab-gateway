@@ -1,0 +1,13 @@
+# /etc/systemd/system/homelab-status.timer on the pi and the vps, written by the setup scripts
+[Unit]
+Description=system status for the portal every 5 minutes
+
+[Timer]
+OnBootSec=1min
+# the portal marks the pi values as outdated after 15 minutes, the vps values as well
+OnUnitActiveSec=5min
+# systemd's default of 1 minute would let the runs drift
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

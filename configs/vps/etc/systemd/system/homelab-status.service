@@ -1,0 +1,13 @@
+# /etc/systemd/system/homelab-status.service on the vps, written by setup-vps.sh
+[Unit]
+Description=send the system status to the pi
+After=wg-quick@wg-gw.service
+
+[Service]
+Type=oneshot
+# root for the apt simulation; only the status values go out, through the tunnel
+ExecStart=/usr/local/sbin/homelab-status
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
