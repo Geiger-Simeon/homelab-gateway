@@ -6,7 +6,7 @@ import org.flywaydb.core.api.migration.JavaMigration;
 import org.springframework.stereotype.Component;
 
 /**
- * The first seed ran here before V1_4 changed the schema; it moved to {@link RecipeSeedMigration} (1.5).
+ * The first seed ran here before V2_2 changed the schema; it moved to {@link RecipeSeedMigration} (2.3).
  * Stays as an empty step so databases that already applied 1.2 still validate.
  */
 @Component
