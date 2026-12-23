@@ -4,6 +4,7 @@ import java.util.List;
 
 import homelab.PortalProperties;
 import homelab.auth.CurrentUser;
+import homelab.auth.SecurityConfig;
 import homelab.services.ServiceCatalog;
 import homelab.services.ServiceView;
 import homelab.system.SystemStatus;
@@ -34,7 +35,8 @@ public class PortalController {
     @GetMapping("/me")
     public MeResponse me(@AuthenticationPrincipal final Jwt jwt) {
         final CurrentUser user = CurrentUser.from(jwt);
-        return new MeResponse(user.name(), user.email(), user.hasRole(adminRole));
+        return new MeResponse(user.name(), user.email(), user.hasRole(adminRole),
+                user.hasRole(SecurityConfig.RECIPES_ROLE));
     }
 
     @GetMapping("/services")
@@ -49,6 +51,9 @@ public class PortalController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    public record MeResponse(String name, String email, boolean admin) {
+    /**
+     * @param editRecipes may change recipes, shopping list and kcal filters; app-kalorien alone only reads recipes
+     */
+    public record MeResponse(String name, String email, boolean admin, boolean editRecipes) {
     }
 }

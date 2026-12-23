@@ -1,0 +1,130 @@
+<main class="page">
+  <div class="head">
+    <h1>Rezepte</h1>
+    @if (canEdit()) {
+      <div class="head-actions">
+        <a mat-stroked-button routerLink="einkaufsliste">
+          <mat-icon svgIcon="cart" />
+          Einkaufsliste
+          @if (shopping.open()) {
+            <span class="badge">{{ shopping.open() }}</span>
+          }
+        </a>
+        <button mat-flat-button type="button" [matMenuTriggerFor]="newMenu">
+          <mat-icon svgIcon="add" />
+          Neues Rezept
+        </button>
+        <mat-menu #newMenu="matMenu" xPosition="before">
+          <a mat-menu-item routerLink="neu">Leer anlegen</a>
+          <button mat-menu-item type="button" (click)="file.click()">
+            Aus Datei importieren (.md, .txt)
+          </button>
+        </mat-menu>
+        <input
+          #file
+          hidden
+          type="file"
+          accept=".md,.txt,text/markdown,text/plain"
+          (change)="importFile(file)"
+        />
+      </div>
+    }
+  </div>
+
+  <div class="filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-icon matPrefix svgIcon="search" />
+      <mat-label>Suchen</mat-label>
+      <input matInput type="search" [value]="query()" (input)="onQuery($event)" />
+    </mat-form-field>
+
+    <div class="filter-row">
+      <mat-chip-listbox aria-label="Kalorien" [value]="kcal()" (change)="onKcal($event.value)">
+        @for (f of kcalFilters(); track $index) {
+          <mat-chip-option [value]="$index">
+            {{ f.name }}
+            @if (rangeText(f)) {
+              <span class="range">{{ rangeText(f) }}</span>
+            }
+          </mat-chip-option>
+        }
+      </mat-chip-listbox>
+      @if (canEdit()) {
+        <button mat-button type="button" (click)="editFilters()">Kalorienfilter bearbeiten</button>
+      }
+    </div>
+
+    @if (usedTags().length) {
+      <div class="filter-row">
+        <mat-chip-listbox
+          aria-label="Tags"
+          multiple
+          [value]="tags()"
+          (change)="onTags($event.value)"
+        >
+          @for (t of usedTags(); track t.name) {
+            <mat-chip-option [value]="t.name">{{ t.name }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+        @if (canEdit() && usedTags().length) {
+          <button mat-button type="button" (click)="editTags()">Tags bearbeiten</button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (failed()) {
+    <div class="empty">
+      <p>Die Rezepte konnten nicht geladen werden.</p>
+      <button mat-stroked-button type="button" (click)="load()">Erneut versuchen</button>
+    </div>
+  } @else if (recipes(); as all) {
+    @if (all.length === 0) {
+      <div class="empty">
+        <p>Noch keine Rezepte.</p>
+      </div>
+    } @else if (shown().length === 0) {
+      <div class="empty">
+        <p>Kein Rezept passt zu Suche und Filtern.</p>
+        <button mat-stroked-button type="button" (click)="reset()">Filter zurücksetzen</button>
+      </div>
+    } @else {
+      <ul class="grid">
+        @for (r of shown(); track r.id) {
+          <li>
+            <mat-card appearance="outlined" class="card">
+              @if (photoUrl(r); as src) {
+                <img class="thumb" [src]="src" alt="" loading="lazy" />
+              }
+              <a class="title" [routerLink]="['/rezepte', r.id]">
+                <h2>{{ r.title }}</h2>
+              </a>
+              <p class="nums">
+                @if (r.kcalPerServing !== null) {
+                  <span
+                    ><b>{{ r.kcalPerServing }}</b> kcal</span
+                  >
+                }
+                @if (r.proteinPerServing !== null) {
+                  <span
+                    ><b>{{ r.proteinPerServing }} g</b> Eiweiß</span
+                  >
+                }
+                @if (r.durationMinutes) {
+                  <span>{{ durationText(r.durationMinutes) }}</span>
+                }
+              </p>
+              <div class="tags">
+                @for (t of r.tags; track t) {
+                  <span class="tag">{{ t }}</span>
+                }
+              </div>
+            </mat-card>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Lädt" />
+  }
+</main>

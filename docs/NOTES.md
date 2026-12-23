@@ -883,6 +883,40 @@ After the NSA warning about post-quantum cryptography (December 2026):
 echo Q | openssl s_client -connect <NC_DOMAIN>:443 -servername <NC_DOMAIN> -groups X25519MLKEM768 2>&1 | grep -iE "group|temp key|error"
 ```
 
+## Recipe book (2026-12-10)
+
+Decision in ADR 0025. Built and tested locally only, not deployed to `pi-test` yet.
+
+- route `/rezepte` of the portal instead of `rezepte.<domain>`; tile `rezepte` links to `/rezepte` with a fixed `ONLINE` status
+- MariaDB database `homelab_portal`, user and password from `setup-pi.sh` (`/etc/homelab-portal/db.env`), the unit now needs `mariadb.service`
+- the starting recipes come from the old browser prototype, cleaned up: no source notes, no nutrition estimate notes, no test logs; "Backen" became the category Dessert, "ohne Hackfleisch" the tag Vegetarisch
+- Flyway Java migration `RecipeSeedMigration` (version 1.2) is a Spring bean; Spring Boot hands every `JavaMigration` bean to Flyway, no `db.migration` package needed
+- `@JdbcTypeCode(SqlTypes.VARCHAR)` on the enum columns: Hibernate otherwise expects a native `enum` column on MariaDB and `ddl-auto: validate` fails against `VARCHAR`
+- H2 has `runtime` scope for the dev profile, the `repackage` execution of the Spring Boot plugin leaves it out of the jar (`unzip -l` shows no `h2-*.jar`)
+- shopping list, photos and kcal filters from the prototype kept (V1_3): list and filters per user (`oid`), photo as `LONGBLOB` in `recipe_photo`, `recipe.photo_version` busts the browser cache; ingredients got `pantry` (unticked when adding to the list) and an aisle
+- photos are written with plain JDBC; inside one test transaction the JPA cache still shows the old `photo_version`, the test clears the `EntityManager`
+- nginx `client_max_body_size 4m` on `/api/` for the photo upload, default 1 MB is too small for a 1600 px JPEG
+- checked against MariaDB 10.11: migrations, schema validation, create/update/delete, photo upload, shopping list through the UI
+- Router added to the frontend: initial bundle grew from about 390 kB to 630 kB (130 kB transferred), budget warning raised to 700 kB
+
+```bash
+# on the pi after the deploy
+sudo mariadb -e "SHOW DATABASES LIKE 'homelab_portal'; SELECT version, description, success FROM homelab_portal.flyway_schema_history;"
+sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.recipe;"   # 12 after the first start
+```
+
+## Recipe book changes after the first test (2026-12-23)
+
+Decision on tags in ADR 0031.
+
+- free tags instead of categories and fixed tags; `V2_2` turns `SNACK`/`DESSERT` into tags, drops Frühstück and Hauptgericht and the `category` column
+- the recipe changes are numbered after the calorie counter's `V2_1` (one version sequence, ADR 0025), so a database that already has `V2_1` still migrates; the seed moved from 1.2 to 2.3 because it now needs the schema after `V2_2`; `LegacySeedMigration` keeps 1.2 as an empty step, otherwise Flyway refuses databases that applied 1.2 (applied but not resolved)
+- 2.3 on a database with recipes refreshes steps and notes of untouched seed recipes (title match, `version = 0`); the photo upload writes JDBC and doesn't bump `version`, an edit in the form does
+- amounts in steps are written in braces, `{250 g} Nudeln`, and scale with the servings; the starting recipes have them, their notes were removed
+- import: "Neues Rezept" → "Aus Datei importieren" parses a Markdown file in the browser and opens the form, nothing is stored before saving; format in `docs/recipe-import-format.md`
+- tag rename on MariaDB: `utf8mb4` compares case-insensitively, a rename that only changes the case is a plain `UPDATE`, otherwise the insert-then-delete would drop the tag
+- checked against MariaDB 10.11: upgrade from 1.3 to 2.3 on a database with an edited seed recipe (kept) and a recipe with category `SNACK` (got the tag)
+
 ## Open
 
 - [ ] fixed DHCP leases for both VMs
@@ -898,6 +932,7 @@ echo Q | openssl s_client -connect <NC_DOMAIN>:443 -servername <NC_DOMAIN> -grou
 - [x] after buying the domain: add it as custom domain in Entra, move the users' UPNs to it
 - [ ] own cloud-only admin account instead of the private one
 - [ ] update Nextcloud to 35.0.3 along the documented update path
-- [ ] backup for the Pi (database, config, data)
+- [ ] backup for the Pi (databases `nextcloud` and `homelab_portal`, config, data)
+- [ ] recipe book: deploy and test on `pi-test` (checks in `Manual_Setup.md` phase 8)
 - [ ] monitoring: Nextcloud update notification, client secret expiry, rate limit counters, certificate renewal (Let's Encrypt sends no expiry mails anymore)
 - [x] CI pipeline before the go-live (#28)

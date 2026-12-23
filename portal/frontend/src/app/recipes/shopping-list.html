@@ -1,0 +1,68 @@
+<main class="page">
+  <a mat-button routerLink="/rezepte" class="back">
+    <mat-icon svgIcon="back" />
+    Alle Rezepte
+  </a>
+
+  <h1>Einkaufsliste</h1>
+
+  @if (failed()) {
+    <div class="empty">
+      <p>Die Einkaufsliste konnte nicht geladen werden.</p>
+      <button mat-stroked-button type="button" (click)="load()">Erneut versuchen</button>
+    </div>
+  } @else if (view(); as v) {
+    @if (v.items.length === 0) {
+      <div class="empty">
+        <p>Die Liste ist leer. Öffne ein Rezept und tippe auf „Zur Einkaufsliste“.</p>
+      </div>
+    } @else {
+      @if (sources().length) {
+        <div class="tags">
+          @for (s of sources(); track s.title) {
+            <span class="tag">{{ s.title }} · {{ s.servings }} P.</span>
+          }
+        </div>
+      }
+
+      <div class="actions">
+        <button mat-flat-button type="button" [disabled]="!api.open()" (click)="copy()">
+          <mat-icon svgIcon="copy" />
+          Für Todoist kopieren ({{ api.open() }})
+        </button>
+        <button mat-stroked-button type="button" (click)="clearDone()">Abgehakte entfernen</button>
+        <button mat-button type="button" class="danger" (click)="clearAll()">
+          {{ clearArmed() ? 'Wirklich alles löschen?' : 'Liste leeren' }}
+        </button>
+      </div>
+
+      @for (g of groups(); track g.label) {
+        <section>
+          <h2>{{ g.label }}</h2>
+          <ul class="list">
+            @for (item of g.items; track item.id) {
+              <li [class.done]="item.done">
+                <mat-checkbox [checked]="item.done" (change)="toggle(item, $event.checked)">
+                  <span class="name">{{ item.name }}</span>
+                  @if (amount(item); as a) {
+                    <span class="amount">{{ a }}</span>
+                  }
+                </mat-checkbox>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [attr.aria-label]="item.name + ' entfernen'"
+                  (click)="remove(item)"
+                >
+                  <mat-icon svgIcon="remove" />
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  } @else {
+    <mat-progress-bar mode="indeterminate" aria-label="Lädt" />
+  }
+</main>

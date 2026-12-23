@@ -10,16 +10,34 @@ import { Home } from './home';
 
 const SERVICES: PortalService[] = [
   {
-    id: 'nextcloud', name: 'Nextcloud', description: 'Dateien', host: 'cloud.homelab.test',
-    url: 'https://cloud.homelab.test', icon: 'cloud', color: 'blue', status: 'ONLINE',
+    id: 'nextcloud',
+    name: 'Nextcloud',
+    description: 'Dateien',
+    host: 'cloud.homelab.test',
+    url: 'https://cloud.homelab.test',
+    icon: 'cloud',
+    color: 'blue',
+    status: 'ONLINE',
   },
   {
-    id: 'jellyfin', name: 'Jellyfin', description: 'Filme', host: 'media.homelab.test',
-    url: 'https://media.homelab.test', icon: 'play', color: 'purple', status: 'PLANNED',
+    id: 'jellyfin',
+    name: 'Jellyfin',
+    description: 'Filme',
+    host: 'media.homelab.test',
+    url: 'https://media.homelab.test',
+    icon: 'play',
+    color: 'purple',
+    status: 'PLANNED',
   },
   {
-    id: 'rezepte', name: 'Rezeptbuch', description: 'Rezepte', host: 'rezepte.homelab.test',
-    url: 'https://rezepte.homelab.test', icon: 'book', color: 'orange', status: 'UNKNOWN',
+    id: 'rezepte',
+    name: 'Rezeptbuch',
+    description: 'Rezepte',
+    host: 'rezepte.homelab.test',
+    url: 'https://rezepte.homelab.test',
+    icon: 'book',
+    color: 'orange',
+    status: 'UNKNOWN',
   },
 ];
 
@@ -29,8 +47,8 @@ const SYSTEM: SystemStatus = {
   checks: [{ id: 'tunnel', label: 'WireGuard-Tunnel', value: 'Verbunden', state: 'OK' }],
 };
 
-const USER: Me = { name: 'Max Mustermann', email: 's@x', admin: false };
-const ADMIN: Me = { name: 'Max', email: 's@x', admin: true };
+const USER: Me = { name: 'Max Mustermann', email: 's@x', admin: false, editRecipes: false };
+const ADMIN: Me = { name: 'Max', email: 's@x', admin: true, editRecipes: false };
 
 describe('Home', () => {
   let fixture: ComponentFixture<Home>;
@@ -209,7 +227,11 @@ describe('Home', () => {
     ) as HTMLElement;
 
     // when
-    (online.querySelector('button, [role="option"], .mdc-evolution-chip__action') as HTMLElement ?? online).click();
+    (
+      (online.querySelector(
+        'button, [role="option"], .mdc-evolution-chip__action',
+      ) as HTMLElement) ?? online
+    ).click();
     await settle();
 
     // then

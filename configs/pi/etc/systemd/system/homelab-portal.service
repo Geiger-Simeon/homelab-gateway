@@ -1,14 +1,17 @@
 # /etc/systemd/system/homelab-portal.service on the pi, written by setup-pi.sh
 [Unit]
 Description=homelab portal api
-After=network-online.target
+After=network-online.target mariadb.service
 Wants=network-online.target
+Requires=mariadb.service
 
 [Service]
 User=homelab-portal
 Group=homelab-portal
 # ENTRA_TENANT_ID, ENTRA_CLIENT_ID of the portal app registration
 EnvironmentFile=/etc/homelab-portal/portal.env
+# PORTAL_DB_PASSWORD of the mariadb user homelab_portal, generated once by setup-pi.sh
+EnvironmentFile=/etc/homelab-portal/db.env
 StateDirectory=homelab-portal
 ExecStart=/usr/bin/java -Xmx256m -jar /opt/homelab-portal/homelab-portal.jar --spring.config.additional-location=optional:file:/etc/homelab-portal/
 Restart=on-failure

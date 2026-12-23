@@ -1,0 +1,5 @@
+# classpath:/config/application.yml is loaded on top of the main application.yml,
+# so the tests get an in-memory database instead of the mariadb on the pi
+spring:
+  datasource:
+    url: jdbc:h2:mem:portal-test;MODE=MariaDB;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
