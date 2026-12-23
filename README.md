@@ -16,8 +16,9 @@ Browser ---- HTTPS 443 ----> VPS ===== WireGuard =====> Raspberry Pi
 
 - The Pi sits behind CGNAT and opens the tunnel itself, nothing is forwarded on the home router.
 - The VPS only reads the hostname from the TLS handshake (SNI) and forwards known names. TLS ends on the Pi.
-- `cloud.<domain>` is Nextcloud, `portal.<domain>` the start page with tiles per app, `<domain>` is a public start page with a login button to the portal.
+- `cloud.<domain>` is Nextcloud, `portal.<domain>` the portal with tiles per app, `<domain>` is a public start page with a login button to the portal.
 - Nextcloud logs in through OIDC (`user_oidc`), the portal sits behind oauth2-proxy. Both need an Entra app role, an Entra account alone isn't enough.
+- The portal has its own recipe book (`/rezepte`: search and filters, servings scaling, photos, shopping list) and shows admins the system status of the Pi and the VPS.
 
 ## Security
 
@@ -33,7 +34,7 @@ Browser ---- HTTPS 443 ----> VPS ===== WireGuard =====> Raspberry Pi
 
 - VPS and Pi: Debian 13, nginx, WireGuard, nftables
 - Pi: Nextcloud (MariaDB, Redis, PHP-FPM), oauth2-proxy, lego
-- portal: Angular with Angular Material, Spring Boot (Java 21)
+- portal: Angular with Angular Material, Spring Boot (Java 21), MariaDB with Flyway
 - identity provider: Microsoft Entra ID
 
 ## Repository
@@ -72,6 +73,7 @@ Running `deploy.ps1` again only applies what changed. With `ACME_DOMAIN` left em
 - [`docs/arc42/architecture.md`](docs/arc42/architecture.md): architecture
 - [`docs/adr/`](docs/adr/): decisions with their alternatives
 - [`portal/README.md`](portal/README.md): local development of the portal
+
 ## Status
 
-Version 1.0.0: running on a Raspberry Pi behind the VPS with the real domain. CI runs on every pull request. Still missing for regular operation: backups and monitoring (certificate expiry, availability, vulnerable packages on the hosts).
+Version 1.1.0: public start page, recipe book and system status in the portal. The gateway is running on a Raspberry Pi behind the VPS with the real domain. CI runs on every pull request. Still missing for regular operation: backups and alerts (certificate expiry, availability, vulnerable packages on the hosts).
