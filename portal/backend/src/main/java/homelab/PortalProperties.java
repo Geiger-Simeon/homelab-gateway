@@ -15,6 +15,7 @@ public record PortalProperties(
         String adminRole,
         String systemStatusFile,
         Duration systemStatusMaxAge,
+        String securityDir,
         Duration healthCacheTtl,
         Auth auth,
         Map<String, ServiceDefinition> services) {
