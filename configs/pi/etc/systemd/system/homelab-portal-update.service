@@ -1,0 +1,17 @@
+# /etc/systemd/system/homelab-portal-update.service on the pi, written by setup-pi.sh
+[Unit]
+Description=install new portal releases
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# root: stops the portal, dumps the database, replaces the files
+ExecStart=/usr/local/sbin/homelab-portal-update
+# a kill in the middle starts the rollback, that takes longer than the default 90 s
+TimeoutStopSec=5min
+KillMode=mixed
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+NoNewPrivileges=yes

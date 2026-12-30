@@ -947,4 +947,5 @@ NetworkManager --print-config | grep autoconnect-retries-default   # 0
 - [ ] backup for the Pi (databases `nextcloud` and `homelab_portal`, config, data)
 - [ ] recipe book: deploy and test on `pi-test` (checks in `Manual_Setup.md` phase 8)
 - [ ] monitoring: Nextcloud update notification, client secret expiry, rate limit counters, certificate renewal (Let's Encrypt sends no expiry mails anymore)
+- [ ] portal updates: `test-rollback` and the first real release on the Pi (`Manual_Setup.md` phase 11)
 - [x] CI pipeline before the go-live (#28)
