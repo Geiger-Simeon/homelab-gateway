@@ -1,0 +1,152 @@
+#!/bin/bash
+# /usr/local/sbin/homelab-security on the pi, written by setup-pi.sh
+# run by homelab-logins.timer (every minute) and homelab-vulnerabilities.timer (every hour) as root
+#   logins:          logins and failed logins of nextcloud, denied portal logins
+#   vulnerabilities: dependabot alerts, debian security updates, nextcloud updates
+# format: portal/README.md, section "Security files" (ADR 0032)
+set -euo pipefail
+
+# DATA_DIR, GITHUB_REPO, written by setup-pi.sh
+# shellcheck source=/dev/null
+[[ -f /etc/default/homelab-security ]] && . /etc/default/homelab-security
+OUT_DIR=${OUT_DIR:-/var/lib/homelab-portal}
+AUDIT_LOG=${AUDIT_LOG:-${DATA_DIR:-/mnt/data}/nextcloud-data/audit.log}
+NGINX_LOG=${NGINX_LOG:-/var/log/nginx/access.log}
+GITHUB_REPO=${GITHUB_REPO:-}
+GITHUB_TOKEN_FILE=${GITHUB_TOKEN_FILE:-/etc/homelab-security/github-token}
+NC_DIR=/var/www/nextcloud
+# newest part of each log, a flood of failed logins must not keep the pi busy
+MAX_BYTES=20M
+MAX_LINES=20000
+MAX_ENTRIES=100
+
+export LC_ALL=C
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sources=()
+
+# id, state: OK, FAIL (couldn't be checked), OFF (not set up)
+source_state() {
+    sources+=("$(jq -cn --arg id "$1" --arg state "$2" '{id: $id, state: $state}')")
+}
+
+# stdin: json of the entries, arguments: file name, key of the entries
+write_file() {
+    local out
+    # same directory as the target, mv is then an atomic rename
+    out=$(mktemp "$OUT_DIR/.$1.XXXXXX")
+    jq --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg key "$2" --slurpfile sources <(printf '%s\n' "${sources[@]}") \
+        '{generatedAt: $at, sources: $sources, ($key): .}' > "$out"
+    chmod 0644 "$out"
+    mv -f "$out" "$OUT_DIR/$1"
+}
+
+# --- logins ---
+
+# one json object per login or failed login
+nextcloud_logins() {
+    # admin_audit writes one json object per line; ".1" is the file before the last rotation
+    tail -qc "$MAX_BYTES" "$AUDIT_LOG.1" "$AUDIT_LOG" 2> /dev/null | grep -E '"message":"Login (successful|failed): ' | tail -n "$MAX_LINES" \
+        | jq -cR 'fromjson? | . as $e
+            | (.message | capture("^Login (?<result>successful|failed): \"(?<account>.*)\"$"; "s")) as $m
+            | ($e.time | capture("^(?<at>[0-9-]+T[0-9:]+)(?<sign>[+-])(?<h>[0-9]{2}):(?<m>[0-9]{2})$")) as $t
+            | {service: "NEXTCLOUD", result: (if $m.result == "successful" then "SUCCESS" else "FAILED" end),
+               account: $m.account, ip: $e.remoteAddr, userAgent: ($e.userAgent // ""),
+               at: (($t.at + "Z" | fromdateiso8601)
+                    - (if $t.sign == "-" then -1 else 1 end) * (($t.h | tonumber) * 3600 + ($t.m | tonumber) * 60))}' || true
+}
+
+# callbacks from entra that were turned away: no app role, or a broken or forged login
+# successful portal logins are not in here, the portal recognizes its devices itself
+denied_logins() {
+    tail -qc "$MAX_BYTES" "$NGINX_LOG.1" "$NGINX_LOG" 2> /dev/null | grep -E '"GET (/oauth2/callback|(/index\.php)?/apps/user_oidc/code)\?[^"]*" 40[03] ' \
+        | tail -n "$MAX_LINES" \
+        | jq -cR 'capture("^(?<ip>[^ ]+) .*?\\[(?<at>[^ ]+) (?<sign>[+-])(?<h>[0-9]{2})(?<m>[0-9]{2})\\] \"GET (?<path>[^?]+)[^\"]*\" [0-9]+ [0-9]+ \"[^\"]*\" \"(?<ua>[^\"]*)\"")
+            | {service: (if .path == "/oauth2/callback" then "PORTAL" else "NEXTCLOUD" end), result: "DENIED",
+               account: "", ip, userAgent: .ua,
+               at: ((.at | strptime("%d/%b/%Y:%H:%M:%S") | mktime)
+                    - (if .sign == "-" then -1 else 1 end) * ((.h | tonumber) * 3600 + (.m | tonumber) * 60))}' || true
+}
+
+logins() {
+    if [[ -r $AUDIT_LOG ]]; then source_state nextcloud OK; else source_state nextcloud FAIL; fi
+    if [[ -r $NGINX_LOG ]]; then source_state nginx OK; else source_state nginx FAIL; fi
+    { nextcloud_logins; denied_logins; } > "$tmp/logins"
+    # yesterday and today, one entry per day, account, address and browser with the number of attempts;
+    # successful logins first, so many failed ones can't push them out of the list
+    jq -s --argjson from "$(date -u -d 'yesterday 00:00' +%s)" --argjson max "$MAX_ENTRIES" '
+        map(select(.at >= $from and (.ip | type) == "string" and (.ip | test("^([0-9]{1,3}(\\.[0-9]{1,3}){3}|[0-9a-fA-F:]{2,39})$"))
+                   and .ip != "::1" and (.ip | startswith("127.") | not))
+            | .account |= .[:120] | .userAgent |= .[:250] | .day = (.at | strftime("%Y-%m-%d")))
+        | group_by([.day, .service, .result, .account, .ip, .userAgent])
+        | map({day: .[0].day, service: .[0].service, result: .[0].result, account: .[0].account, ip: .[0].ip,
+               userAgent: .[0].userAgent, attempts: length,
+               first: (map(.at) | min | todateiso8601), last: (map(.at) | max | todateiso8601)})
+        | sort_by(.last) | reverse
+        | (map(select(.result == "SUCCESS")) | .[:$max]) + (map(select(.result != "SUCCESS")) | .[:$max])' \
+        "$tmp/logins" | write_file logins.json logins
+}
+
+# --- vulnerabilities ---
+
+dependabot_alerts() {
+    [[ -n $GITHUB_REPO && -s $GITHUB_TOKEN_FILE ]] || { source_state dependabot OFF; return; }
+    # the token goes in through stdin, arguments are visible in the process list
+    if printf 'header = "Authorization: Bearer %s"\n' "$(< "$GITHUB_TOKEN_FILE")" \
+        | curl -sS --fail --max-time 30 -K - -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/$GITHUB_REPO/dependabot/alerts?state=open&per_page=100" > "$tmp/alerts" \
+        && jq -c '.[] | {id: "dependabot-\(.number)", source: "DEPENDABOT",
+                severity: (.security_vulnerability.severity | ascii_upcase),
+                title: .dependency.package.name, detail: .security_advisory.summary[:200],
+                component: .dependency.manifest_path,
+                fixedIn: .security_vulnerability.first_patched_version.identifier, url: .html_url}' \
+            "$tmp/alerts" > "$tmp/found"; then
+        cat "$tmp/found" >> "$tmp/vulnerabilities"
+        source_state dependabot OK
+    else
+        source_state dependabot FAIL
+    fi
+}
+
+debian_updates() {
+    local sim
+    if ! sim=$(apt-get -s -o Debug::NoLocking=true dist-upgrade 2> /dev/null); then
+        source_state debian FAIL
+        return
+    fi
+    # Inst openssl [3.5.1-1] (3.5.1-1+deb13u1 Debian-Security:13/stable-security [arm64])
+    { grep '^Inst .*Debian-Security' <<< "$sim" || true; } \
+        | jq -cR 'capture("^Inst (?<name>[^ ]+) (\\[(?<old>[^\\]]+)\\] )?\\((?<new>[^ ]+)")
+            | {id: "debian-\(.name)", source: "DEBIAN", severity: null, title: .name,
+               detail: "Sicherheitsupdate, wird nachts installiert", component: "Pi", fixedIn: .new, url: null}' \
+        >> "$tmp/vulnerabilities"
+    source_state debian OK
+}
+
+nextcloud_updates() {
+    local out
+    if ! out=$(runuser -u www-data -- php "$NC_DIR/occ" update:check --no-ansi 2> /dev/null); then
+        source_state nextcloud FAIL
+        return
+    fi
+    # "Nextcloud 33.0.2 is available. Get more ..." and "Update for calendar to version 6.1.0 is available."
+    { grep -E ' is available\.' <<< "$out" || true; } \
+        | jq -cR '(capture("^Update for (?<name>[^ ]+) to version (?<new>[^ ]+) is") // capture("^(?<name>Nextcloud) (?<new>[^ ]+) is"))
+            | {id: "nextcloud-\(.name | ascii_downcase)", source: "NEXTCLOUD", severity: null, title: .name,
+               detail: "Update verfügbar", component: "Nextcloud", fixedIn: .new, url: null}' \
+        >> "$tmp/vulnerabilities"
+    source_state nextcloud OK
+}
+
+vulnerabilities() {
+    : > "$tmp/vulnerabilities"
+    dependabot_alerts
+    debian_updates
+    nextcloud_updates
+    jq -s . "$tmp/vulnerabilities" | write_file vulnerabilities.json vulnerabilities
+}
+
+case ${1:-} in
+    logins | vulnerabilities) "$1" ;;
+    *) echo "usage: homelab-security logins|vulnerabilities" >&2; exit 2 ;;
+esac

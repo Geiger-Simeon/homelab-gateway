@@ -28,7 +28,7 @@ class SystemStatusReaderTest {
     Path tmp;
 
     private SystemStatusReader reader(final Path file) {
-        final var props = new PortalProperties(null, file.toString(), Duration.ofMinutes(15), null, null, Map.of());
+        final var props = new PortalProperties(null, file.toString(), Duration.ofMinutes(15), null, null, null, Map.of());
         return new SystemStatusReader(props, JsonMapper.builder().build(), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

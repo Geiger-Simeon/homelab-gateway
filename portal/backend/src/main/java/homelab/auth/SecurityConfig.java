@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.List;
 
 import homelab.PortalProperties;
+import homelab.security.DeviceFilter;
+import homelab.security.LoginRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -23,6 +25,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 /**
  * Validates the Entra ID token nginx forwards as a Bearer. No session, loopback binding stays as the
@@ -44,19 +47,21 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(final HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(final HttpSecurity http, final LoginRegistry logins) throws Exception {
         http
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/api/system").hasRole(properties.adminRole())
+                        .requestMatchers("/api/system", "/api/security", "/api/security/**")
+                        .hasRole(properties.adminRole())
                         .requestMatchers(HttpMethod.GET, "/api/recipes", "/api/recipes/**")
                         .hasAnyRole(RECIPES_ROLE, CALORIES_ROLE)
                         .requestMatchers("/api/recipes", "/api/recipes/**").hasRole(RECIPES_ROLE)
                         .requestMatchers("/api/shopping", "/api/shopping/**").hasRole(RECIPES_ROLE)
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
-                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(authenticationConverter())));
+                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(authenticationConverter())))
+                .addFilterBefore(new DeviceFilter(logins), AuthorizationFilter.class);
         return http.build();
     }
 
