@@ -98,6 +98,12 @@ etckeeper_commit() {
     fi
 }
 
+# version of a portal jar, maven writes it into the manifest
+jar_version() { unzip -p "$1" META-INF/MANIFEST.MF | tr -d '\r' | sed -n 's/^Implementation-Version: //p'; }
+
+# is version $1 newer than $2
+newer() { [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1) == "$1" ]]; }
+
 # own key pair for wg-gw, the private key never leaves the host
 wg_keys() {
     if [[ ! -f /etc/wireguard/wg-gw.key ]]; then

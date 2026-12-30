@@ -1,0 +1,352 @@
+#!/bin/bash
+# /usr/local/sbin/homelab-portal-update on the pi, written by setup-pi.sh
+# run by homelab-portal-update.timer as root, installs new portal releases from github (ADR 0033)
+#   (no argument)  install the latest release if it's newer and really comes from the release workflow
+#   retry          same, also a version that failed or was rolled back before
+#   rollback       back to the version before the last update, the data stays as it is
+#   test-rollback  installs a broken portal on purpose and checks that everything comes back
+#   recover        run by homelab-portal.service before each start: undo an update cut off by a power loss
+set -euo pipefail
+
+# REPO, written by setup-pi.sh
+# shellcheck source=/dev/null
+[[ -f /etc/default/homelab-portal-update ]] && . /etc/default/homelab-portal-update
+REPO=${REPO:-}
+
+UNIT=homelab-portal
+JAR=/opt/homelab-portal/homelab-portal.jar
+DB=homelab_portal
+STATE=/var/lib/homelab-portal-update
+BACKUPS=/var/backups/homelab-portal
+CANDIDATE=$STATE/candidate
+PREVIOUS=$STATE/previous
+# exists while an update isn't decided yet; line 1: database dump, line 2 "files" once files get replaced
+MARKER=$STATE/in-progress
+SKIP=$STATE/skip
+DROPIN=/run/systemd/system/$UNIT.service.d/candidate.conf
+PORT=8081
+# nginx doesn't know this port, nobody can write anything into a version that isn't accepted yet
+CANDIDATE_PORT=18081
+START_TIMEOUT=180
+STABLE_SECONDS=${STABLE_SECONDS:-15}
+
+log() { echo "$*"; }
+err() { echo "ERROR: $*" >&2; }
+
+# state (OK, WARN, FAIL, INFO) and text for the system panel, homelab-status reads it
+set_status() {
+    printf '%s|%s\n' "$1" "$2" > "$STATE/status.new"
+    mv -f "$STATE/status.new" "$STATE/status"
+}
+
+jar_version() { unzip -p "$1" META-INF/MANIFEST.MF | tr -d '\r' | sed -n 's/^Implementation-Version: //p'; }
+
+# is version $1 newer than $2
+newer() { [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1) == "$1" ]]; }
+
+# the functions below run inside if and ||, where set -e is off: every step needs its own || return 1
+
+dump_db() {
+    local file=$1
+    install -d -m 0700 "$BACKUPS" || return 1
+    (umask 077 && mariadb-dump --single-transaction --quick --hex-blob --routines --triggers "$DB" | gzip > "$file.new") || return 1
+    # mariadb-dump writes this line last
+    [[ $(gunzip -c "$file.new" | tail -n 1) == "-- Dump completed"* ]] || return 1
+    sync "$file.new" || return 1
+    mv "$file.new" "$file"
+}
+
+restore_db() {
+    local file=$1
+    gunzip -t "$file" || return 1
+    dump_db "$BACKUPS/$(date +%Y%m%d-%H%M%S)-before-restore.sql.gz" || log "could not dump the database before the restore"
+    mariadb -e "DROP DATABASE IF EXISTS $DB; CREATE DATABASE $DB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci" || return 1
+    gunzip -c "$file" | mariadb "$DB"
+}
+
+# static files first, the jar last: it holds the version
+put_files() {
+    local src=$1 name dst
+    for name in browser:/var/www/portal start:/var/www/start; do
+        dst=${name#*:}
+        name=${name%%:*}
+        [[ -d $src/$name ]] || continue
+        rm -rf "$dst.new" || return 1
+        cp -r "$src/$name" "$dst.new" || return 1
+        chown -R root:root "$dst.new" || return 1
+        chmod -R u=rwX,go=rX "$dst.new" || return 1
+        rm -rf "$dst" || return 1
+        mv "$dst.new" "$dst" || return 1
+    done
+    install -m 0644 -o root -g root "$src/homelab-portal.jar" "$JAR.new" || return 1
+    mv "$JAR.new" "$JAR"
+}
+
+save_current() {
+    rm -rf "$PREVIOUS.new" || return 1
+    install -d "$PREVIOUS.new" || return 1
+    cp "$JAR" "$PREVIOUS.new/" || return 1
+    cp -r /var/www/portal "$PREVIOUS.new/browser" || return 1
+    [[ ! -d /var/www/start ]] || cp -r /var/www/start "$PREVIOUS.new/start" || return 1
+    rm -rf "$PREVIOUS" || return 1
+    mv "$PREVIOUS.new" "$PREVIOUS" || return 1
+    sync
+}
+
+# the unit with the jar of the candidate on the other port, in /run: gone after a reboot
+candidate_unit() {
+    local exec
+    exec=$(sed -n 's/^ExecStart=//p' "/etc/systemd/system/$UNIT.service") || return 1
+    [[ $exec == *"$JAR"* ]] || return 1
+    install -d "$(dirname "$DROPIN")" || return 1
+    printf '[Service]\nExecStartPre=\nExecStart=\nExecStart=%s --server.port=%s\nRestart=no\n' \
+        "${exec/"$JAR"/$CANDIDATE/homelab-portal.jar}" "$CANDIDATE_PORT" > "$DROPIN" || return 1
+    systemctl daemon-reload
+}
+
+normal_unit() {
+    [[ -f $DROPIN ]] || return 0
+    rm -f "$DROPIN"
+    systemctl daemon-reload
+}
+
+start_portal() {
+    systemctl reset-failed "$UNIT" 2> /dev/null || true
+    systemctl start "$UNIT"
+}
+
+# 401 without a token: spring is up, flyway and hibernate accepted the database
+answers() {
+    systemctl is-active -q "$UNIT" \
+        && [[ $(curl -s -o /dev/null -m 5 --noproxy '*' -w '%{http_code}' "http://127.0.0.1:$1/api/me") == 401 ]]
+}
+
+healthy() {
+    local port=$1 deadline=$((SECONDS + START_TIMEOUT))
+    until answers "$port"; do
+        systemctl is-active -q "$UNIT" || return 1
+        ((SECONDS < deadline)) || return 1
+        sleep 2
+    done
+    sleep "$STABLE_SECONDS"
+    answers "$port"
+}
+
+# files and database back to the state before the update, the portal has to be stopped
+undo() {
+    local dump files
+    { read -r dump; read -r files || true; } < "$MARKER"
+    if [[ $files == files ]]; then
+        put_files "$PREVIOUS" || return 1
+    fi
+    restore_db "$dump" || return 1
+    sync
+    rm -f "$MARKER"
+}
+
+undo_and_start() {
+    log "going back to the version before"
+    systemctl stop "$UNIT" || return 1
+    normal_unit
+    if ! undo; then
+        err "rollback failed, the portal stays down; dumps are in $BACKUPS"
+        return 1
+    fi
+    start_portal && healthy "$PORT"
+}
+
+# also when the script gets killed in the middle
+on_exit() {
+    local rc=$?
+    trap - EXIT
+    if [[ -f $MARKER ]]; then
+        undo_and_start || rc=1
+    fi
+    exit "$rc"
+}
+
+# installs what is in $CANDIDATE; returns 1 if the old version is back
+install_candidate() {
+    local dump
+    dump=$BACKUPS/$(date +%Y%m%d-%H%M%S)-$(jar_version "$JAR").sql.gz
+    systemctl stop "$UNIT" || return 1
+    if ! dump_db "$dump"; then
+        err "database dump failed, nothing changed"
+        rm -f "$dump.new"
+        start_portal
+        return 1
+    fi
+    printf '%s\n' "$dump" > "$MARKER"
+    sync
+    if [[ ${SIMULATE_MIGRATION:-0} == 1 ]]; then
+        mariadb "$DB" -e "CREATE TABLE update_rollback_test (id INT)" || true
+    fi
+
+    if ! { candidate_unit && start_portal && healthy "$CANDIDATE_PORT"; }; then
+        err "the new version doesn't start, last lines of its log:"
+        journalctl -u "$UNIT" -n 15 -o cat --no-pager >&2 || true
+        undo_and_start || err "the old version doesn't answer, see journalctl -u $UNIT"
+        return 1
+    fi
+
+    if systemctl stop "$UNIT" && normal_unit && save_current \
+        && printf 'files\n' >> "$MARKER" && sync && put_files "$CANDIDATE" && sync; then
+        # accepted; without the marker the unit doesn't undo it on start
+        mv "$MARKER" "$MARKER.done"
+        if start_portal && healthy "$PORT"; then
+            rm -rf "$MARKER.done" "$CANDIDATE"
+            # keep the 5 newest dumps
+            find "$BACKUPS" -name '*.sql.gz' -printf '%T@ %p\n' | sort -rn | tail -n +6 | cut -d' ' -f2- | xargs -r -d '\n' rm -f
+            return 0
+        fi
+        mv "$MARKER.done" "$MARKER"
+    fi
+    err "installing the new version failed"
+    undo_and_start || err "the old version doesn't answer, see journalctl -u $UNIT"
+    return 1
+}
+
+fetch() { curl -fsSL --proto '=https' --retry 3 "$@"; }
+
+# downloads and checks a release into $STATE/release-<version>, unpacks nothing unverified
+stage() {
+    local version=$1 dir=$STATE/release-$1 tmp
+    [[ -d $dir ]] && return 0
+    rm -rf "$STATE"/release-*
+    tmp=$(mktemp -d "$STATE/release-new.XXXXXX") || return 1
+    for name in homelab-portal.tar.gz homelab-portal.tar.gz.sigstore.json; do
+        fetch --max-time 900 -o "$tmp/$name" "https://github.com/$REPO/releases/download/v$version/$name" || return 1
+    done
+    # signed by github for exactly this workflow on main, no key that could get lost
+    HOME=$STATE TUF_ROOT=$STATE/tuf cosign verify-blob-attestation \
+        --bundle "$tmp/homelab-portal.tar.gz.sigstore.json" --type slsaprovenance1 \
+        --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+        --certificate-identity "https://github.com/$REPO/.github/workflows/release.yml@refs/heads/main" \
+        "$tmp/homelab-portal.tar.gz" || { err "origin of v$version not confirmed"; return 1; }
+    install -d "$tmp/files" || return 1
+    tar -xzf "$tmp/homelab-portal.tar.gz" -C "$tmp/files" --no-same-owner || return 1
+    # an old, validly signed build under a new tag doesn't get through
+    [[ $(jq -r .version "$tmp/files/release.json") == "$version" \
+        && $(jar_version "$tmp/files/homelab-portal.jar") == "$version" \
+        && -f $tmp/files/browser/index.html && -f $tmp/files/start/index.html ]] \
+        || { err "content of v$version doesn't match"; return 1; }
+    chmod -R u=rwX,go=rX "$tmp/files" || return 1
+    mv "$tmp/files" "$dir" || return 1
+    rm -rf "$tmp"
+}
+
+update() {
+    local json tag version current
+    [[ -n $REPO ]] || { err "REPO missing in /etc/default/homelab-portal-update"; exit 1; }
+    current=$(jar_version "$JAR")
+    if ! json=$(fetch --max-time 60 "https://api.github.com/repos/$REPO/releases/latest"); then
+        # no failed unit for a short outage, homelab-status warns after a day
+        log "github not reachable"
+        return 0
+    fi
+    tag=$(jq -r .tag_name <<< "$json")
+    [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { err "unexpected tag"; exit 1; }
+    version=${tag#v}
+    if ! newer "$version" "$current"; then
+        set_status OK "$current"
+        return 0
+    fi
+    if [[ -f $SKIP && $(< "$SKIP") == "$version" ]]; then
+        # keeps the text of the failure or the rollback
+        [[ -f $STATE/status ]] && touch "$STATE/status"
+        return 0
+    fi
+
+    if ! stage "$version"; then
+        rm -rf "$STATE"/release-new.*
+        set_status FAIL "$current, $version nicht ladbar"
+        exit 1
+    fi
+    # a release made for other nginx, systemd or setup files than the ones here waits for deploy.ps1
+    if [[ $(jq -r .hostConfig "$STATE/release-$version/release.json") != "$(cat "$STATE/host-config" 2> /dev/null)" ]]; then
+        log "v$version needs a run of deploy.ps1 first, host files changed"
+        set_status WARN "$current, $version wartet auf deploy.ps1"
+        return 0
+    fi
+
+    log "updating the portal from $current to $version"
+    rm -rf "$CANDIDATE"
+    mv "$STATE/release-$version" "$CANDIDATE"
+    if install_candidate; then
+        rm -f "$SKIP"
+        set_status OK "$version"
+        log "portal $version installed"
+    else
+        echo "$version" > "$SKIP"
+        set_status FAIL "$current, Update $version fehlgeschlagen"
+        exit 1
+    fi
+}
+
+rollback() {
+    local current target
+    [[ -f $PREVIOUS/homelab-portal.jar ]] || { err "no previous version here"; exit 1; }
+    current=$(jar_version "$JAR")
+    target=$(jar_version "$PREVIOUS/homelab-portal.jar")
+    log "going back from $current to $target, the data stays"
+    rm -rf "$CANDIDATE"
+    cp -r "$PREVIOUS" "$CANDIDATE"
+    if install_candidate; then
+        echo "$current" > "$SKIP"
+        set_status INFO "$target, zurück von $current"
+        log "portal $target is running, $current won't be installed again (retry does)"
+    else
+        err "$target doesn't run with the current database, still on $current"
+        exit 1
+    fi
+}
+
+checksum_db() { mariadb-dump --single-transaction --skip-dump-date --hex-blob "$DB" | sha256sum; }
+
+test_rollback() {
+    local version before
+    version=$(jar_version "$JAR")
+    before=$(checksum_db)
+    rm -rf "$CANDIDATE"
+    install -d "$CANDIDATE"
+    echo broken > "$CANDIDATE/homelab-portal.jar"
+    log "installing a broken portal with a changed database, the errors below are expected"
+    if SIMULATE_MIGRATION=1 install_candidate; then
+        err "TEST FAILED: the broken version was accepted"
+        exit 1
+    fi
+    if answers "$PORT" && [[ $(jar_version "$JAR") == "$version" && $(checksum_db) == "$before" ]]; then
+        log "TEST OK: portal $version is back, database unchanged"
+    else
+        err "TEST FAILED: see journalctl -u $UNIT, dumps are in $BACKUPS"
+        exit 1
+    fi
+}
+
+[[ $EUID -eq 0 ]] || { err "run with sudo"; exit 1; }
+
+if [[ ${1:-} == recover ]]; then
+    # no lock: the caller that starts the portal may hold it
+    [[ -f $MARKER ]] || exit 0
+    log "the last update was cut off, going back"
+    undo
+    exit
+fi
+
+install -d -m 0755 "$STATE"
+# setup-pi.sh takes the same lock
+exec 9> /run/lock/homelab-portal-update.lock
+flock -n 9 || { log "another update or setup-pi.sh is running"; exit 0; }
+trap on_exit EXIT
+trap 'exit 143' TERM INT HUP
+if [[ -f $MARKER ]]; then
+    undo_and_start
+fi
+
+case ${1:-} in
+    "") update ;;
+    retry) rm -f "$SKIP"; update ;;
+    rollback) rollback ;;
+    test-rollback) test_rollback ;;
+    *) err "usage: homelab-portal-update [retry|rollback|test-rollback]"; exit 2 ;;
+esac
