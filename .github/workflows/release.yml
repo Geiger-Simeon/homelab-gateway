@@ -26,12 +26,8 @@ jobs:
           persist-credentials: false
       - id: version
         run: |
-          version=$(python3 -c 'import sys, xml.etree.ElementTree as e; print(e.parse(sys.argv[1]).getroot().findtext("{*}version"))' portal/backend/pom.xml)
-          frontend=$(jq -r .version portal/frontend/package.json)
-          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || $version != "$frontend" ]]; then
-            echo "::error::version in pom.xml ($version) and package.json ($frontend) must be the same x.y.z"
-            exit 1
-          fi
+          bash scripts/release-notes.sh
+          version=$(jq -r .version portal/frontend/package.json)
           tag=$(git ls-remote --tags origin "refs/tags/v$version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "new=$([[ -z $tag ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -74,10 +70,13 @@ jobs:
           jq -n --arg version "$VERSION" --arg commit "$GITHUB_SHA" --arg hostConfig "$(bash scripts/host-config.sh)" \
             '{version: $version, commit: $commit, hostConfig: $hostConfig}' | tee dist/release.json
           tar -czf homelab-portal.tar.gz -C dist .
+          bash scripts/release-notes.sh > notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: homelab-portal
-          path: homelab-portal.tar.gz
+          path: |
+            homelab-portal.tar.gz
+            notes.md
           retention-days: 7
 
   publish:
@@ -108,4 +107,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/heads/main"
           gh release create "v$VERSION" homelab-portal.tar.gz homelab-portal.tar.gz.sigstore.json \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md

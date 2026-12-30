@@ -140,7 +140,7 @@ Loopback bind (`server.address = 127.0.0.1`) stays as a second layer, but the re
 
 - `scripts/deploy.ps1` builds frontend and backend on the PC (`-SkipPortalBuild` takes the existing output), puts both into `portal-dist/` (git-ignored) and copies that to the Pi only
 - `scripts/setup-pi.sh` installs the jar to `/opt/homelab-portal/homelab-portal.jar` and the static files to `/var/www/portal` and `/var/www/start`, systemd unit `homelab-portal` as user `homelab-portal`
-- later versions come in without the PC: raise the version in `backend/pom.xml` and `frontend/package.json` (+ lock file), after the merge `release.yml` builds a signed release and `homelab-portal-update.timer` on the Pi installs it, with rollback ([ADR 0033](../docs/adr/0033-let-the-pi-install-signed-portal-releases.md))
+- later versions come in without the PC: raise the version in `backend/pom.xml` and `frontend/package.json` (+ lock file) and add a short section to `CHANGELOG.md`, after the merge `release.yml` builds a signed release and `homelab-portal-update.timer` on the Pi installs it, with rollback ([ADR 0033](../docs/adr/0033-let-the-pi-install-signed-portal-releases.md))
 - migrations only add tables and columns, otherwise there is no way back without losing entries; drop or rename one release later
 - overrides for the packaged `application.yml` in `/etc/homelab-portal/application.yml`, tenant and client id in `/etc/homelab-portal/portal.env`; the system status file lives in `/var/lib/homelab-portal/`
 - logs: `journalctl -u homelab-portal`
