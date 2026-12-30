@@ -83,7 +83,7 @@ describe('parseRecipe', () => {
 });
 
 describe('parseFiles', () => {
-  it('keeps the good files when one is broken and marks titles that exist already', () => {
+  it('given a broken file and known titles, when parsed, then the rest is kept and duplicates are marked', () => {
     const files = [
       { name: 'a.md', text: FILE },
       { name: 'b.md', text: 'kein Rezept' },

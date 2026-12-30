@@ -3,7 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import { unzipRecipes } from './recipe-zip';
 
 describe('unzipRecipes', () => {
-  it('reads .md and .txt, also in folders, and ignores everything else', () => {
+  it('given a mixed ZIP, when unpacked, then only .md and .txt are read, also in folders', () => {
     const zip = zipSync({
       'a.md': strToU8('# Käsespätzle'),
       'ordner/b.TXT': strToU8('# B'),
@@ -18,7 +18,7 @@ describe('unzipRecipes', () => {
     ]);
   });
 
-  it('refuses broken, empty and oversized files', () => {
+  it('given a broken, empty or oversized ZIP, when unpacked, then it is refused', () => {
     expect(() => unzipRecipes(strToU8('kein zip'))).toThrow('nicht gelesen');
     expect(() => unzipRecipes(zipSync({ 'a.exe': strToU8('x') }))).toThrow('enthält keine');
     expect(() => unzipRecipes(zipSync({ 'a.md': new Uint8Array(100_001) }))).toThrow('zu groß');
@@ -28,7 +28,7 @@ describe('unzipRecipes', () => {
     expect(() => unzipRecipes(zipSync(many))).toThrow('zu groß');
   });
 
-  it('never unpacks more than the size the ZIP declares', () => {
+  it('given a ZIP that lies about its size, when unpacked, then the declared size is the limit', () => {
     const zip = zipSync({ 'a.md': new Uint8Array(5_000_000) });
     const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
     // uncompressed size in the central directory, offset 24 after its signature
@@ -38,12 +38,6 @@ describe('unzipRecipes', () => {
       }
     }
 
-    let size = 0;
-    try {
-      size = unzipRecipes(zip)[0].text.length;
-    } catch {
-      // refusing it is fine as well
-    }
-    expect(size).toBeLessThanOrEqual(10);
+    expect(unzipRecipes(zip)[0].text).toHaveLength(10);
   });
 });

@@ -153,7 +153,10 @@ export class RecipeList {
       });
   }
 
-  /** A ZIP counts as the recipes in it. One recipe opens the form with it, several are listed in a dialog and stored from there. */
+  /**
+   * One recipe opens the form with it, several are listed in a dialog and stored from there. A ZIP
+   * counts as the recipes in it.
+   */
   protected async importFiles(input: HTMLInputElement): Promise<void> {
     const files = [...(input.files ?? [])];
     input.value = '';
@@ -168,7 +171,8 @@ export class RecipeList {
         await this.router.navigate(['/rezepte/neu'], { state: { draft } });
         return;
       }
-      const titles = (this.recipes() ?? []).map((r) => r.title);
+      // the list on the page can be old or missing
+      const titles = (await firstValueFrom(this.api.list())).map((r) => r.title);
       this.dialog
         .open(ImportDialog, { data: parseFiles(texts, units, titles), width: '520px' })
         .afterClosed()
@@ -182,8 +186,9 @@ export class RecipeList {
     }
   }
 
-  // one after the other, two recipes can bring the same new tag
+  // one after the other, two recipes can bring the same new tag in different spelling
   private saveAll(recipes: RecipeInput[]): void {
+    this.snack.open('Rezepte werden gespeichert …');
     concat(
       ...recipes.map((r) =>
         this.api.create(r).pipe(
@@ -197,7 +202,8 @@ export class RecipeList {
         const failed = results.filter((t) => t !== null);
         const saved = `${recipes.length - failed.length} von ${recipes.length} Rezepten gespeichert`;
         if (failed.length) {
-          this.snack.open(`${saved}. Fehlgeschlagen: ${failed.join(', ')}`, 'OK');
+          // the form marks the fields the backend refused
+          this.snack.open(`${saved}. Bitte einzeln importieren: ${failed.join(', ')}`, 'OK');
         } else {
           this.snack.open(saved, 'OK', { duration: 4000 });
         }

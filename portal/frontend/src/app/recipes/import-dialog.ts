@@ -21,7 +21,7 @@ import { ImportFile } from './recipe-import';
                 {{ r.title }}
                 <span class="info">{{ info(r) }}</span>
                 @if (f.duplicate) {
-                  <span class="info">Titel schon vorhanden, wird sonst doppelt angelegt</span>
+                  <span class="info">Titel schon vorhanden</span>
                 }
               </mat-checkbox>
             } @else {
