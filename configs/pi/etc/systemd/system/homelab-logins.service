@@ -1,0 +1,17 @@
+# /etc/systemd/system/homelab-logins.service on the pi, written by setup-pi.sh
+[Unit]
+Description=logins and failed logins for the portal
+# the portal unit creates /var/lib/homelab-portal
+After=homelab-portal.service
+
+[Service]
+Type=oneshot
+# root for the nextcloud and nginx logs; the portal only reads the result
+ExecStart=/usr/local/sbin/homelab-security logins
+Nice=10
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/homelab-portal
+NoNewPrivileges=yes
