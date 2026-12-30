@@ -262,8 +262,8 @@ update() {
         set_status FAIL "$current, $version nicht ladbar"
         exit 1
     fi
-    # a release made for other nginx, systemd or setup files than the ones here waits for deploy.ps1
-    if [[ $(jq -r .hostConfig "$STATE/release-$version/release.json") != "$(cat "$STATE/host-config" 2> /dev/null)" ]]; then
+    # the last change of nginx, systemd or setup files before the release has to be deployed here already
+    if ! grep -qxF "$(jq -r .hostCommit "$STATE/release-$version/release.json")" "$STATE/deployed-commits" 2> /dev/null; then
         log "v$version needs a run of deploy.ps1 first, host files changed"
         set_status WARN "$current, $version wartet auf deploy.ps1"
         return 0

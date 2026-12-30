@@ -54,7 +54,7 @@ public class Portal {
 EOF
 javac --release 17 -d "$tmp/classes" "$tmp/Portal.java"
 
-# version, host config, version in release.json, more manifest lines
+# version, last commit of the host files, version in release.json, more manifest lines
 release() {
     local version=$1 host=$2 inner=$3 dir=$tmp/srv/v$1
     shift 3
@@ -62,16 +62,16 @@ release() {
     printf '%s\n' "Main-Class: Portal" "Implementation-Version: $inner" "$@" > "$tmp/manifest"
     jar cfm "$dir/files/homelab-portal.jar" "$tmp/manifest" -C "$tmp/classes" .
     echo "$version" | tee "$dir/files/browser/index.html" > "$dir/files/start/index.html"
-    echo "{\"version\": \"$inner\", \"hostConfig\": \"$host\"}" > "$dir/files/release.json"
+    echo "{\"version\": \"$inner\", \"hostCommit\": \"$host\"}" > "$dir/files/release.json"
     tar -czf "$dir/homelab-portal.tar.gz" -C "$dir/files" .
     touch "$dir/homelab-portal.tar.gz.sigstore.json"
 }
-release 1.0.0 same 1.0.0
-release 1.1.0 same 1.1.0 "Sql: ALTER TABLE recipe ADD COLUMN IF NOT EXISTS note VARCHAR(20)"
-release 1.2.0 same 1.2.0 "Sql: DROP TABLE recipe" "Crash: yes"
-release 1.3.0 other 1.3.0
-release 1.4.0 same 1.0.0
-release 1.5.0 same 1.5.0
+release 1.0.0 old 1.0.0
+release 1.1.0 old 1.1.0 "Sql: ALTER TABLE recipe ADD COLUMN IF NOT EXISTS note VARCHAR(20)"
+release 1.2.0 deployed 1.2.0 "Sql: DROP TABLE recipe" "Crash: yes"
+release 1.3.0 newer 1.3.0
+release 1.4.0 deployed 1.0.0
+release 1.5.0 deployed 1.5.0
 
 docker run -d --name "$box" --privileged --cgroupns=private --tmpfs /run --tmpfs /tmp "$IMAGE" /sbin/init > /dev/null
 in_box() { docker exec -i "$box" bash -c "$1"; }
@@ -105,7 +105,7 @@ in_box 'set -e
     touch /etc/homelab-portal/portal.env
     echo "PORTAL_DB_PASSWORD=\"test\"" > /etc/homelab-portal/db.env
     printf "REPO=\"owner/repo\"\nSTABLE_SECONDS=1\n" > /etc/default/homelab-portal-update
-    echo same > /var/lib/homelab-portal-update/host-config
+    printf "deployed\nold\n" > /var/lib/homelab-portal-update/deployed-commits
     mariadb -e "CREATE DATABASE homelab_portal; GRANT ALL ON homelab_portal.* TO homelab_portal@localhost IDENTIFIED BY \"test\";
         CREATE TABLE homelab_portal.recipe (name VARCHAR(20)); INSERT INTO homelab_portal.recipe VALUES (\"first\")"
     cp /srv/releases/v1.0.0/files/homelab-portal.jar /opt/homelab-portal/
@@ -159,7 +159,7 @@ run 0; check "a rolled back version isn't installed again" "1.0.0 1.0.0 1.0.0 fi
 run 0 retry; check "retry installs it again" "1.1.0 1.1.0 1.1.0 first,second"
 latest 1.2.0; run 1; check "broken release that drops a table comes back" "1.1.0 1.1.0 1.1.0 first,second"
 run 0; check "a failed version isn't tried again" "1.1.0 1.1.0 1.1.0 first,second"
-latest 1.3.0; run 0; check "release for other host files waits for deploy.ps1" "1.1.0 1.1.0 1.1.0 first,second"
+latest 1.3.0; run 0; check "release with newer host files waits for deploy.ps1" "1.1.0 1.1.0 1.1.0 first,second"
 latest 1.4.0; run 1; check "old build under a new tag is refused" "1.1.0 1.1.0 1.1.0 first,second"
 latest 1.5.0
 in_box 'touch /srv/bad-signature'; run 1; check "unknown origin is refused" "1.1.0 1.1.0 1.1.0 first,second"

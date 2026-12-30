@@ -575,8 +575,10 @@ setup_ssh pi
 
 etckeeper_commit "setup-pi.sh"
 
-# everything is installed: portal releases made for exactly these files may come in on their own
-bash "$REPO_DIR/scripts/host-config.sh" > /var/lib/homelab-portal-update/host-config
+# everything is installed: releases that need no newer host files than these commits may come in on their own
+if [[ -f $PORTAL_DIST/deployed-commits ]]; then
+    tr -d '\r' < "$PORTAL_DIST/deployed-commits" > /var/lib/homelab-portal-update/deployed-commits
+fi
 
 echo
 log "done"

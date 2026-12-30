@@ -29,7 +29,7 @@ Pi (`homelab-portal-update`, timer every 30 minutes from 5 to 24 h):
 
 - asks the public GitHub API for the latest release, only a higher version counts
 - `cosign` (pinned by checksum) has to confirm that `release.yml` on `main` of this repo built the file; the version inside has to match the tag, so an old build can't come back under a new one
-- only the portal: jar and static files. The release holds a hash over `configs/pi`, `configs/shared`, `setup-pi.sh` and `lib.sh`; if the Pi was set up with other files, the release waits until `deploy.ps1` ran
+- only the portal: jar and static files. The release names the last commit that changed `configs/pi`, `configs/shared`, `setup-pi.sh` or `lib.sh`, `deploy.ps1` leaves the list of its commits on the Pi; if that one is missing there, the release waits until `deploy.ps1` ran. Host files on the Pi may be newer than the release
 - before each update a dump of `homelab_portal`, the 5 newest stay in `/var/backups/homelab-portal`
 - the new version first runs on port 18081, which nginx doesn't know. It has to answer for 15 seconds, then the files are swapped and it starts on 8081. If not, dump and files go back. Nobody could write in between, so nothing gets lost
 - a power loss in the middle is undone by `ExecStartPre` of `homelab-portal.service`, before the portal accepts requests

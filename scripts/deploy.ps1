@@ -80,6 +80,11 @@ Step 'collecting the portal build in portal-dist'
 $jars = @(Get-ChildItem 'portal\backend\target' -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -like 'homelab-portal-*.jar' })
 if ($jars.Count -ne 1) { throw "expected one homelab-portal-*.jar in portal\backend\target, found $($jars.Count)" }
+# with -SkipPortalBuild, an old build would go out unnoticed
+$version = ([xml](Get-Content 'portal\backend\pom.xml')).project.version
+if ($jars[0].Name -ne "homelab-portal-$version.jar") {
+    throw "the build is $($jars[0].Name), but the repo is at $version, run again without -SkipPortalBuild"
+}
 $browser = 'portal\frontend\dist\portal\browser'
 if (-not (Test-Path "$browser\index.html")) { throw "$browser\index.html missing, build the frontend first" }
 if (Test-Path 'portal-dist') { Remove-Item -Recurse -Force 'portal-dist' }
@@ -90,6 +95,11 @@ Copy-Item -Recurse $browser 'portal-dist\browser'
 $start = 'portal\frontend\dist\start\browser'
 if (-not (Test-Path "$start\index.html")) { throw "$start\index.html missing, build the frontend first" }
 Copy-Item -Recurse $start 'portal-dist\start'
+
+# which commits this deploy contains, homelab-portal-update on the pi compares releases with it (ADR 0033)
+$commits = git rev-list HEAD
+if ($LASTEXITCODE -ne 0) { throw 'git rev-list failed' }
+Set-Content -Path 'portal-dist\deployed-commits' -Value $commits -Encoding ascii
 
 Prepare $VpsIp
 Prepare $PiIp 'portal-dist'
