@@ -1,0 +1,8 @@
+{
+  "generatedAt": "2026-12-27T13:00:00Z",
+  "sources": [{ "id": "dependabot", "state": "OK" }, { "id": "debian", "state": "OK" }, { "id": "nextcloud", "state": "OK" }],
+  "vulnerabilities": [
+    { "id": "dependabot-1", "source": "DEPENDABOT", "severity": "HIGH", "title": "org.example:lib", "detail": "Example advisory", "component": "portal/backend/pom.xml", "fixedIn": "1.4.3", "url": "https://github.com/" },
+    { "id": "debian-openssl", "source": "DEBIAN", "severity": null, "title": "openssl", "detail": "Sicherheitsupdate, wird nachts installiert", "component": "Pi", "fixedIn": "3.5.1-1+deb13u1", "url": null }
+  ]
+}
