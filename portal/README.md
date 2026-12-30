@@ -140,6 +140,8 @@ Loopback bind (`server.address = 127.0.0.1`) stays as a second layer, but the re
 
 - `scripts/deploy.ps1` builds frontend and backend on the PC (`-SkipPortalBuild` takes the existing output), puts both into `portal-dist/` (git-ignored) and copies that to the Pi only
 - `scripts/setup-pi.sh` installs the jar to `/opt/homelab-portal/homelab-portal.jar` and the static files to `/var/www/portal` and `/var/www/start`, systemd unit `homelab-portal` as user `homelab-portal`
+- later versions come in without the PC: raise the version in `backend/pom.xml` and `frontend/package.json` (+ lock file), after the merge `release.yml` builds a signed release and `homelab-portal-update.timer` on the Pi installs it, with rollback ([ADR 0033](../docs/adr/0033-let-the-pi-install-signed-portal-releases.md))
+- migrations only add tables and columns, otherwise there is no way back without losing entries; drop or rename one release later
 - overrides for the packaged `application.yml` in `/etc/homelab-portal/application.yml`, tenant and client id in `/etc/homelab-portal/portal.env`; the system status file lives in `/var/lib/homelab-portal/`
 - logs: `journalctl -u homelab-portal`
 - setup and checks: phase 8 in [`docs/Manual_Setup.md`](../docs/Manual_Setup.md)
@@ -183,6 +185,7 @@ Checks the script writes:
 | `services` | Dienste | `Alle aktiv` or the units that are down or failed | `FAIL` if nginx, mariadb, redis, php-fpm, wg-gw, nftables, oauth2-proxy or the portal isn't active, or any unit is in `failed` (e.g. a certificate renewal) |
 | `tunnel` | WireGuard-Tunnel | `Verbunden` / `Getrennt` | `FAIL` without a handshake in the last 3 minutes |
 | `certificate` | Zertifikat | days until the first certificate in `/etc/ssl/nginx` expires, not the self-signed one for the VPS status | `WARN` below 21 days (renewal starts at 30), `FAIL` below 7 |
+| `portal` | Portal-Version | installed version and how the last update went | `FAIL` after a failed update, `WARN` if a release waits for `deploy.ps1` or GitHub wasn't reachable for a day, `INFO` after a rollback |
 | `updates` | Updates | pending packages, `Neustart nachts` if a reboot is pending | `INFO`, unattended-upgrades installs them at night |
 | `cpu` | CPU-Last | 5 min load per core | `WARN` from 80 %, `FAIL` from 100 % |
 | `temperature` | CPU-Temperatur | only where `/sys/class/thermal/thermal_zone0` exists (Pi, not the VM) | `WARN` from 70 °C, `FAIL` from 80 °C |
