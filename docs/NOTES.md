@@ -929,6 +929,13 @@ Decision on tags in ADR 0031.
 NetworkManager --print-config | grep autoconnect-retries-default   # 0
 ```
 
+## Amounts when adding to the shopping list (2026-12-30)
+
+- the dialog lets the amount be changed per ingredient, e.g. one pepper instead of two when one is still there; the recipe itself stays as it is
+- − and + for everything counted (pieces, cans, cloves, spoons), for g, kg, ml and l only the field, steps of 1 make no sense there
+- an empty field or 0 unticks the ingredient, ticking it again brings the recipe amount back
+- frontend only, `POST /api/shopping` already took the amount per line
+
 ## Open
 
 - [ ] fixed DHCP leases for both VMs

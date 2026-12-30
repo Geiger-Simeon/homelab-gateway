@@ -149,6 +149,7 @@ export class RecipeDetail {
     const data: AddToShoppingData = {
       title: r.title,
       servings: this.servings(),
+      units,
       choices: r.ingredientGroups
         .flatMap((g) => g.ingredients)
         .map((line) => {
