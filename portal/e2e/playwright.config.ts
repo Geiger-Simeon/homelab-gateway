@@ -16,6 +16,8 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4300',
     locale: 'de-DE',
     timezoneId: 'Europe/Berlin',
+    // no service worker answers instead of serve.mjs, the tests see the network
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
