@@ -917,6 +917,12 @@ Decision on tags in ADR 0031.
 - tag rename on MariaDB: `utf8mb4` compares case-insensitively, a rename that only changes the case is a plain `UPDATE`, otherwise the insert-then-delete would drop the tag
 - checked against MariaDB 10.11: upgrade from 1.3 to 2.3 on a database with an edited seed recipe (kept) and a recipe with category `SNACK` (got the tag)
 
+## Import of several recipe files (2026-12-30)
+
+- one file still opens the form; several, or a ZIP with several, are listed in a dialog and stored directly, a form per file would be tedious
+- no new endpoint: one `POST /api/recipes` per recipe, one after the other; a refused one is named in the message and doesn't stop the rest
+- the ZIP is unpacked in the browser with `fflate` (MIT, no dependencies), the server never sees it; only `.md` and `.txt` are unpacked, at most 100 files of 100 KB, checked before unpacking (ZIP bomb)
+
 ## Reconnect after a network outage (2026-12-30)
 
 - NetworkManager is the default on Raspberry Pi OS since Bookworm, `setup-pi.sh` doesn't install it; on the Debian VM without it the step is skipped with a warning
@@ -928,6 +934,13 @@ Decision on tags in ADR 0031.
 # on the pi
 NetworkManager --print-config | grep autoconnect-retries-default   # 0
 ```
+
+## Amounts when adding to the shopping list (2026-12-30)
+
+- the dialog lets the amount be changed per ingredient, e.g. one pepper instead of two when one is still there; the recipe itself stays as it is
+- − and + for everything counted (pieces, cans, cloves, spoons), for g, kg, ml and l only the field, steps of 1 make no sense there
+- an empty field or 0 unticks the ingredient, ticking it again brings the recipe amount back
+- frontend only, `POST /api/shopping` already took the amount per line
 
 ## Open
 
