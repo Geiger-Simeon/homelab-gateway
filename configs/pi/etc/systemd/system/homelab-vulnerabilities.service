@@ -1,0 +1,16 @@
+# /etc/systemd/system/homelab-vulnerabilities.service on the pi, written by setup-pi.sh
+[Unit]
+Description=open vulnerabilities for the portal
+After=network-online.target homelab-portal.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# root for the github token and occ as www-data; the portal only reads the result
+ExecStart=/usr/local/sbin/homelab-security vulnerabilities
+Nice=10
+PrivateTmp=yes
+ProtectHome=yes
+# not strict: occ writes to the nextcloud log on the data disk
+ProtectSystem=full
+NoNewPrivileges=yes

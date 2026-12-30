@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sets up the pi: wireguard client, nftables, mariadb, redis, php, nextcloud with user_oidc, oauth2-proxy, portal, system status, let's encrypt certificate, updates, ssh
+# sets up the pi: wireguard client, nftables, mariadb, redis, php, nextcloud with user_oidc, oauth2-proxy, portal, system status, logins and vulnerabilities, let's encrypt certificate, updates, ssh
 # usage: sudo bash scripts/setup-pi.sh   (reads .env from the repo root, or ENV_FILE)
 # secrets are asked for on the terminal when needed, they can also come from the environment
 # safe to run again, see docs/Manual_Setup.md
@@ -373,6 +373,12 @@ occ config:app:set core shareapi_expire_after_n_days --value="$NC_SHARE_EXPIRE_D
 occ config:app:set core shareapi_enforce_expire_date --value=yes > /dev/null
 occ config:app:set core shareapi_allow_public_upload --value=no > /dev/null
 
+log "nextcloud login log"
+# logins and failed logins with address and browser, homelab-security reads them (ADR 0032)
+occ app:enable admin_audit > /dev/null
+# without it the entries are dropped, they are below the default log level
+occ config:system:set log.condition apps 0 --value=admin_audit > /dev/null
+
 log "nextcloud cron"
 cron_units=0
 for unit in nextcloud-cron.service nextcloud-cron.timer; do
@@ -572,6 +578,32 @@ elif [[ -f $backup_keys ]]; then
     log "removed $backup_keys"
 fi
 
+log "logins and vulnerabilities for the portal"
+if [[ -n ${GITHUB_REPO:-} ]]; then
+    install -d -m 0700 /etc/homelab-security
+    if [[ ! -f /etc/homelab-security/github-token ]]; then
+        ask_secret GITHUB_ALERTS_TOKEN "GitHub token ($GITHUB_REPO only, Dependabot alerts: read)"
+        (umask 077 && printf '%s' "$GITHUB_ALERTS_TOKEN" > /etc/homelab-security/github-token)
+        unset GITHUB_ALERTS_TOKEN
+    fi
+fi
+tmp=$(mktemp)
+printf 'DATA_DIR="%s"\nGITHUB_REPO="%s"\n' "$DATA_DIR" "${GITHUB_REPO:-}" > "$tmp"
+put "$tmp" /etc/default/homelab-security || true
+rm -f "$tmp"
+put "$REPO_DIR/configs/pi/usr/local/sbin/homelab-security" /usr/local/sbin/homelab-security 0755 || true
+security_units=0
+for unit in homelab-logins.service homelab-logins.timer homelab-vulnerabilities.service homelab-vulnerabilities.timer; do
+    put "$REPO_DIR/configs/pi/etc/systemd/system/$unit" "/etc/systemd/system/$unit" && security_units=1
+done
+if [[ $security_units -eq 1 ]]; then
+    systemctl daemon-reload
+fi
+systemctl enable -q --now homelab-logins.timer homelab-vulnerabilities.timer
+# first files right away, not only after a few minutes
+systemctl start homelab-logins.service homelab-vulnerabilities.service \
+    || warn "homelab-security failed, see journalctl -u homelab-logins -u homelab-vulnerabilities"
+
 log "automatic updates"
 setup_unattended_upgrades pi
 
@@ -587,7 +619,7 @@ echo
 log "done"
 echo "pi public key (VPS side: PI_WG_PUBLIC_KEY): $WG_OWN_PUBKEY"
 echo
-systemctl is-active nftables nginx mariadb redis-server "php$PHP_VER-fpm" wg-quick@wg-gw oauth2-proxy homelab-portal homelab-status.timer || true
+systemctl is-active nftables nginx mariadb redis-server "php$PHP_VER-fpm" wg-quick@wg-gw oauth2-proxy homelab-portal homelab-status.timer homelab-logins.timer homelab-vulnerabilities.timer || true
 if [[ -n ${ACME_DOMAIN:-} ]]; then
     systemctl is-active homelab-cert.timer || true
 fi

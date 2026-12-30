@@ -24,6 +24,8 @@ portal:
   system-status-file: /var/lib/homelab-portal/system-status.json
   # older than this and the admin panel shows the status as outdated
   system-status-max-age: 15m
+  # logins.json and vulnerabilities.json from homelab-security
+  security-dir: /var/lib/homelab-portal
   health-cache-ttl: 30s
 
   auth:

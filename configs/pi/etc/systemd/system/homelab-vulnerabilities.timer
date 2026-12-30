@@ -1,0 +1,10 @@
+# /etc/systemd/system/homelab-vulnerabilities.timer on the pi, written by setup-pi.sh
+[Unit]
+Description=open vulnerabilities for the portal every hour
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

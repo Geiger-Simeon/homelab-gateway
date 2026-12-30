@@ -108,6 +108,7 @@ flowchart LR
 | Start page         | Pi   | public Angular page on the bare domain, only a login button to the portal, served by nginx as static files ([ADR 0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md)) | open |
 | Portal API         | Pi   | Spring Boot on `127.0.0.1:8081`, Spring Security resource server that validates the Entra ID token forwarded by oauth2-proxy, service status, system status file | done (VM) |
 | System status      | both | `homelab-status.timer` every 5 minutes as root: units, pending updates, load, memory, disks, uptime; on the Pi also tunnel handshake, certificate expiry, temperature. The VPS sends its values to the Pi with a `PUT` through the tunnel ([ADR 0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md)), the Pi writes both into `/var/lib/homelab-portal/system-status.json`; the portal only reads it | done (code), not tested on the VMs |
+| Security monitoring | Pi  | `homelab-security` as root: every minute logins and failed logins from the Nextcloud and nginx logs, every hour Dependabot alerts, Debian security updates and Nextcloud updates, as JSON files for the portal. The portal recognizes devices by a cookie, keeps the logins in its database and serves both at `/api/security` ([ADR 0032](../adr/0032-collect-logins-and-vulnerabilities-on-the-pi.md)) | done (code), not tested on the VMs |
 | Recipe book        | Pi   | route `/rezepte` of the portal: list with search and filters, detail with servings scaling, create, edit, delete, photo per recipe, shopping list and kcal filters per user; free tags, fixed units, amounts in the steps scale with the servings, import from a Markdown file ([ADR 0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md), [ADR 0031](../adr/0031-use-free-tags-in-the-recipe-book.md)) | done (local) |
 | Portal database    | Pi   | MariaDB database `homelab_portal` next to `nextcloud`, schema through Flyway in the portal API | done (local) |
 | Auth proxy         | Pi   | oauth2-proxy on `127.0.0.1:4180` in front of the portal (later own apps), login against the Entra app "portal", sessions in Redis, only users with a portal app role ([ADR 0019](../adr/0019-put-oauth2-proxy-in-front-of-the-portal.md)) | done (VM) |
@@ -225,6 +226,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 - network on the Pi: NetworkManager retries the connection without a limit (`90-homelab.conf`), so the Pi comes back when the router starts later than the Pi after a power cut
 - Nextcloud background jobs: systemd timer `nextcloud-cron.timer`, every 5 minutes
 - system status for `portal-admin`: `homelab-status.timer` on both hosts every 5 minutes, shown in the portal grouped by host; no alerts, only visible when the portal is open
+- logins from unknown devices, failed logins and open vulnerabilities: collected on the Pi for `/api/security`, no notification yet ([ADR 0032](../adr/0032-collect-logins-and-vulnerabilities-on-the-pi.md))
 - Nextcloud: not installed through apt, updated by hand with the built-in updater after a snapshot / backup; `occ update:check` and the update notification in the admin UI show new versions
 - portal dependencies and the pinned oauth2-proxy and cosign: Dependabot and a weekly CI job, see Build and checks
 - backup: the PC pulls it daily with restic into a local repository, a failed run shows a Windows notification ([ADR 0030](../adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md))
@@ -232,7 +234,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 
 ## Build and checks
 
-- GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, end-to-end tests with Playwright against the `dev` profile and the production build with the CSP of the Pi ([ADR 0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)), shellcheck, a test for the VPS values in `homelab-status`, updates and rollbacks of `homelab-portal-update` in a container, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
+- GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, end-to-end tests with Playwright against the `dev` profile and the production build with the CSP of the Pi ([ADR 0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)), shellcheck, tests for `homelab-status` (VPS values) and `homelab-security`, updates and rollbacks of `homelab-portal-update` in a container, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
 - Dependabot: Maven, npm (frontend and e2e) and Actions weekly with 7 days cooldown, security updates right away; Angular majors and TypeScript by hand with `ng update`
 - weekly job: pinned oauth2-proxy and cosign against the latest release, a failed run sends a mail
 - actions pinned to commit SHAs, workflow token read-only (only the publish job of a release can write), no access to the hosts from CI
@@ -272,6 +274,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md) | End-to-end tests with Playwright against the dev profile | accepted |
 | [0030](../adr/0030-pull-the-pi-backup-from-the-pc-with-restic.md) | Backup pulled by the PC with restic | accepted |
 | [0031](../adr/0031-use-free-tags-in-the-recipe-book.md) | Free tags in the recipe book | accepted |
+| [0032](../adr/0032-collect-logins-and-vulnerabilities-on-the-pi.md) | Logins and vulnerabilities collected on the Pi | accepted |
 | [0033](../adr/0033-let-the-pi-install-signed-portal-releases.md) | The Pi installs signed portal releases | accepted |
 
 # 10. Quality Requirements
