@@ -11,13 +11,15 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, concat, firstValueFrom, last, map, of } from 'rxjs';
+import { catchError, concat, firstValueFrom, last, map, of, toArray } from 'rxjs';
 
 import { PortalApi } from '../core/portal-api';
+import { ImportDialog } from './import-dialog';
 import { KcalFilterDialog } from './kcal-filter-dialog';
-import { KcalFilter, RecipeApi, RecipeSummary, photoUrl } from './recipe-api';
+import { KcalFilter, RecipeApi, RecipeInput, RecipeSummary, photoUrl } from './recipe-api';
 import { durationText } from './recipe-format';
-import { parseRecipe } from './recipe-import';
+import { parseFiles, parseRecipe } from './recipe-import';
+import { unzipRecipes } from './recipe-zip';
 import { ShoppingApi } from './shopping-api';
 import { TagChange, TagCount, TagDialog } from './tag-dialog';
 
@@ -151,20 +153,62 @@ export class RecipeList {
       });
   }
 
-  /** Parses the picked file and opens the form with it, nothing is stored before saving there. */
-  protected async importFile(input: HTMLInputElement): Promise<void> {
-    const file = input.files?.[0];
+  /**
+   * One recipe opens the form with it, several are listed in a dialog and stored from there. A ZIP
+   * counts as the recipes in it.
+   */
+  protected async importFiles(input: HTMLInputElement): Promise<void> {
+    const files = [...(input.files ?? [])];
     input.value = '';
-    if (!file) {
+    if (!files.length) {
       return;
     }
     try {
-      const schema = await firstValueFrom(this.api.schema());
-      const draft = parseRecipe(await file.text(), schema.units);
-      await this.router.navigate(['/rezepte/neu'], { state: { draft } });
+      const { units } = await firstValueFrom(this.api.schema());
+      const texts = (await Promise.all(files.map(readFile))).flat();
+      if (texts.length === 1) {
+        const draft = parseRecipe(texts[0].text, units);
+        await this.router.navigate(['/rezepte/neu'], { state: { draft } });
+        return;
+      }
+      // the list on the page can be old or missing
+      const titles = (await firstValueFrom(this.api.list())).map((r) => r.title);
+      this.dialog
+        .open(ImportDialog, { data: parseFiles(texts, units, titles), width: '520px' })
+        .afterClosed()
+        .subscribe((recipes?: RecipeInput[]) => {
+          if (recipes?.length) {
+            this.saveAll(recipes);
+          }
+        });
     } catch (e) {
       this.snack.open(e instanceof Error ? e.message : 'Datei konnte nicht gelesen werden', 'OK');
     }
+  }
+
+  // one after the other, two recipes can bring the same new tag in different spelling
+  private saveAll(recipes: RecipeInput[]): void {
+    this.snack.open('Rezepte werden gespeichert …');
+    concat(
+      ...recipes.map((r) =>
+        this.api.create(r).pipe(
+          map(() => null),
+          catchError(() => of(r.title)),
+        ),
+      ),
+    )
+      .pipe(toArray())
+      .subscribe((results) => {
+        const failed = results.filter((t) => t !== null);
+        const saved = `${recipes.length - failed.length} von ${recipes.length} Rezepten gespeichert`;
+        if (failed.length) {
+          // the form marks the fields the backend refused
+          this.snack.open(`${saved}. Bitte einzeln importieren: ${failed.join(', ')}`, 'OK');
+        } else {
+          this.snack.open(saved, 'OK', { duration: 4000 });
+        }
+        this.load();
+      });
   }
 
   protected editTags(): void {
@@ -200,6 +244,12 @@ export class RecipeList {
     this.tags.set([]);
     this.kcal.set(null);
   }
+}
+
+async function readFile(file: File): Promise<{ name: string; text: string }[]> {
+  return /\.zip$/i.test(file.name)
+    ? unzipRecipes(new Uint8Array(await file.arrayBuffer()))
+    : [{ name: file.name, text: await file.text() }];
 }
 
 // recipes without kcal never match a kcal filter
