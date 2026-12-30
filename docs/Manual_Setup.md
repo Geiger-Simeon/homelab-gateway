@@ -272,7 +272,7 @@ Pi-VM:
 
 | Check | Expected |
 |-------|----------|
-| end of `setup-pi.sh` | `active` nine times (the last one `homelab-status.timer`), `oauth2-proxy ping: 200` |
+| end of `setup-pi.sh` | `active` eleven times (the last ones `homelab-status.timer`, `homelab-logins.timer`, `homelab-vulnerabilities.timer`), `oauth2-proxy ping: 200` |
 | `systemctl list-timers homelab-status.timer --no-pager` | next run within 5 minutes |
 | `sudo jq . /var/lib/homelab-portal/system-status.json` | `generatedAt` from the last minutes, `services` with `Alle aktiv`, `tunnel` with `Verbunden` |
 | `journalctl -u homelab-status -b --no-pager` | no `failed` lines from the script |
@@ -419,6 +419,24 @@ Then `deploy.ps1` as in phase 7. New prompt on the Pi: the deSEC token, only whi
 | portal | Nextcloud tile | online, the JVM trusts Let's Encrypt without the test CA |
 | phone, mobile data | both names, Nextcloud app | no certificate question |
 | PC | `deploy.ps1` again | no token prompt, no lego run |
+
+### Logins and vulnerabilities for the monitoring
+
+[ADR 0032](adr/0032-collect-logins-and-vulnerabilities-on-the-pi.md). Before `setup-pi.sh`:
+
+1. GitHub → Settings → Developer settings → Fine-grained tokens: only this repository, permission `Dependabot alerts: Read-only`, expiry at most one year (calendar reminder)
+2. `GITHUB_REPO="<OWNER>/homelab-gateway"` in `.env`; `setup-pi.sh` asks for the token once. A new token later: `sudo rm /etc/homelab-security/github-token` and run it again
+
+Open the portal first on your own device after the deploy: the first device is trusted, every later one has to be confirmed from a trusted one. Lost all trusted devices: `sudo mariadb homelab_portal -e "DELETE FROM security_login WHERE service = 'PORTAL'"`, then open the portal again.
+
+Verify (Pi):
+
+| Command | Expected |
+|---|---|
+| `sudo jq '.sources, .logins[0]' /var/lib/homelab-portal/logins.json` | both sources `OK`, after a Nextcloud login the own address and browser |
+| `sudo jq '.sources, (.vulnerabilities \| length)' /var/lib/homelab-portal/vulnerabilities.json` | `dependabot`, `debian`, `nextcloud` with `OK` (`OFF` without `GITHUB_REPO`) |
+| browser: `https://<PORTAL_DOMAIN>/api/security` | own device with `confirmed: true`, `problems` empty |
+| the same in a private window | second portal device with `confirmed: false` |
 
 ## Phase 10: CI and GitHub settings
 

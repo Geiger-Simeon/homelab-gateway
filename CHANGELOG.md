@@ -7,6 +7,10 @@ Versions follow [SemVer](https://semver.org): major when something has to be cha
 - calorie counter: diary with day and week view, daily goals, own foods and saved meals
 - recipes count per serving
 
+## 1.3.0
+
+- logins and open vulnerabilities are collected for the monitoring, no page yet; needs `deploy.ps1` once
+
 ## 1.2.0
 
 - import several recipe files or a ZIP at once
