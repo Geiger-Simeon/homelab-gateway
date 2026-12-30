@@ -917,6 +917,18 @@ Decision on tags in ADR 0031.
 - tag rename on MariaDB: `utf8mb4` compares case-insensitively, a rename that only changes the case is a plain `UPDATE`, otherwise the insert-then-delete would drop the tag
 - checked against MariaDB 10.11: upgrade from 1.3 to 2.3 on a database with an edited seed recipe (kept) and a recipe with category `SNACK` (got the tag)
 
+## Reconnect after a network outage (2026-12-30)
+
+- NetworkManager is the default on Raspberry Pi OS since Bookworm, `setup-pi.sh` doesn't install it; on the Debian VM without it the step is skipped with a warning
+- `autoconnect-retries-default=0`: by default it tries 4 times and then pauses for 5 minutes, now without a pause
+- tried with NetworkManager 1.46 on an interface without a DHCP server: 4 attempts with the default, continuous attempts with 0
+- doesn't help if the Pi itself hangs or the data disk is missing after a power cut
+
+```bash
+# on the pi
+NetworkManager --print-config | grep autoconnect-retries-default   # 0
+```
+
 ## Open
 
 - [ ] fixed DHCP leases for both VMs
