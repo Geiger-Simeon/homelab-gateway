@@ -19,6 +19,7 @@ import { KcalFilterDialog } from './kcal-filter-dialog';
 import { KcalFilter, RecipeApi, RecipeInput, RecipeSummary, photoUrl } from './recipe-api';
 import { durationText } from './recipe-format';
 import { parseFiles, parseRecipe } from './recipe-import';
+import { unzipRecipes } from './recipe-zip';
 import { ShoppingApi } from './shopping-api';
 import { TagChange, TagCount, TagDialog } from './tag-dialog';
 
@@ -152,7 +153,7 @@ export class RecipeList {
       });
   }
 
-  /** One file opens the form with it, several are listed in a dialog and stored from there. */
+  /** A ZIP counts as the recipes in it. One recipe opens the form with it, several are listed in a dialog and stored from there. */
   protected async importFiles(input: HTMLInputElement): Promise<void> {
     const files = [...(input.files ?? [])];
     input.value = '';
@@ -161,14 +162,12 @@ export class RecipeList {
     }
     try {
       const { units } = await firstValueFrom(this.api.schema());
-      if (files.length === 1) {
-        const draft = parseRecipe(await files[0].text(), units);
+      const texts = (await Promise.all(files.map(readFile))).flat();
+      if (texts.length === 1) {
+        const draft = parseRecipe(texts[0].text, units);
         await this.router.navigate(['/rezepte/neu'], { state: { draft } });
         return;
       }
-      const texts = await Promise.all(
-        files.map(async (f) => ({ name: f.name, text: await f.text() })),
-      );
       const titles = (this.recipes() ?? []).map((r) => r.title);
       this.dialog
         .open(ImportDialog, { data: parseFiles(texts, units, titles), width: '520px' })
@@ -239,6 +238,12 @@ export class RecipeList {
     this.tags.set([]);
     this.kcal.set(null);
   }
+}
+
+async function readFile(file: File): Promise<{ name: string; text: string }[]> {
+  return /\.zip$/i.test(file.name)
+    ? unzipRecipes(new Uint8Array(await file.arrayBuffer()))
+    : [{ name: file.name, text: await file.text() }];
 }
 
 // recipes without kcal never match a kcal filter

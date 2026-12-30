@@ -17,7 +17,7 @@
         <mat-menu #newMenu="matMenu" xPosition="before">
           <a mat-menu-item routerLink="neu">Leer anlegen</a>
           <button mat-menu-item type="button" (click)="file.click()">
-            Aus Dateien importieren (.md, .txt)
+            Aus Dateien importieren (.md, .txt, .zip)
           </button>
         </mat-menu>
         <input
@@ -25,7 +25,7 @@
           hidden
           type="file"
           multiple
-          accept=".md,.txt,text/markdown,text/plain"
+          accept=".md,.txt,text/markdown,text/plain,.zip,application/zip"
           (change)="importFiles(file)"
         />
       </div>

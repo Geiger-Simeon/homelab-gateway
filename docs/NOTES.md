@@ -953,3 +953,4 @@ NetworkManager --print-config | grep autoconnect-retries-default   # 0
 
 - "Neues Rezept" → "Aus Dateien importieren" takes several files; one file still opens the form, several show a dialog and are stored directly, a form per file would be tedious
 - no new endpoint: one `POST /api/recipes` per recipe, one after the other; a failed one is named in the message and doesn't stop the rest
+- a ZIP is unpacked in the browser with `fflate` (MIT, no dependencies), the server never sees it; only `.md` and `.txt` are unpacked, the limits (100 files, 100 KB each) are checked before unpacking and keep a ZIP bomb out
