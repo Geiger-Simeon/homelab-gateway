@@ -118,6 +118,8 @@ jobs:
           mapfile -t files < <(grep -rlE '^#!/(usr/)?bin/(env )?bash|^# shellcheck shell=bash' scripts configs)
           printf '%s\n' "${files[@]}"
           shellcheck --severity=warning --external-sources --source-path=SCRIPTDIR "${files[@]}"
+      - name: version and changelog
+        run: bash scripts/release-notes.sh
       - name: homelab-status
         run: bash scripts/test-homelab-status.sh
       - name: homelab-portal-update

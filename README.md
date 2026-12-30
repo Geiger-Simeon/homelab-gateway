@@ -76,4 +76,4 @@ Running `deploy.ps1` again only applies what changed. New portal releases instal
 
 ## Status
 
-Version 1.1.0: public start page, recipe book and system status in the portal. The gateway is running on a Raspberry Pi behind the VPS with the real domain. CI runs on every pull request. Still missing for regular operation: backups and alerts (certificate expiry, availability, vulnerable packages on the hosts).
+Versions are in the [changelog](CHANGELOG.md). The gateway is running on a Raspberry Pi behind the VPS with the real domain. CI runs on every pull request. Still missing for regular operation: backups and alerts (certificate expiry, availability, vulnerable packages on the hosts).
