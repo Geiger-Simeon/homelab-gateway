@@ -72,6 +72,8 @@ The portal can be installed from the browser ("Zum Startbildschirm hinzufügen" 
 | `GET /api/me`      | signed-in users | name, email, `admin` flag                                     |
 | `GET /api/services`| signed-in users | services the user has the role for, with status               |
 | `GET /api/system`  | `portal-admin`  | parsed system status file plus `stale` flag, `403` for everyone else, `404` if the file is missing or invalid |
+| `GET /api/security` | `portal-admin` | logins (unconfirmed first), open vulnerabilities, `problems` with the sources that couldn't be checked |
+| `POST /api/security/logins/{id}/confirm` | `portal-admin` on a confirmed device | "that was me", `204`; `403` from an unconfirmed device, `404` if it doesn't exist |
 | `GET /api/recipes` | `app-rezepte`, `app-kalorien` | all recipes, sorted by title, nutrition per serving |
 | `GET /api/recipes/{id}` | `app-rezepte`, `app-kalorien` | one recipe with ingredient groups, steps, notes, `version` |
 | `GET /api/recipes/schema` | `app-rezepte`, `app-kalorien` | the fixed units and aisles with their labels |
@@ -202,3 +204,16 @@ Checks the script writes:
 The VPS sends `services` (nginx, nftables, wg-gw and failed units), `updates`, `cpu`, `memory`, `disk-system` and `uptime` with the same thresholds. On the Pi only known fields with short strings and at most 12 checks are taken over; the age is that of the file the VPS wrote (Pi clock), without a file from the last 15 minutes the VPS group has a single `vps` check (`Keine Daten seit …`, `FAIL`).
 
 A check that fails itself is left out and logged, the rest is still written (`journalctl -u homelab-status`). Example file: `backend/dev/system-status.json`.
+
+## Security files
+
+Written by `homelab-security` on the Pi (`configs/pi/usr/local/sbin/homelab-security`, runs as root) into `portal.security-dir`, decision and limits: [ADR 0032](../docs/adr/0032-collect-logins-and-vulnerabilities-on-the-pi.md).
+
+| File | Written | Content |
+|------|---------|---------|
+| `logins.json` | every minute | logins of yesterday and today, one entry per day, account, address and browser: `service` `PORTAL` or `NEXTCLOUD`, `result` `SUCCESS`, `FAILED` (wrong password) or `DENIED` (no app role, broken login) |
+| `vulnerabilities.json` | every hour | open Dependabot alerts, pending Debian security updates, Nextcloud updates; `severity` only for Dependabot |
+
+Both have `generatedAt` and `sources` with a `state` each: `OK`, `FAIL` (couldn't be checked) or `OFF` (not set up). A failed source, a missing or broken file, or one older than 10 minutes (logins) or 3 hours (vulnerabilities) shows up in `problems`.
+
+The backend takes the logins over into the table `security_login`. Successful portal logins don't come from a file: `DeviceFilter` sets the cookie `__Host-hl_device` and registers a signed-in browser without it as a new device. Failed logins are deleted after 30 days, devices stay. Example files: `backend/dev/logins.json`, `backend/dev/vulnerabilities.json`.
