@@ -127,7 +127,7 @@ NC_PHONE_REGION=${NC_PHONE_REGION:-DE}
 
 log "packages"
 setup_etckeeper
-apt-get update -q > /dev/null
+apt_run update -q
 apt_install parted wireguard nftables nginx curl bzip2 gpg jq unzip \
     php-fpm php-mysql php-gd php-curl php-mbstring php-xml php-zip php-intl php-gmp php-bcmath \
     php-apcu php-redis php-imagick mariadb-server redis-server openjdk-21-jre-headless

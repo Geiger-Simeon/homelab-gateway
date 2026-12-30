@@ -12,7 +12,7 @@ require_vars NC_DOMAIN PORTAL_DOMAIN ADMIN_USER
 
 log "packages"
 setup_etckeeper
-apt-get update -q > /dev/null
+apt_run update -q
 apt_install wireguard nftables nginx libnginx-mod-stream curl jq
 
 log "wireguard"

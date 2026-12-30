@@ -56,8 +56,23 @@ ask_secret() {
     fi
 }
 
+# apt-get that waits up to 30 minutes while unattended-upgrades or apt-daily hold a lock
+# (DPkg::Lock::Timeout doesn't cover the lock of apt-get update)
+apt_run() {
+    local err waiting=0 deadline=$((SECONDS + 1800))
+    until err=$(apt-get "$@" 2>&1 > /dev/null); do
+        if [[ $err != */lock* ]] || ((SECONDS >= deadline)); then
+            printf '%s\n' "$err" >&2
+            return 1
+        fi
+        [[ $waiting == 1 ]] || log "apt is locked, waiting for the automatic updates to finish"
+        waiting=1
+        sleep 5
+    done
+}
+
 apt_install() {
-    apt-get install -y -q "$@" > /dev/null
+    apt_run install -y -q "$@"
 }
 
 # copy a file only if it differs, returns 0 if something changed
