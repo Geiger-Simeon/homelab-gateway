@@ -1,6 +1,6 @@
 # Recipe import format
 
-"Neues Rezept" → "Aus Datei importieren" in the recipe book reads a `.md` or `.txt` file in this format and opens the form with it. Nothing is stored until the form is saved, so anything the import got wrong can be fixed there. The text below the line is meant to be handed to an AI assistant together with a recipe, so it writes the file.
+"Neues Rezept" → "Aus Dateien importieren" in the recipe book reads `.md` or `.txt` files in this format. One file opens the form with it, nothing is stored until the form is saved, so anything the import got wrong can be fixed there. Several files are listed in a dialog first (titles that already exist start unticked) and the picked ones are stored from there, without the form. The text below the line is meant to be handed to an AI assistant together with a recipe, so it writes the file.
 
 ---
 

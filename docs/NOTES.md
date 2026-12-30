@@ -948,3 +948,8 @@ NetworkManager --print-config | grep autoconnect-retries-default   # 0
 - [ ] recipe book: deploy and test on `pi-test` (checks in `Manual_Setup.md` phase 8)
 - [ ] monitoring: Nextcloud update notification, client secret expiry, rate limit counters, certificate renewal (Let's Encrypt sends no expiry mails anymore)
 - [x] CI pipeline before the go-live (#28)
+
+## Import of several recipe files (2026-12-30)
+
+- "Neues Rezept" → "Aus Dateien importieren" takes several files; one file still opens the form, several show a dialog and are stored directly, a form per file would be tedious
+- no new endpoint: one `POST /api/recipes` per recipe, one after the other; a failed one is named in the message and doesn't stop the rest

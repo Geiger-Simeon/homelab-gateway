@@ -1,5 +1,5 @@
 import { UnitOption } from './recipe-api';
-import { parseRecipe } from './recipe-import';
+import { parseFiles, parseRecipe } from './recipe-import';
 
 const UNITS: UnitOption[] = [
   { id: 'G', label: 'g', plural: 'g' },
@@ -79,5 +79,27 @@ describe('parseRecipe', () => {
 
     // then
     expect(parse).toThrow(/Titel/);
+  });
+});
+
+describe('parseFiles', () => {
+  it('keeps the good files when one is broken and marks titles that exist already', () => {
+    const files = [
+      { name: 'a.md', text: FILE },
+      { name: 'b.md', text: 'kein Rezept' },
+      { name: 'c.md', text: '# Pizza' },
+      { name: 'd.md', text: '# pizza' },
+    ];
+
+    const result = parseFiles(files, UNITS, ['linsen-curry']);
+
+    expect(result.map((f) => f.recipe?.title ?? null)).toEqual([
+      'Linsen-Curry',
+      null,
+      'Pizza',
+      'pizza',
+    ]);
+    expect(result.map((f) => f.duplicate)).toEqual([true, false, false, true]);
+    expect(result[1]).toMatchObject({ fileName: 'b.md', error: expect.stringContaining('Titel') });
   });
 });

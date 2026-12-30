@@ -76,6 +76,36 @@ export function parseRecipe(text: string, units: UnitOption[]): RecipeInput {
   return recipe;
 }
 
+export interface ImportFile {
+  fileName: string;
+  // null if the file could not be read, error says why
+  recipe: RecipeInput | null;
+  error: string | null;
+  // a stored recipe or an earlier file has the same title
+  duplicate: boolean;
+}
+
+/** Parses several files at once, a broken one doesn't stop the others. */
+export function parseFiles(
+  files: { name: string; text: string }[],
+  units: UnitOption[],
+  existingTitles: string[],
+): ImportFile[] {
+  const seen = new Set(existingTitles.map((t) => t.toLowerCase()));
+  return files.map(({ name, text }) => {
+    try {
+      const recipe = parseRecipe(text, units);
+      const title = recipe.title.toLowerCase();
+      const duplicate = seen.has(title);
+      seen.add(title);
+      return { fileName: name, recipe, error: null, duplicate };
+    } catch (e) {
+      const error = e instanceof Error ? e.message : 'Datei konnte nicht gelesen werden';
+      return { fileName: name, recipe: null, error, duplicate: false };
+    }
+  });
+}
+
 // "Portionen: 4", "Dauer: 1 Std. 20 Min.", "kcal: 520", "Tags: Vegetarisch, Einfrierbar"
 function field(recipe: RecipeInput, line: string): void {
   const m = /^([^:]+):\s*(.*)$/.exec(line);
