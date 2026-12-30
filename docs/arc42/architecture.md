@@ -231,7 +231,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 ## Build and checks
 
 - GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, shellcheck, a test for the VPS values in `homelab-status`, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
-- Dependabot: Maven, npm and Actions weekly with 7 days cooldown, security updates right away; Angular majors by hand with `ng update`
+- Dependabot: Maven, npm and Actions weekly with 7 days cooldown, security updates right away; Angular majors and TypeScript by hand with `ng update`
 - weekly job: pinned oauth2-proxy against the latest release, a failed run sends a mail
 - actions pinned to commit SHAs, workflow token read-only, no deployment from CI
 
