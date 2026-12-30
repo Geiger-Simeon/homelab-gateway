@@ -16,6 +16,13 @@ declare -A OAUTH2_PROXY_SHA256=(
     [amd64]=91b3e86d9c2de679a516e6696704e3fd1acf67e8b8f7be77b618f086f72fb1f0
     [arm64]=3593e50daa517eaa8f8d0966b95786a61a4cdf491694dc9091b8cd32daa85d56
 )
+# checks where a portal release comes from (ADR 0033)
+# sha256 of the binaries, from cosign_checksums.txt of the release
+COSIGN_VERSION=${COSIGN_VERSION:-v3.1.7}
+declare -A COSIGN_SHA256=(
+    [amd64]=51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe
+    [arm64]=c84ae4e7cf6e53144927a255cc74f160d737d916332d2e78eec681ec33b90977
+)
 PORTAL_DIST="$REPO_DIR/portal-dist"
 
 occ() { runuser -u www-data -- php "$NC_DIR/occ" "$@"; }
@@ -121,10 +128,20 @@ NC_PHONE_REGION=${NC_PHONE_REGION:-DE}
 log "packages"
 setup_etckeeper
 apt-get update -q > /dev/null
-apt_install parted wireguard nftables nginx curl bzip2 gpg jq \
+apt_install parted wireguard nftables nginx curl bzip2 gpg jq unzip \
     php-fpm php-mysql php-gd php-curl php-mbstring php-xml php-zip php-intl php-gmp php-bcmath \
     php-apcu php-redis php-imagick mariadb-server redis-server openjdk-21-jre-headless
 PHP_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
+
+log "network"
+# default on raspberry pi os, not on plain debian (vm); not installed here, a switch over ssh could cut the connection
+if systemctl is-active -q NetworkManager; then
+    if put "$REPO_DIR/configs/pi/etc/NetworkManager/conf.d/90-homelab.conf" /etc/NetworkManager/conf.d/90-homelab.conf; then
+        nmcli general reload conf
+    fi
+else
+    warn "NetworkManager not running, reconnect setting skipped"
+fi
 
 log "data disk"
 setup_data_disk
@@ -416,6 +433,11 @@ start_unit oauth2-proxy "$proxy_changed"
 log "portal"
 system_user homelab-portal
 portal_changed=0
+# not while homelab-portal-update replaces the same files, held until this script ends
+exec 9> /run/lock/homelab-portal-update.lock
+flock 9
+# homelab-portal.service calls it before every start
+put "$REPO_DIR/configs/pi/usr/local/sbin/homelab-portal-update" /usr/local/sbin/homelab-portal-update 0755 || true
 install -d -m 0750 -o root -g homelab-portal /etc/homelab-portal
 tmp=$(mktemp)
 printf 'ENTRA_TENANT_ID="%s"\nENTRA_CLIENT_ID="%s"\n' "$ENTRA_TENANT_ID" "$PORTAL_CLIENT_ID" > "$tmp"
@@ -441,7 +463,11 @@ GRANT ALL PRIVILEGES ON homelab_portal.* TO 'homelab_portal'@'localhost';
 FLUSH PRIVILEGES;
 SQL
 unset portal_db_pass
-if [[ -f $PORTAL_DIST/homelab-portal.jar ]]; then
+if [[ -f $PORTAL_DIST/homelab-portal.jar && -f /opt/homelab-portal/homelab-portal.jar ]] \
+    && newer "$(jar_version /opt/homelab-portal/homelab-portal.jar)" "$(jar_version "$PORTAL_DIST/homelab-portal.jar")"; then
+    # the pi updated itself since the last git pull on the PC, an older build may not fit the database anymore
+    warn "the portal on the pi is newer than this build, it stays; git pull on the PC first"
+elif [[ -f $PORTAL_DIST/homelab-portal.jar ]]; then
     put "$PORTAL_DIST/homelab-portal.jar" /opt/homelab-portal/homelab-portal.jar && portal_changed=1
     # BLS food table for the calorie counter, the portal imports it on start when its checksum changed
     if [[ -f $PORTAL_DIST/bls.xlsx ]]; then
@@ -464,6 +490,35 @@ fi
 # without a jar the unit would only restart in a loop
 if [[ -f /opt/homelab-portal/homelab-portal.jar ]]; then
     start_unit homelab-portal "$portal_changed"
+fi
+
+log "portal updates"
+install -d -m 0755 /var/lib/homelab-portal-update
+update_units=0
+put "$REPO_DIR/configs/pi/etc/systemd/system/homelab-portal-update.service" /etc/systemd/system/homelab-portal-update.service && update_units=1
+put "$REPO_DIR/configs/pi/etc/systemd/system/homelab-portal-update.timer" /etc/systemd/system/homelab-portal-update.timer && update_units=1
+if [[ $update_units -eq 1 ]]; then
+    systemctl daemon-reload
+fi
+# also on with an .env from before this setting, only an empty value turns it off
+PORTAL_UPDATE_REPO=${PORTAL_UPDATE_REPO-Geiger-Simeon/homelab-gateway}
+tmp=$(mktemp)
+printf 'REPO="%s"\n' "$PORTAL_UPDATE_REPO" > "$tmp"
+put "$tmp" /etc/default/homelab-portal-update || true
+rm -f "$tmp"
+if [[ -n $PORTAL_UPDATE_REPO ]]; then
+    if ! echo "${COSIGN_SHA256[$(dpkg --print-architecture)]}  /usr/local/bin/cosign" | sha256sum -c --status 2> /dev/null; then
+        log "installing cosign $COSIGN_VERSION"
+        tmp=$(mktemp)
+        curl -fsSL -o "$tmp" "https://github.com/sigstore/cosign/releases/download/$COSIGN_VERSION/cosign-linux-$(dpkg --print-architecture)"
+        echo "${COSIGN_SHA256[$(dpkg --print-architecture)]}  $tmp" | sha256sum -c --quiet || die "cosign checksum wrong"
+        install -m 0755 "$tmp" /usr/local/bin/cosign
+        rm -f "$tmp"
+    fi
+    systemctl enable -q --now homelab-portal-update.timer
+else
+    systemctl disable -q --now homelab-portal-update.timer
+    rm -f /var/lib/homelab-portal-update/status
 fi
 
 log "system status for the portal"
@@ -491,6 +546,9 @@ log "ssh"
 setup_ssh pi
 
 etckeeper_commit "setup-pi.sh"
+
+# everything is installed: portal releases made for exactly these files may come in on their own
+bash "$REPO_DIR/scripts/host-config.sh" > /var/lib/homelab-portal-update/host-config
 
 echo
 log "done"

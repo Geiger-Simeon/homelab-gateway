@@ -15,7 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Body of create and update. Only title, category and servings are required, so a recipe can be saved as
+ * Body of create and update. Only title and servings are required, so a recipe can be saved as
  * a draft and completed later.
  *
  * @param version the version the client edited, required for updates, ignored on create
@@ -23,14 +23,13 @@ import jakarta.validation.constraints.Size;
 public record RecipeInput(
         Long version,
         @NotBlank @Size(max = 120) String title,
-        @NotNull Category category,
         @Min(1) @Max(100) int servings,
         @Min(1) @Max(10_000) Integer durationMinutes,
         @Min(0) @Max(10_000) Integer kcalPerServing,
         @Min(0) @Max(1_000) Integer proteinPerServing,
         @Min(0) @Max(1_000) Integer fatPerServing,
         @Min(0) @Max(1_000) Integer carbsPerServing,
-        Set<@NotNull RecipeTag> tags,
+        @Size(max = 20) Set<@NotBlank @Size(max = 30) String> tags,
         @Size(max = 20) List<@Valid @NotNull Group> ingredientGroups,
         @Size(max = 50) List<@NotBlank @Size(max = 1000) String> steps,
         @Size(max = 20) List<@NotBlank @Size(max = 500) String> notes) {

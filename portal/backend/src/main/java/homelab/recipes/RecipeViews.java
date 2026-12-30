@@ -3,7 +3,6 @@ package homelab.recipes;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -21,18 +20,17 @@ public final class RecipeViews {
     public record Summary(
             long id,
             String title,
-            Category category,
             int servings,
             Integer durationMinutes,
             Integer kcalPerServing,
             Integer proteinPerServing,
             Integer fatPerServing,
             Integer carbsPerServing,
-            List<RecipeTag> tags,
+            List<String> tags,
             Integer photoVersion) {
 
         static Summary of(final Recipe r) {
-            return new Summary(r.id(), r.title(), r.category(), r.servings(), r.durationMinutes(),
+            return new Summary(r.id(), r.title(), r.servings(), r.durationMinutes(),
                     r.kcalPerServing(), r.proteinPerServing(), r.fatPerServing(), r.carbsPerServing(),
                     sortedTags(r), r.photoVersion());
         }
@@ -42,21 +40,20 @@ public final class RecipeViews {
             long id,
             long version,
             String title,
-            Category category,
             int servings,
             Integer durationMinutes,
             Integer kcalPerServing,
             Integer proteinPerServing,
             Integer fatPerServing,
             Integer carbsPerServing,
-            List<RecipeTag> tags,
+            List<String> tags,
             Integer photoVersion,
             List<Group> ingredientGroups,
             List<String> steps,
             List<String> notes) {
 
         static Detail of(final Recipe r) {
-            return new Detail(r.id(), r.version(), r.title(), r.category(), r.servings(), r.durationMinutes(),
+            return new Detail(r.id(), r.version(), r.title(), r.servings(), r.durationMinutes(),
                     r.kcalPerServing(), r.proteinPerServing(), r.fatPerServing(), r.carbsPerServing(),
                     sortedTags(r), r.photoVersion(), groups(r.ingredients()), List.copyOf(r.steps()),
                     List.copyOf(r.notes()));
@@ -79,21 +76,18 @@ public final class RecipeViews {
     /**
      * The fixed schema the form offers, so the frontend doesn't keep its own copy of the labels.
      */
-    public record Schema(List<Option> categories, List<Option> tags, List<UnitOption> units,
-                         List<Option> shopCategories) {
+    public record Schema(List<UnitOption> units, List<Option> shopCategories) {
 
         static Schema current() {
             return new Schema(
-                    Arrays.stream(Category.values()).map(c -> new Option(c.name(), c.label())).toList(),
-                    Arrays.stream(RecipeTag.values()).map(t -> new Option(t.name(), t.label())).toList(),
                     Arrays.stream(Unit.values())
                             .map(u -> new UnitOption(u.name(), u.label(), u.plural())).toList(),
                     Arrays.stream(ShopCategory.values()).map(c -> new Option(c.name(), c.label())).toList());
         }
     }
 
-    private static List<RecipeTag> sortedTags(final Recipe r) {
-        return r.tags().stream().sorted(Comparator.naturalOrder()).toList();
+    private static List<String> sortedTags(final Recipe r) {
+        return r.tags().stream().sorted(RecipeService.GERMAN).toList();
     }
 
     /**

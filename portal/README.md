@@ -43,7 +43,7 @@ cd portal/backend && mvn package       # -> target/homelab-portal-<version>.jar
 
 ### End-to-end tests
 
-Playwright in `e2e` ([ADR 0029](../docs/adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)): the backend in the `dev` profile, the production build behind `e2e/serve.mjs`, which stands in for nginx (portal on port 4300, start page on 4301, `/api` to 8081, headers from [`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)). Every test fails on console errors, CSP violations included. Service workers are blocked (`serviceWorkers: 'block'`), a test that needs one sets `test.use({ serviceWorkers: 'allow' })`. Desktop and mobile viewport, one worker, since all tests are the same dev user.
+Playwright in `e2e` ([ADR 0029](../docs/adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)): the backend in the `dev` profile, the production build behind `e2e/serve.mjs`, which stands in for nginx (portal on port 4300, start page on 4301, `/api` to 8081, headers from [`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)). Every test fails on console errors, CSP violations included. Desktop and mobile viewport, one worker, since all tests are the same dev user.
 
 ```bash
 cd portal/frontend && npm ci
@@ -66,7 +66,8 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `GET /api/system`  | `portal-admin`  | parsed system status file plus `stale` flag, `403` for everyone else, `404` if the file is missing or invalid |
 | `GET /api/recipes` | `app-rezepte`, `app-kalorien` | all recipes, sorted by title, nutrition per serving |
 | `GET /api/recipes/{id}` | `app-rezepte`, `app-kalorien` | one recipe with ingredient groups, steps, notes, `version` |
-| `GET /api/recipes/schema` | `app-rezepte`, `app-kalorien` | the fixed categories, tags and units with their labels |
+| `GET /api/recipes/schema` | `app-rezepte`, `app-kalorien` | the fixed units and aisles with their labels |
+| `PUT /api/recipes/tags`, `DELETE /api/recipes/tags?name=` | `app-rezepte` | renames (or merges) a tag on all recipes, removes it from all recipes |
 | `POST /api/recipes` | `app-rezepte` | creates, `201` with `Location` |
 | `PUT /api/recipes/{id}` | `app-rezepte` | replaces, body needs the `version` it was loaded with, `409` if someone saved in between |
 | `DELETE /api/recipes/{id}` | `app-rezepte` | `204`, `404` if it doesn't exist |
@@ -95,7 +96,7 @@ The frontend reloads the page once on a `401` (expired oauth2-proxy session). A 
 
 ## Database
 
-MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, one version sequence for all apps: a new script always gets the next higher version, Flyway refuses one below an applied version), Hibernate only validates it. The starting recipes are inserted once from `recipes/seed.json`; changing that file later does nothing to an existing database.
+MariaDB database `homelab_portal` on the Pi ([ADR 0025](../docs/adr/0025-build-own-apps-into-the-portal-with-mariadb.md)). Flyway creates and migrates the schema on start (`backend/src/main/resources/db/migration`, one version sequence for all apps: a new script always gets the next higher version, Flyway refuses one below an applied version), Hibernate only validates it. The starting recipes come from `recipes/seed.json` (migration 2.3): an empty database gets all of them, a database with recipes only gets the steps and notes refreshed on seed recipes nobody has edited (same title, version 0). Recipe import format: [docs/recipe-import-format.md](../docs/recipe-import-format.md).
 
 | Setting              | Comes from                                                 |
 |----------------------|------------------------------------------------------------|
@@ -164,6 +165,8 @@ Loopback bind (`server.address = 127.0.0.1`) stays as a second layer, but the re
 
 - `scripts/deploy.ps1` builds frontend and backend on the PC (`-SkipPortalBuild` takes the existing output), puts both into `portal-dist/` (git-ignored) and copies that to the Pi only
 - `scripts/setup-pi.sh` installs the jar to `/opt/homelab-portal/homelab-portal.jar` and the static files to `/var/www/portal` and `/var/www/start`, systemd unit `homelab-portal` as user `homelab-portal`
+- later versions come in without the PC: raise the version in `backend/pom.xml` and `frontend/package.json` (+ lock file) and add a short section to `CHANGELOG.md`, after the merge `release.yml` builds a signed release and `homelab-portal-update.timer` on the Pi installs it, with rollback ([ADR 0033](../docs/adr/0033-let-the-pi-install-signed-portal-releases.md))
+- migrations only add tables and columns, otherwise there is no way back without losing entries; drop or rename one release later
 - overrides for the packaged `application.yml` in `/etc/homelab-portal/application.yml`, tenant and client id in `/etc/homelab-portal/portal.env`; the system status file lives in `/var/lib/homelab-portal/`
 - logs: `journalctl -u homelab-portal`
 - setup and checks: phase 8 in [`docs/Manual_Setup.md`](../docs/Manual_Setup.md)
@@ -207,6 +210,7 @@ Checks the script writes:
 | `services` | Dienste | `Alle aktiv` or the units that are down or failed | `FAIL` if nginx, mariadb, redis, php-fpm, wg-gw, nftables, oauth2-proxy or the portal isn't active, or any unit is in `failed` (e.g. a certificate renewal) |
 | `tunnel` | WireGuard-Tunnel | `Verbunden` / `Getrennt` | `FAIL` without a handshake in the last 3 minutes |
 | `certificate` | Zertifikat | days until the first certificate in `/etc/ssl/nginx` expires, not the self-signed one for the VPS status | `WARN` below 21 days (renewal starts at 30), `FAIL` below 7 |
+| `portal` | Portal-Version | installed version and how the last update went | `FAIL` after a failed update, `WARN` if a release waits for `deploy.ps1` or GitHub wasn't reachable for a day, `INFO` after a rollback |
 | `updates` | Updates | pending packages, `Neustart nachts` if a reboot is pending | `INFO`, unattended-upgrades installs them at night |
 | `cpu` | CPU-Last | 5 min load per core | `WARN` from 80 %, `FAIL` from 100 % |
 | `temperature` | CPU-Temperatur | only where `/sys/class/thermal/thermal_zone0` exists (Pi, not the VM) | `WARN` from 70 °C, `FAIL` from 80 °C |

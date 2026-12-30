@@ -6,6 +6,8 @@ import java.util.List;
 
 import homelab.auth.UserId;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -34,11 +37,14 @@ public class RecipeController {
     private static final CacheControl PHOTO_CACHE = CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable();
 
     private final RecipeService service;
+    private final RecipeTags tags;
     private final RecipePhotos photos;
     private final KcalFilters filters;
 
-    public RecipeController(final RecipeService service, final RecipePhotos photos, final KcalFilters filters) {
+    public RecipeController(final RecipeService service, final RecipeTags tags, final RecipePhotos photos,
+                            final KcalFilters filters) {
         this.service = service;
+        this.tags = tags;
         this.photos = photos;
         this.filters = filters;
     }
@@ -73,6 +79,24 @@ public class RecipeController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable final long id) {
         return service.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+    public record TagRename(@NotBlank @Size(max = 30) String from, @NotBlank @Size(max = 30) String to) {
+    }
+
+    /**
+     * Renames a tag on all recipes, onto an existing tag it merges. The tag list itself comes from the recipes.
+     */
+    @PutMapping("/tags")
+    public ResponseEntity<Void> renameTag(@Valid @RequestBody final TagRename body) {
+        tags.rename(body.from(), body.to());
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/tags")
+    public ResponseEntity<Void> deleteTag(@RequestParam final String name) {
+        tags.delete(name);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/filters")

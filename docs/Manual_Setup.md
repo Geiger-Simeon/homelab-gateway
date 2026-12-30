@@ -429,6 +429,7 @@ Workflows in `.github/workflows/`, Dependabot in `.github/dependabot.yml` ([ADR 
 |---|---|
 | Settings → Advanced Security | dependency graph, Dependabot alerts, Dependabot security updates (grouped), secret scanning with push protection on; no CodeQL default setup, `codeql.yml` does the analysis |
 | Settings → Actions → General | only actions created by GitHub; fork pull request workflows need approval; workflow token read-only, Actions may not create or approve pull requests |
+| github.com/settings/security | MFA on, a merge to `main` reaches the Pi (phase 11) |
 | Settings → Rules → Rulesets | `main`: no deletion, no force push, pull request required, all CI and CodeQL checks required |
 | github.com/settings/notifications | failed workflows and Dependabot alerts by mail and in the GitHub app |
 
@@ -440,6 +441,23 @@ Verify:
 |---|---|---|
 | PC | `gh pr checks <PR>` | every check `pass` |
 | PC | `gh workflow run pinned-versions.yml`, then `gh run list --workflow pinned-versions.yml --limit 1` | `completed success` while setup-pi.sh pins the latest oauth2-proxy |
+
+## Phase 11: Portal updates
+
+The Pi installs new portal releases itself ([ADR 0033](adr/0033-let-the-pi-install-signed-portal-releases.md)). `deploy.ps1` sets it up, `PORTAL_UPDATE_REPO=""` in `.env` turns it off.
+
+Once after the setup, on the Pi (portal down for about a minute):
+
+```bash
+sudo homelab-portal-update test-rollback   # last line: TEST OK
+```
+
+| Command on the Pi | What it does |
+|---|---|
+| `sudo homelab-portal-update` | look for a release now instead of within 30 minutes |
+| `sudo homelab-portal-update rollback` | back to the version before, entries stay |
+| `sudo homelab-portal-update retry` | install a failed or rolled back version again |
+| `journalctl -u homelab-portal-update -n 50` | what happened |
 
 ## Open
 

@@ -1,0 +1,110 @@
+# a new version in portal/backend/pom.xml on main becomes a release, the pi installs it on its own (ADR 0033)
+# no access to the hosts from here, the pi fetches the release and checks that this file on main built it
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portal-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        run: |
+          bash scripts/release-notes.sh
+          version=$(jq -r .version portal/frontend/package.json)
+          tag=$(git ls-remote --tags origin "refs/tags/v$version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "new=$([[ -z $tag ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  # npm and maven run foreign code, so this job can't sign or publish anything
+  build:
+    needs: [version, ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # no caches in a release build, other runs can write to them
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: build
+        run: |
+          (cd portal/frontend && npm ci && npm run build)
+          (cd portal/backend && mvn -B -ntp package)
+      - name: package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir dist
+          cp "portal/backend/target/homelab-portal-$VERSION.jar" dist/homelab-portal.jar
+          cp -r portal/frontend/dist/portal/browser dist/browser
+          cp -r portal/frontend/dist/start/browser dist/start
+          jq -n --arg version "$VERSION" --arg commit "$GITHUB_SHA" --arg hostConfig "$(bash scripts/host-config.sh)" \
+            '{version: $version, commit: $commit, hostConfig: $hostConfig}' | tee dist/release.json
+          tar -czf homelab-portal.tar.gz -C dist .
+          bash scripts/release-notes.sh > notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homelab-portal
+          path: |
+            homelab-portal.tar.gz
+            notes.md
+          retention-days: 7
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: homelab-portal
+      - id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: homelab-portal.tar.gz
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" homelab-portal.tar.gz.sigstore.json
+          # the same identity the pi asks for
+          gh attestation verify homelab-portal.tar.gz --bundle homelab-portal.tar.gz.sigstore.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/heads/main"
+          gh release create "v$VERSION" homelab-portal.tar.gz homelab-portal.tar.gz.sigstore.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md

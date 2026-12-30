@@ -151,6 +151,29 @@ describe('AddDialog', () => {
     expect(names).toEqual(['Hafer-Porridge', 'Hafer Flocken']);
   });
 
+  it('given a search without results, when a food is created, then its amount is asked next', async () => {
+    // given
+    const el = await open();
+    await type(el, 'riegel');
+    http.expectOne((r) => r.url === '/api/calories/foods').flush([]);
+    await settle();
+    const own: Pick = { ...OATS, ref: '9', name: 'Riegel', source: 'CUSTOM' };
+    const dialog = fixture.debugElement.injector.get(MatDialog);
+    vi.spyOn(dialog, 'open').mockReturnValue({
+      afterClosed: () => of(own),
+    } as MatDialogRef<unknown>);
+
+    // when
+    buttons(el, '.none button')[0].click();
+    await settle();
+
+    // then
+    http.expectOne('/api/calories/foods/own').flush([own]);
+    await settle();
+    expect(el.querySelector('h2')!.textContent).toBe('Riegel');
+    expect(el.querySelector('input[type=number]')).not.toBeNull();
+  });
+
   it('given a recipe, when it is added, then name and values per portion travel with the entry', async () => {
     // given
     const el = await open();

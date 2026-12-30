@@ -26,15 +26,6 @@
             }
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Kategorie</mat-label>
-            <mat-select formControlName="category">
-              @for (c of s.categories; track c.id) {
-                <mat-option [value]="c.id">{{ c.label }}</mat-option>
-              }
-            </mat-select>
-            <mat-error>Kategorie fehlt</mat-error>
-          </mat-form-field>
-          <mat-form-field>
             <mat-label>Portionen</mat-label>
             <input matInput type="number" min="1" max="100" formControlName="servings" />
             <mat-error>1 bis 100</mat-error>
@@ -46,12 +37,32 @@
           </mat-form-field>
         </div>
 
-        <h3>Eigenschaften</h3>
-        <mat-chip-listbox multiple formControlName="tags" aria-label="Eigenschaften">
-          @for (t of s.tags; track t.id) {
-            <mat-chip-option [value]="t.id">{{ t.label }}</mat-chip-option>
-          }
-        </mat-chip-listbox>
+        <h3>Tags</h3>
+        <div class="tag-row">
+          <mat-chip-listbox multiple formControlName="tags" aria-label="Tags">
+            @for (t of tagOptions(); track t) {
+              <mat-chip-option [value]="t">{{ t }}</mat-chip-option>
+            }
+          </mat-chip-listbox>
+          <mat-form-field subscriptSizing="dynamic" class="new-tag">
+            <mat-label>Neuer Tag</mat-label>
+            <input
+              #newTag
+              matInput
+              maxlength="30"
+              (keydown.enter)="$event.preventDefault(); addTag(newTag)"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              aria-label="Tag hinzufügen"
+              (click)="addTag(newTag)"
+            >
+              <mat-icon svgIcon="add" />
+            </button>
+          </mat-form-field>
+        </div>
       </section>
 
       <section class="panel">
@@ -187,6 +198,12 @@
 
       <section class="panel">
         <h2>Zubereitung</h2>
+        <p class="hint">
+          Mengen in geschweiften Klammern rechnen mit den Portionen mit, z. B. „{{ '{' }}250 g{{
+            '}'
+          }}
+          Nudeln kochen“.
+        </p>
         <ol class="texts">
           @for (step of steps.controls; track step; let i = $index) {
             <li>

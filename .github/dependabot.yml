@@ -37,6 +37,9 @@ updates:
       # angular majors go through ng update, it migrates the code as well
       - dependency-name: "@angular/*"
         update-types: ["version-update:semver-major"]
+      # angular only accepts one typescript minor, ng update raises it as well
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: npm
     directory: /portal/e2e

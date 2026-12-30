@@ -1,19 +1,22 @@
-import { APIRequestContext, Page } from '@playwright/test';
+import { APIRequestContext, Locator, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 
 // the recipe book is shared, every test brings its own recipe with a unique title;
 // the shopping list belongs to the dev user, so it is emptied before each test
 
-async function createRecipe(request: APIRequestContext, title: string): Promise<number> {
+async function createRecipe(
+  request: APIRequestContext,
+  title: string,
+  tags: string[] = [],
+): Promise<number> {
   const response = await request.post('/api/recipes', {
     data: {
       title,
-      category: 'HAUPTGERICHT',
       servings: 2,
       kcalPerServing: 600,
       proteinPerServing: 40,
-      tags: ['VEGETARISCH'],
+      tags,
       ingredientGroups: [
         {
           ingredients: [
@@ -38,6 +41,10 @@ async function select(page: Page, label: string, option: string): Promise<void> 
   await expect(combobox).toHaveAttribute('aria-expanded', 'false');
 }
 
+function values(fields: Locator): Promise<string[]> {
+  return fields.evaluateAll((all) => all.map((f) => (f as HTMLInputElement).value));
+}
+
 function uniqueTitle(name: string): string {
   return `E2E ${name} ${Date.now()}`;
 }
@@ -54,7 +61,6 @@ test.describe('recipe book', () => {
 
     // when
     await page.getByRole('textbox', { name: 'Titel' }).fill(title);
-    await select(page, 'Kategorie', 'Snack');
     await page.getByRole('spinbutton', { name: 'Menge' }).fill('150');
     await select(page, 'Einheit', 'g');
     await page.getByRole('textbox', { name: 'Zutat' }).fill('Magerquark');
@@ -149,6 +155,64 @@ test.describe('recipe book', () => {
     const photo = page.getByRole('img', { name: `Foto: ${title}` });
     await expect(photo).toBeVisible();
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+  });
+
+  test('given a markdown file, when it is imported and saved, then step amounts scale', async ({
+    page,
+  }) => {
+    // given
+    const title = uniqueTitle('Import');
+    const markdown = [
+      `# ${title}`,
+      'Portionen: 2',
+      '## Zutaten',
+      '- 200 g Linsen',
+      '## Zubereitung',
+      '1. {200 g} Linsen kochen.',
+    ].join('\n');
+    await page.goto('/rezepte');
+
+    // when
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'rezept.md',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from(markdown),
+    });
+    await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveValue(title);
+    await page.getByRole('button', { name: 'Speichern' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await page.getByRole('button', { name: 'Eine Portion mehr' }).click();
+
+    // then
+    await expect(
+      page.getByRole('listitem').filter({ hasText: /300 g\s*Linsen kochen/ }),
+    ).toBeVisible();
+  });
+
+  test('given a tag, when it is renamed, then the list filters by the new name', async ({
+    page,
+    request,
+  }) => {
+    // given
+    const title = uniqueTitle('Tags');
+    const tag = `Alt ${Date.now()}`;
+    const renamed = `Neu ${Date.now()}`;
+    await createRecipe(request, title, [tag]);
+    await page.goto('/rezepte');
+
+    // when
+    await page.getByRole('button', { name: 'Tags bearbeiten' }).click();
+    const dialog = page.getByRole('dialog');
+    // the fields are labelled with the number of recipes, only the value tells the tags apart
+    const fields = dialog.getByRole('textbox');
+    await expect.poll(() => values(fields)).toContain(tag);
+    await fields.nth((await values(fields)).indexOf(tag)).fill(renamed);
+    await dialog.getByRole('button', { name: 'Speichern' }).click();
+    await page.getByRole('option', { name: renamed }).click();
+
+    // then
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([title]);
+    await expect(page.getByRole('option', { name: tag })).toHaveCount(0);
   });
 
   test('given a recipe, when it is deleted, then the list no longer has it', async ({

@@ -13,12 +13,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RecipeService {
 
-    private static final Comparator<String> GERMAN = Collator.getInstance(Locale.GERMAN)::compare;
+    static final Comparator<String> GERMAN = Collator.getInstance(Locale.GERMAN)::compare;
 
     private final RecipeRepository repository;
+    private final RecipeTags tags;
 
-    public RecipeService(final RecipeRepository repository) {
+    public RecipeService(final RecipeRepository repository, final RecipeTags tags) {
         this.repository = repository;
+        this.tags = tags;
     }
 
     @Transactional(readOnly = true)
@@ -37,7 +39,7 @@ public class RecipeService {
     @Transactional
     public RecipeViews.Detail create(final RecipeInput input) {
         final Recipe recipe = new Recipe();
-        recipe.apply(input);
+        recipe.apply(input, tags.canonical(input.tags()));
         return RecipeViews.Detail.of(repository.saveAndFlush(recipe));
     }
 
@@ -51,7 +53,7 @@ public class RecipeService {
             if (input.version() == null || input.version() != recipe.version()) {
                 throw new ObjectOptimisticLockingFailureException(Recipe.class, id);
             }
-            recipe.apply(input);
+            recipe.apply(input, tags.canonical(input.tags()));
             return RecipeViews.Detail.of(repository.saveAndFlush(recipe));
         });
     }

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -9,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import {
   AbstractControl,
   FormArray,
@@ -30,15 +32,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 
-import {
-  Category,
-  IngredientGroup,
-  IngredientLine,
-  Recipe,
-  RecipeApi,
-  RecipeInput,
-  RecipeTag,
-} from './recipe-api';
+import { IngredientGroup, IngredientLine, Recipe, RecipeApi, RecipeInput } from './recipe-api';
 
 type LineForm = FormGroup<{
   amount: FormControl<number | null>;
@@ -112,7 +106,6 @@ export class RecipeForm {
 
   protected readonly form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(120)]],
-    category: this.fb.control<Category | null>(null, Validators.required),
     servings: this.fb.control<number | null>(4, [
       Validators.required,
       Validators.min(1),
@@ -135,13 +128,36 @@ export class RecipeForm {
       Validators.min(0),
       Validators.max(1_000),
     ]),
-    tags: this.fb.control<RecipeTag[]>([]),
+    tags: this.fb.control<string[]>([]),
     ingredientGroups: this.fb.array<GroupForm>([this.group()]),
     steps: this.fb.array<FormControl<string>>([this.text(1000)]),
     notes: this.fb.array<FormControl<string>>([]),
   });
 
+  // tags of all recipes plus new ones typed here, so a tag is picked instead of retyped
+  private readonly existingTags = toSignal(
+    this.api.list().pipe(map((l) => l.flatMap((r) => r.tags))),
+    {
+      initialValue: [],
+    },
+  );
+  private readonly addedTags = signal<string[]>([]);
+  protected readonly tagOptions = computed(() =>
+    [...new Set([...this.existingTags(), ...this.addedTags(), ...this.formTags()])].sort((a, b) =>
+      a.localeCompare(b, 'de'),
+    ),
+  );
+  private readonly formTags = toSignal(this.form.controls.tags.valueChanges, { initialValue: [] });
+
   constructor() {
+    // file import from the recipe list, see parseRecipe
+    const draft = this.router.currentNavigation()?.extras.state?.['draft'] as
+      RecipeInput | undefined;
+    if (draft) {
+      this.fill({ ...draft, id: 0, version: 0, photoVersion: null });
+      this.version = undefined;
+      this.form.markAsDirty();
+    }
     effect(() => {
       const id = this.id();
       if (id !== undefined) {
@@ -182,6 +198,21 @@ export class RecipeForm {
     });
   }
 
+  protected addTag(input: HTMLInputElement): void {
+    const name = input.value.trim();
+    input.value = '';
+    if (!name) {
+      return;
+    }
+    const existing = this.tagOptions().find((t) => t.toLowerCase() === name.toLowerCase()) ?? name;
+    this.addedTags.update((t) => [...t, existing]);
+    const tags = this.form.controls.tags;
+    if (!tags.value.includes(existing)) {
+      tags.setValue([...tags.value, existing]);
+      tags.markAsDirty();
+    }
+  }
+
   private fill(r: Recipe): void {
     this.version = r.version;
     this.groups.clear();
@@ -194,7 +225,6 @@ export class RecipeForm {
     r.notes.forEach((n) => this.notes.push(this.text(500, n)));
     this.form.patchValue({
       title: r.title,
-      category: r.category,
       servings: r.servings,
       durationMinutes: r.durationMinutes,
       kcalPerServing: r.kcalPerServing,
@@ -321,7 +351,7 @@ export class RecipeForm {
     }
   }
 
-  // category and servings are set once the form is valid; the server strips the text fields
+  // servings is set once the form is valid; the server strips the text fields
   private body(): RecipeInput {
     return { ...this.form.getRawValue(), version: this.version } as RecipeInput;
   }

@@ -216,8 +216,8 @@ export class AddDialog {
       )
       .subscribe((r) => {
         this.loadOwn();
-        if (r !== 'deleted' && draft?.barcode) {
-          // scanned and just created: go straight to the amount
+        if (r !== 'deleted' && draft) {
+          // scanned or searched and just created: go straight to the amount
           this.pick(r);
         }
       });

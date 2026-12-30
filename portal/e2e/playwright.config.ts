@@ -7,7 +7,7 @@ const ci = !!process.env.CI;
 // backend and builds the frontend in steps of their own, so a build error isn't a start timeout
 export default defineConfig({
   testDir: './tests',
-  // one worker: every test is the same dev user with one shopping list and one calorie diary
+  // one worker: every test is the same dev user with one shopping list
   workers: 1,
   forbidOnly: ci,
   retries: ci ? 1 : 0,
@@ -18,8 +18,6 @@ export default defineConfig({
     timezoneId: 'Europe/Berlin',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    // no service worker answers instead of serve.mjs, the tests see the network
-    serviceWorkers: 'block',
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
