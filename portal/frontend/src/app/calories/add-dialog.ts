@@ -204,8 +204,8 @@ export class AddDialog {
       )
       .subscribe((r) => {
         this.loadOwn();
-        if (r !== 'deleted' && barcode) {
-          // scanned and just created: go straight to the amount
+        if (r !== 'deleted' && !food && (barcode || this.query().trim())) {
+          // scanned or searched and just created: go straight to the amount
           this.pick(r);
         }
       });

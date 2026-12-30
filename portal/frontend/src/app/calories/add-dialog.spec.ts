@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { registerIcons } from '../core/icons';
@@ -130,6 +131,29 @@ describe('AddDialog', () => {
       b.querySelector('.pick-name')?.firstChild?.textContent?.trim(),
     );
     expect(names).toEqual(['Hafer-Porridge', 'Hafer Flocken']);
+  });
+
+  it('given a search without results, when a food is created, then its amount is asked next', async () => {
+    // given
+    const el = await open();
+    await type(el, 'riegel');
+    http.expectOne((r) => r.url === '/api/calories/foods').flush([]);
+    await settle();
+    const own: Pick = { ...OATS, ref: '9', name: 'Riegel', source: 'CUSTOM' };
+    const dialog = fixture.debugElement.injector.get(MatDialog);
+    vi.spyOn(dialog, 'open').mockReturnValue({
+      afterClosed: () => of(own),
+    } as MatDialogRef<unknown>);
+
+    // when
+    buttons(el, '.none button')[0].click();
+    await settle();
+
+    // then
+    http.expectOne('/api/calories/foods/own').flush([own]);
+    await settle();
+    expect(el.querySelector('h2')!.textContent).toBe('Riegel');
+    expect(el.querySelector('input[type=number]')).not.toBeNull();
   });
 
   it('given a recipe, when it is added, then name and values per portion travel with the entry', async () => {
