@@ -222,6 +222,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 ## Updates and monitoring
 
 - Debian packages: unattended-upgrades on both hosts, Debian default origins (security and point releases), on the Pi also the Raspberry Pi repository, reboot if needed at 04:00 (VPS) and 04:30 (Pi), [ADR 0016](../adr/0016-install-updates-automatically-with-a-nightly-reboot.md)
+- network on the Pi: NetworkManager retries the connection without a limit (`90-homelab.conf`), so the Pi comes back when the router starts later than the Pi after a power cut
 - Nextcloud background jobs: systemd timer `nextcloud-cron.timer`, every 5 minutes
 - system status for `portal-admin`: `homelab-status.timer` on both hosts every 5 minutes, shown in the portal grouped by host; no alerts, only visible when the portal is open
 - Nextcloud: not installed through apt, updated by hand with the built-in updater after a snapshot / backup; `occ update:check` and the update notification in the admin UI show new versions
@@ -230,8 +231,8 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 
 ## Build and checks
 
-- GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, shellcheck, a test for the VPS values in `homelab-status`, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
-- Dependabot: Maven, npm and Actions weekly with 7 days cooldown, security updates right away; Angular majors by hand with `ng update`
+- GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, end-to-end tests with Playwright against the `dev` profile and the production build with the CSP of the Pi ([ADR 0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)), shellcheck, a test for the VPS values in `homelab-status`, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
+- Dependabot: Maven, npm (frontend and e2e) and Actions weekly with 7 days cooldown, security updates right away; Angular majors and TypeScript by hand with `ng update`
 - weekly job: pinned oauth2-proxy against the latest release, a failed run sends a mail
 - actions pinned to commit SHAs, workflow token read-only, no deployment from CI
 
@@ -266,70 +267,4 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md) | Public start page on the bare domain | accepted |
 | [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted, tags replaced by 0031 |
 | [0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md) | VPS status pushed to the Pi through the tunnel | accepted |
-| [0027](../adr/0027-calorie-counter-with-bls-data-and-entry-snapshots.md) | Calorie counter with BLS data and entry snapshots | accepted |
-| [0031](../adr/0031-use-free-tags-in-the-recipe-book.md) | Free tags in the recipe book | accepted |
-
-# 10. Quality Requirements
-
-## Quality Scenarios
-
-| Goal            | Scenario                                                                 | Expected result                               |
-|-----------------|--------------------------------------------------------------------------|-----------------------------------------------|
-| Confidentiality | the VPS is compromised                                                   | attacker sees only encrypted TLS              |
-| Isolation       | an attacker on the VPS scans the tunnel                                  | only the reverse proxy port on the Pi answers |
-| Isolation       | something on the Pi opens a connection to the VPS through the tunnel     | dropped by the VPS firewall                   |
-| Isolation       | a scanner connects to the VPS IP without or with an unknown hostname     | closed on the VPS, nothing reaches the Pi     |
-| Access control  | an attacker tries passwords against the login                            | brute force protection on the Pi throttles by the real client IP (PROXY protocol) |
-| Access control  | an unassigned Entra user tries to log in                                 | rejected by Entra (AADSTS50105)               |
-| Access control  | the Global Admin tries to log in                                         | passes Entra, rejected by Nextcloud (no app role) |
-| Access control  | an app password is revoked                                               | next WebDAV request gets 401                  |
-| Access control  | a user is disabled in Nextcloud after the Entra assignment was removed   | existing app passwords get 401                |
-| Access control  | the local admin password leaks                                           | login still needs the TOTP code               |
-| Access control  | someone tries SSH passwords on the VPS                                   | no password login, new connections limited to 5/min after a burst of 10 |
-| Availability    | a scanner opens many connections to 443                                  | from 50 new connections in a burst, SYNs are dropped; at most 30 open connections per IP |
-| Availability    | the VPS reboots                                                          | tunnel is back within ~25 s without manual work |
-
-# 11. Risks and Technical Debts
-
-| Risk                                                                 | Mitigation                                                                  |
-|----------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| pre-auth vulnerability in the reverse proxy or Nextcloud is reachable from the internet | updates, rate limits, brute force protection, monitoring |
-| compromised VPS requests its own certificate for the domain           | CAA record limited to Let's Encrypt and `dns-01`, the VPS has no DNS access; certificate transparency monitoring (open) |
-| Global Admins bypass "assignment required" in Entra                   | admin account only for management, 2-step verification; Nextcloud rejects users without an `nc-` app role ([ADR 0013](../adr/0013-restrict-the-nextcloud-login-to-users-with-an-app-role.md)) |
-| access removed in Entra, but existing app passwords keep working (groups only update at an OIDC login), confirmed in a test | remove the Entra assignment and `occ user:disable` the user, or revoke the app passwords with `occ user:auth-tokens:delete` |
-| local admin login stays reachable via `/login?direct=1`              | strong password, brute force protection, TOTP enforced ([ADR 0015](../adr/0015-enforce-2fa-only-for-the-local-admin.md)) |
-| Azure for Students ends after studying; tenant without subscription isn't officially guaranteed | no Azure resources in the subscription; fallback Auth0, migration only affects the login layer |
-| client secrets of the Nextcloud and the portal app expire, login breaks | expiry dates in the password manager, calendar reminder 4 weeks ahead; later monitoring |
-| oauth2-proxy is a pinned binary, not updated by unattended-upgrades   | weekly CI job fails when a newer release is out, then bump version and hash in `setup-pi.sh`; listens on loopback only |
-| certificate renewal fails unnoticed, Let's Encrypt sends no expiry mails anymore | daily timer, renewal 30 days ahead, `journalctl -u homelab-cert`, days left in the portal system panel (`WARN` below 21); later monitoring |
-| deSEC, or the NS/CNAME records for it at netcup, break                | renewal fails as above; records in `Manual_Setup.md` phase 9 |
-| no backup of the Pi (databases `nextcloud` and `homelab_portal`, config, data) | files are synced to the PC; backup concept (open) |
-| Nextcloud isn't updated by unattended-upgrades                         | `occ update:check`, update notification in the admin UI, documented update path; later monitoring |
-| a nightly automatic reboot leaves a host down                          | snapshots in testing; uptime monitoring outside the Pi (open) |
-| several users behind one IP (CGNAT, office) share the rate limits     | limits far above browser and desktop client needs, counters show drops |
-| only one Global Admin, lockout if the account is lost                 | recovery code stored safely                                                |
-| public share links in Nextcloud work without login                    | password and expiry date (7 days) enforced, no public upload               |
-| VM IPs come from DHCP, a changed IP breaks the tunnel endpoint in testing | fixed leases in the router (open)                                      |
-| Docker on the Pi turns on forwarding and routes published ports through the forward chain, past the input rules | not relevant, Nextcloud runs natively without Docker (phase 5) |
-| SSH on the real VPS is reachable from the internet                    | key only, no root, `AllowUsers`, rate limit (applied) |
-| whoever reaches port 443 on the Pi can fake the client IP in the PROXY header | firewall allows 443 only from `10.99.0.1`; reverse proxy trusts the header only from there |
-| SNI filter is no access control, the domain becomes public via certificate transparency | only meant to cut scanner noise, login and updates on the Pi remain the real protection |
-| portal API, reachable directly on the Pi, could be called by another process without the auth proxy | API validates the Entra ID token forwarded by oauth2-proxy (issuer, `aud`, signature) in Spring Security, loopback bind stays as a second layer ([ADR 0018](../adr/0018-validate-the-entra-id-token-in-the-portal-api.md)) |
-| Entra ID tokens expire after about one hour, the portal API would start returning 401 | oauth2-proxy `cookie_refresh` is shorter than the token lifetime so a new token is fetched in the background ([ADR 0018](../adr/0018-validate-the-entra-id-token-in-the-portal-api.md)) |
-| a compromised GitHub Action or dependency runs in the CI | actions pinned to commit SHAs, read-only token, no secrets or host access in the CI, Dependabot cooldown of 7 days |
-| an update passes the CI but breaks something the tests don't cover | Dependabot pull requests merged by hand, deploy to the test VMs first |
-
-# 12. Glossary
-
-| Term             | Definition                                                                         |
-|------------------|------------------------------------------------------------------------------------|
-| CGNAT            | carrier-grade NAT, the provider shares one public IPv4 between customers           |
-| TLS passthrough  | proxy forwards TLS without decrypting it, routing based on the SNI                 |
-| OIDC             | OpenID Connect, login protocol on top of OAuth 2.0                                 |
-| Assignment required | Entra setting: only users assigned to the app can sign in                       |
-| ADR              | architecture decision record                                                       |
-| SNI              | server name indication, hostname sent unencrypted in the TLS ClientHello           |
-| PROXY protocol   | header in front of a forwarded TCP connection that carries the original client and server address |
-| App role         | role defined in an Entra app registration, assigned per user, sent in the `roles` claim |
-| Login Flow v2    | Nextcloud login for clients: the browser handles the login, the client receives an app password |
-| App password     | Nextcloud token for clients and WebDAV, independent of the identity provider       |
+| [0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md) | End-to-end tests with Playwright against the dev profile | accepted |

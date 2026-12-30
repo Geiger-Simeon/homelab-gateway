@@ -20,7 +20,7 @@ The portal (Spring Boot, Angular) and the setup scripts change often, and their 
 
 - GitHub Actions on GitHub-hosted runners, on every pull request and on `main`: backend `mvn verify`, frontend tests and build, shellcheck, PSScriptAnalyzer, gitleaks over the whole history, dependency review
 - CodeQL for Java, TypeScript and the workflow files, also weekly
-- Dependabot for Maven, npm and Actions, weekly with a 7 day cooldown, minor and patch grouped; Angular majors by hand with `ng update`; security updates right away
+- Dependabot for Maven, npm and Actions, weekly with a 7 day cooldown, minor and patch grouped; Angular majors and TypeScript by hand with `ng update`; security updates right away
 - a weekly job compares the pinned oauth2-proxy with the latest release
 - actions pinned to commit SHAs, workflow token read-only, no credentials left in the checkout, gitleaks as a checksummed binary instead of an action
 - no deployment from CI: GitHub gets no access to the hosts, deploying stays `deploy.ps1` from the PC
