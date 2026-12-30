@@ -126,6 +126,16 @@ apt_install parted wireguard nftables nginx curl bzip2 gpg jq \
     php-apcu php-redis php-imagick mariadb-server redis-server openjdk-21-jre-headless
 PHP_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
 
+log "network"
+# default on raspberry pi os, not on plain debian (vm); not installed here, a switch over ssh could cut the connection
+if systemctl is-active -q NetworkManager; then
+    if put "$REPO_DIR/configs/pi/etc/NetworkManager/conf.d/90-homelab.conf" /etc/NetworkManager/conf.d/90-homelab.conf; then
+        nmcli general reload conf
+    fi
+else
+    warn "NetworkManager not running, reconnect setting skipped"
+fi
+
 log "data disk"
 setup_data_disk
 

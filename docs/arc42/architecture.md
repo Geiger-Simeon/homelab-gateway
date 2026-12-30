@@ -222,6 +222,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 ## Updates and monitoring
 
 - Debian packages: unattended-upgrades on both hosts, Debian default origins (security and point releases), on the Pi also the Raspberry Pi repository, reboot if needed at 04:00 (VPS) and 04:30 (Pi), [ADR 0016](../adr/0016-install-updates-automatically-with-a-nightly-reboot.md)
+- network on the Pi: NetworkManager retries the connection without a limit (`90-homelab.conf`), so the Pi comes back when the router starts later than the Pi after a power cut
 - Nextcloud background jobs: systemd timer `nextcloud-cron.timer`, every 5 minutes
 - system status for `portal-admin`: `homelab-status.timer` on both hosts every 5 minutes, shown in the portal grouped by host; no alerts, only visible when the portal is open
 - logins from unknown devices, failed logins and open vulnerabilities: collected on the Pi for `/api/security`, no notification yet ([ADR 0032](../adr/0032-collect-logins-and-vulnerabilities-on-the-pi.md))
@@ -232,7 +233,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 ## Build and checks
 
 - GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, shellcheck, tests for `homelab-status` (VPS values) and `homelab-security`, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
-- Dependabot: Maven, npm and Actions weekly with 7 days cooldown, security updates right away; Angular majors by hand with `ng update`
+- Dependabot: Maven, npm and Actions weekly with 7 days cooldown, security updates right away; Angular majors and TypeScript by hand with `ng update`
 - weekly job: pinned oauth2-proxy against the latest release, a failed run sends a mail
 - actions pinned to commit SHAs, workflow token read-only, no deployment from CI
 
