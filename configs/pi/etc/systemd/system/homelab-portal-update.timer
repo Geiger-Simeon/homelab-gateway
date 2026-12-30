@@ -1,0 +1,11 @@
+# /etc/systemd/system/homelab-portal-update.timer on the pi, written by setup-pi.sh
+[Unit]
+Description=check for a new portal release every 30 minutes
+
+[Timer]
+# not at night, the pi reboots at 04:30
+OnCalendar=*-*-* 05..23:10/30
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

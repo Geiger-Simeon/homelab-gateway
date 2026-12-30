@@ -14,6 +14,8 @@ DATA_DIR=${DATA_DIR:-/mnt/data}
 STATUS_FILE=${STATUS_FILE:-/var/lib/homelab-portal/system-status.json}
 # written by nginx on the pi when the vps sends its values
 VPS_FILE=${VPS_FILE:-/var/lib/homelab-status/vps.json}
+# written by homelab-portal-update on the pi, "state|text"
+PORTAL_UPDATE_FILE=${PORTAL_UPDATE_FILE:-/var/lib/homelab-portal-update/status}
 # older than this and the vps values are replaced by one FAIL check
 VPS_MAX_AGE=900
 PI_TUNNEL_IP=10.99.0.2
@@ -92,6 +94,19 @@ check_tunnel() {
     else
         add tunnel WireGuard-Tunnel Getrennt FAIL
     fi
+}
+
+# version of the portal and how its last update went, no line while updates are off
+check_portal() {
+    local state value
+    [[ -f $PORTAL_UPDATE_FILE ]] || return 0
+    IFS='|' read -r state value < "$PORTAL_UPDATE_FILE"
+    # touched by every check that reached github
+    if (($(date +%s) - $(stat -c %Y "$PORTAL_UPDATE_FILE") > 86400)); then
+        value+=", keine Prüfung seit $(date -r "$PORTAL_UPDATE_FILE" '+%d.%m.')"
+        [[ $state == FAIL ]] || state=WARN
+    fi
+    add portal Portal-Version "$value" "$state"
 }
 
 check_certificate() {
@@ -218,6 +233,7 @@ run check_units
 [[ $HOST == pi ]] && run check_tunnel
 [[ $HOST == pi ]] && run check_certificate
 run check_updates
+[[ $HOST == pi ]] && run check_portal
 run check_cpu
 run check_memory
 run check_disk disk-system Systemlaufwerk /

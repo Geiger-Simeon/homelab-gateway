@@ -979,4 +979,5 @@ NetworkManager --print-config | grep autoconnect-retries-default   # 0
 - [ ] calorie counter: deploy with the real BLS file and test on `pi-test` (import time and memory, checks in `Manual_Setup.md` phase 8)
 - [ ] calorie counter: meal photo analysis (button is a placeholder)
 - [ ] monitoring: Nextcloud update notification, client secret expiry, rate limit counters, certificate renewal (Let's Encrypt sends no expiry mails anymore)
+- [ ] portal updates: `test-rollback` and the first real release on the Pi (`Manual_Setup.md` phase 11)
 - [x] CI pipeline before the go-live (#28)

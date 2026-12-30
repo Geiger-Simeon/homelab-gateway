@@ -65,7 +65,7 @@ Then:
 3. answer the prompts: sudo passwords, database and Nextcloud admin password, the Entra client secrets, the deSEC token
 4. set up TOTP for the local Nextcloud admin at `https://cloud.<domain>/login?direct=1`
 
-Running `deploy.ps1` again only applies what changed. With `ACME_DOMAIN` left empty, the Pi gets self-signed certificates, which is enough for a test with `.test` names in the hosts file.
+Running `deploy.ps1` again only applies what changed. New portal releases install themselves on the Pi, signed by the release workflow, with a database dump and automatic rollback ([ADR 0033](docs/adr/0033-let-the-pi-install-signed-portal-releases.md)); a fork sets `PORTAL_UPDATE_REPO`. With `ACME_DOMAIN` left empty, the Pi gets self-signed certificates, which is enough for a test with `.test` names in the hosts file.
 
 ## Documentation
 
@@ -76,4 +76,4 @@ Running `deploy.ps1` again only applies what changed. With `ACME_DOMAIN` left em
 
 ## Status
 
-Version 1.1.0: public start page, recipe book and system status in the portal. The gateway is running on a Raspberry Pi behind the VPS with the real domain. CI runs on every pull request. Still missing for regular operation: backups and alerts (certificate expiry, availability, vulnerable packages on the hosts).
+Versions are in the [changelog](CHANGELOG.md). The gateway is running on a Raspberry Pi behind the VPS with the real domain. CI runs on every pull request. Still missing for regular operation: backups and alerts (certificate expiry, availability, vulnerable packages on the hosts).

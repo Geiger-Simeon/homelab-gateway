@@ -1,4 +1,4 @@
-# weekly: is the oauth2-proxy pinned in setup-pi.sh still the latest release?
+# weekly: are oauth2-proxy and cosign pinned in setup-pi.sh still the latest releases?
 # a failed scheduled run sends a mail, that's the reminder
 name: pinned-versions
 
@@ -12,9 +12,16 @@ permissions:
   contents: read
 
 jobs:
-  oauth2-proxy:
+  pinned:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: oauth2-proxy, var: OAUTH2_PROXY_VERSION, repo: oauth2-proxy/oauth2-proxy}
+          - {name: cosign, var: COSIGN_VERSION, repo: sigstore/cosign}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,15 +29,17 @@ jobs:
       - name: compare with the latest release
         env:
           GH_TOKEN: ${{ github.token }}
+          VAR: ${{ matrix.var }}
+          REPO: ${{ matrix.repo }}
         run: |
-          pinned=$(sed -nE 's/^OAUTH2_PROXY_VERSION=\$\{OAUTH2_PROXY_VERSION:-(v[0-9.]+)\}$/\1/p' scripts/setup-pi.sh)
-          latest=$(gh api repos/oauth2-proxy/oauth2-proxy/releases/latest --jq .tag_name)
+          pinned=$(sed -nE "s/^$VAR=\\$\{$VAR:-(v[0-9.]+)\}\$/\1/p" scripts/setup-pi.sh)
+          latest=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
           echo "pinned: ${pinned:-?}, latest: $latest"
           if [[ -z $pinned ]]; then
-            echo "::error::OAUTH2_PROXY_VERSION not found in scripts/setup-pi.sh"
+            echo "::error::$VAR not found in scripts/setup-pi.sh"
             exit 1
           fi
           if [[ $pinned != "$latest" ]]; then
-            echo "::error::oauth2-proxy $latest is out, setup-pi.sh pins $pinned (bump version and sha256)"
+            echo "::error::$REPO $latest is out, setup-pi.sh pins $pinned (bump version and sha256)"
             exit 1
           fi

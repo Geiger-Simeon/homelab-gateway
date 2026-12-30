@@ -4,7 +4,7 @@ Date: 2026-11-26
 
 ## Status
 
-Accepted
+Accepted; the portal is no longer deployed with `deploy.ps1` only, see [33. Let the Pi install signed portal releases](0033-let-the-pi-install-signed-portal-releases.md)
 
 ## Context
 
