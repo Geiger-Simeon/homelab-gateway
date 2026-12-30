@@ -1,6 +1,6 @@
 # Recipe import format
 
-"Neues Rezept" → "Aus Datei importieren" in the recipe book reads a `.md` or `.txt` file in this format and opens the form with it. Nothing is stored until the form is saved, so anything the import got wrong can be fixed there. The text below the line is meant to be handed to an AI assistant together with a recipe, so it writes the file.
+"Neues Rezept" → "Aus Dateien importieren" in the recipe book reads `.md` or `.txt` files in this format. One file opens the form with it, nothing is stored until the form is saved. Several files, or a ZIP with several, are listed in a dialog and the ticked ones are stored directly; titles that already exist start unticked. A ZIP may hold up to 100 recipes of 100 KB each, other file types in it are ignored. The text below the line is meant to be handed to an AI assistant together with a recipe, so it writes the file.
 
 ---
 

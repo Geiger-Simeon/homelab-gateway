@@ -1,5 +1,13 @@
 import { IngredientLine, UnitOption } from './recipe-api';
-import { amountText, durationText, parseAmount, scaleLine, stepParts } from './recipe-format';
+import {
+  amountInput,
+  amountText,
+  durationText,
+  parseAmount,
+  readAmountInput,
+  scaleLine,
+  stepParts,
+} from './recipe-format';
 
 const UNITS: UnitOption[] = [
   { id: 'G', label: 'g', plural: 'g' },
@@ -215,5 +223,29 @@ describe('stepParts', () => {
     // then
     expect(parts.map((p) => p.text).join('')).toBe('Mit etwas Salz abschmecken.');
     expect(parts.some((p) => p.amount)).toBe(false);
+  });
+});
+
+describe('amount input', () => {
+  it('given amounts, when shown in an input field, then they stay in their own unit', () => {
+    expect(amountInput(265, null, 'G')).toBe('265');
+    expect(amountInput(1200, null, 'G')).toBe('1200');
+    expect(amountInput(176.67, null, 'G')).toBe('175');
+    expect(amountInput(0.5, null, 'TL')).toBe('0,5');
+    expect(amountInput(1, 2, 'ZEHE')).toBe('1-2');
+    expect(amountInput(null, null, null)).toBe('');
+  });
+
+  it('given a typed amount, when read, then comma, point, fraction and range work', () => {
+    expect(readAmountInput(' 1,5 ')).toEqual({ amount: 1.5, amountMax: null });
+    expect(readAmountInput('1.5')).toEqual({ amount: 1.5, amountMax: null });
+    expect(readAmountInput('½')).toEqual({ amount: 0.5, amountMax: null });
+    expect(readAmountInput('1-2')).toEqual({ amount: 1, amountMax: 2 });
+  });
+
+  it('given text that is no usable amount, when read, then there is none', () => {
+    for (const text of ['', '0', '-1', 'abc', '2 kg', '2-1', '0,001', '123456789']) {
+      expect(readAmountInput(text), text).toBeNull();
+    }
   });
 });

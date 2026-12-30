@@ -232,8 +232,8 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 
 ## Build and checks
 
-- GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, shellcheck, tests for `homelab-status` (VPS values) and `homelab-security`, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
-- Dependabot: Maven, npm and Actions weekly with 7 days cooldown, security updates right away; Angular majors and TypeScript by hand with `ng update`
+- GitHub Actions on every pull request and on `main` ([ADR 0022](../adr/0022-run-checks-in-github-actions-without-deploy-access.md)): backend `mvn verify`, frontend tests and build, end-to-end tests with Playwright against the `dev` profile and the production build with the CSP of the Pi ([ADR 0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)), shellcheck, tests for `homelab-status` (VPS values) and `homelab-security`, PSScriptAnalyzer, gitleaks over the whole history, dependency review, CodeQL for Java, TypeScript and the workflows
+- Dependabot: Maven, npm (frontend and e2e) and Actions weekly with 7 days cooldown, security updates right away; Angular majors and TypeScript by hand with `ng update`
 - weekly job: pinned oauth2-proxy against the latest release, a failed run sends a mail
 - actions pinned to commit SHAs, workflow token read-only, no deployment from CI
 
@@ -268,6 +268,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](../adr/), with context, rej
 | [0024](../adr/0024-serve-a-public-start-page-on-the-bare-domain.md) | Public start page on the bare domain | accepted |
 | [0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md) | Own apps as portal routes, data in MariaDB | accepted, tags replaced by 0031 |
 | [0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md) | VPS status pushed to the Pi through the tunnel | accepted |
+| [0029](../adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md) | End-to-end tests with Playwright against the dev profile | accepted |
 | [0031](../adr/0031-use-free-tags-in-the-recipe-book.md) | Free tags in the recipe book | accepted |
 | [0032](../adr/0032-collect-logins-and-vulnerabilities-on-the-pi.md) | Logins and vulnerabilities collected on the Pi | accepted |
 
