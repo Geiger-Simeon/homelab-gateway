@@ -94,8 +94,13 @@ test.describe('pwa', () => {
     await expect(page.getByRole('link', { name: 'homelab' })).toBeVisible();
     await expect(page.getByText('Das Portal ist gerade nicht erreichbar.')).toBeVisible();
     for (const path of ['/logout', '/oauth2/start']) {
-      // 504 from the service worker, never the cached shell
-      await expect(page.goto(path), path).rejects.toThrow('ERR_HTTP_RESPONSE_CODE_FAILURE');
+      // 504 from the service worker, depending on the chromium build goto returns or throws it
+      const status = await page.goto(path).then(
+        (answer) => answer?.status(),
+        () => 504,
+      );
+      expect(status, path).toBe(504);
+      await expect(page.getByRole('link', { name: 'homelab' }), path).toHaveCount(0);
     }
     // the network is gone, that is what this test is about
     consoleErrors.length = 0;
