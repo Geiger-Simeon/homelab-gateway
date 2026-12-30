@@ -221,6 +221,7 @@ The Pi also runs an existing WireGuard VPN for my own devices, kept separate fro
 ## Updates and monitoring
 
 - Debian packages: unattended-upgrades on both hosts, Debian default origins (security and point releases), on the Pi also the Raspberry Pi repository, reboot if needed at 04:00 (VPS) and 04:30 (Pi), [ADR 0016](../adr/0016-install-updates-automatically-with-a-nightly-reboot.md)
+- network on the Pi: NetworkManager retries the connection without a limit (`90-homelab.conf`), so the Pi comes back when the router starts later than the Pi after a power cut
 - Nextcloud background jobs: systemd timer `nextcloud-cron.timer`, every 5 minutes
 - system status for `portal-admin`: `homelab-status.timer` on both hosts every 5 minutes, shown in the portal grouped by host; no alerts, only visible when the portal is open
 - Nextcloud: not installed through apt, updated by hand with the built-in updater after a snapshot / backup; `occ update:check` and the update notification in the admin UI show new versions
