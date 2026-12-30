@@ -61,6 +61,7 @@ flowchart LR
 |--------------------|------------------------------------------------------------|
 | User               | web browser; Nextcloud desktop/mobile apps via Login Flow v2 and app passwords |
 | Microsoft Entra ID | OpenID Connect identity provider                           |
+| Open Food Facts    | product lookup by barcode for the calorie counter, called by the portal API from the Pi, only the barcode is sent |
 
 ## Technical Context
 
@@ -110,7 +111,7 @@ flowchart LR
 | System status      | both | `homelab-status.timer` every 5 minutes as root: units, pending updates, load, memory, disks, uptime; on the Pi also tunnel handshake, certificate expiry, temperature. The VPS sends its values to the Pi with a `PUT` through the tunnel ([ADR 0026](../adr/0026-push-the-vps-status-to-the-pi-through-the-tunnel.md)), the Pi writes both into `/var/lib/homelab-portal/system-status.json`; the portal only reads it | done (code), not tested on the VMs |
 | Security monitoring | Pi  | `homelab-security` as root: every minute logins and failed logins from the Nextcloud and nginx logs, every hour Dependabot alerts, Debian security updates and Nextcloud updates, as JSON files for the portal. The portal recognizes devices by a cookie, keeps the logins in its database and serves both at `/api/security` ([ADR 0032](../adr/0032-collect-logins-and-vulnerabilities-on-the-pi.md)) | done (code), not tested on the VMs |
 | Recipe book        | Pi   | route `/rezepte` of the portal: list with search and filters, detail with servings scaling, create, edit, delete, photo per recipe, shopping list and kcal filters per user; free tags, fixed units, amounts in the steps scale with the servings, import from a Markdown file ([ADR 0025](../adr/0025-build-own-apps-into-the-portal-with-mariadb.md), [ADR 0031](../adr/0031-use-free-tags-in-the-recipe-book.md)) | done (local) |
-| Calorie counter    | Pi   | route `/kalorien` of the portal: day and week view, entries from BLS 4.0 foods, recipes and own foods with barcode, saved meals, goals; entries keep their values as logged ([ADR 0027](../adr/0027-calorie-counter-with-bls-data-and-entry-snapshots.md)) | done (local) |
+| Calorie counter    | Pi   | route `/kalorien` of the portal: day and week view, entries from BLS 4.0 foods, recipes and own foods with barcode (lookup in Open Food Facts), saved meals, goals; entries keep their values as logged ([ADR 0027](../adr/0027-calorie-counter-with-bls-data-and-entry-snapshots.md)) | done (local) |
 | Portal database    | Pi   | MariaDB database `homelab_portal` next to `nextcloud`, schema through Flyway in the portal API | done (local) |
 | Auth proxy         | Pi   | oauth2-proxy on `127.0.0.1:4180` in front of the portal (later own apps), login against the Entra app "portal", sessions in Redis, only users with a portal app role ([ADR 0019](../adr/0019-put-oauth2-proxy-in-front-of-the-portal.md)) | done (VM) |
 
