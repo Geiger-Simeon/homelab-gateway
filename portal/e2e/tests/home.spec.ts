@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 
 // the backend runs in the dev profile: every request is Max Mustermann (application-dev.yml),
-// portal-admin plus every app role; nextcloud and the recipe book are forced online
+// portal-admin plus every app role; nextcloud, recipe book and calorie counter forced online
 
 test.describe('home', () => {
   test('given the dev user, when the portal opens, then it greets by first name', async ({
@@ -68,6 +68,7 @@ test.describe('home', () => {
     await expect(services.getByRole('heading', { level: 3 })).toHaveText([
       'Nextcloud',
       'Rezeptbuch',
+      'Kalorienzähler',
     ]);
   });
 
