@@ -224,7 +224,9 @@ describe('stepParts', () => {
     expect(parts.map((p) => p.text).join('')).toBe('Mit etwas Salz abschmecken.');
     expect(parts.some((p) => p.amount)).toBe(false);
   });
+});
 
+describe('amount input', () => {
   it('given amounts, when shown in an input field, then they stay in their own unit', () => {
     expect(amountInput(265, null, 'G')).toBe('265');
     expect(amountInput(1200, null, 'G')).toBe('1200');
