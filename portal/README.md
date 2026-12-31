@@ -43,7 +43,7 @@ cd portal/backend && mvn package       # -> target/homelab-portal-<version>.jar
 
 ### End-to-end tests
 
-Playwright in `e2e` ([ADR 0029](../docs/adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)): the backend in the `dev` profile, the production build behind `e2e/serve.mjs`, which stands in for nginx (portal on port 4300, start page on 4301, `/api` to 8081, headers from [`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)). Every test fails on console errors, CSP violations included. Desktop and mobile viewport, one worker, since all tests are the same dev user.
+Playwright in `e2e` ([ADR 0029](../docs/adr/0029-run-end-to-end-tests-with-playwright-against-the-dev-profile.md)): the backend in the `dev` profile, the production build behind `e2e/serve.mjs`, which stands in for nginx (portal on port 4300, start page on 4301, `/api` to 8081, headers from [`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)). Every test fails on console errors, CSP violations included. Service workers are blocked (`serviceWorkers: 'block'`), a test that needs one sets `test.use({ serviceWorkers: 'allow' })`. Desktop and mobile viewport, one worker, since all tests are the same dev user.
 
 ```bash
 cd portal/frontend && npm ci
@@ -56,6 +56,14 @@ npm run report           # html report of the last run
 A backend or `serve.mjs` that is already running is reused outside CI, after a frontend change rebuild with `npm run build` in `frontend` and restart `serve.mjs`. New tests go into `e2e/tests`, import `test` and `expect` from `./fixtures` and bring their own data (the recipe book is shared, the shopping list belongs to the dev user).
 
 The production build doesn't inline critical CSS (`inlineCritical: false` in `angular.json`). With inlining Angular needs an inline script to switch the full stylesheet on, and the CSP on the Pi ([`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)) blocks inline scripts, so the page would only get the critical part of the styles.
+
+## PWA
+
+The portal can be installed from the browser ("Zum Startbildschirm hinzufügen" in Safari, "App installieren" in Chrome). Decision and trade-offs: [ADR 0028](../docs/adr/0028-install-the-portal-as-a-pwa.md).
+
+- `public/manifest.webmanifest` and `public/icons/`, nginx serves both without login since browsers fetch them without cookies
+- the Angular service worker (`ngsw-config.json`) is only active in the production build; it caches the app shell, never `/api/*`, `/oauth2/*` or `/logout`
+- navigations go to the network first, so an expired session still ends at the Microsoft login
 
 ## API
 
