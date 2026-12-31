@@ -126,6 +126,8 @@ jobs:
         run: bash scripts/test-homelab-security.sh
       - name: homelab-portal-update
         run: bash scripts/test-portal-update.sh
+      - name: homelab-backup-stream
+        run: bash scripts/test-homelab-backup-stream.sh
       - name: psscriptanalyzer
         shell: pwsh
         run: |
