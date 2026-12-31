@@ -2,6 +2,11 @@
 
 Versions follow [SemVer](https://semver.org): major when something has to be changed by hand or stops working, minor for new functions, patch for fixes. The section of a version is the text of its GitHub release.
 
+## 1.4.0
+
+- calorie counter: diary with day and week view, daily goals, own foods and saved meals
+- recipes count per serving
+
 ## 1.3.0
 
 - logins and open vulnerabilities are collected for the monitoring, no page yet; needs `deploy.ps1` once

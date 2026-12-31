@@ -13,3 +13,6 @@ configs/**/wireguard/*.conf
 
 #portal build for the pi, assembled by deploy.ps1
 portal-dist/
+
+#BLS food table (CC BY 4.0, downloaded from blsdb.de), copied to the pi by deploy.ps1
+bls/

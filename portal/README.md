@@ -53,7 +53,7 @@ npm test -- --ui         # interactive, with time travel through each step
 npm run report           # html report of the last run
 ```
 
-A backend or `serve.mjs` that is already running is reused outside CI, after a frontend change rebuild with `npm run build` in `frontend` and restart `serve.mjs`. New tests go into `e2e/tests`, import `test` and `expect` from `./fixtures` and bring their own data (the recipe book is shared, the shopping list belongs to the dev user).
+A backend or `serve.mjs` that is already running is reused outside CI, after a frontend change rebuild with `npm run build` in `frontend` and restart `serve.mjs`. New tests go into `e2e/tests`, import `test` and `expect` from `./fixtures` and bring their own data (the recipe book is shared, the shopping list and the diary belong to the dev user).
 
 The production build doesn't inline critical CSS (`inlineCritical: false` in `angular.json`). With inlining Angular needs an inline script to switch the full stylesheet on, and the CSP on the Pi ([`portal-headers.conf`](../configs/pi/etc/nginx/snippets/portal-headers.conf)) blocks inline scripts, so the page would only get the critical part of the styles.
 
@@ -81,6 +81,15 @@ The production build doesn't inline critical CSS (`inlineCritical: false` in `an
 | `POST /api/shopping` | `app-rezepte` | adds scaled lines of one recipe, same name and unit add up |
 | `PATCH`, `DELETE /api/shopping/items/{id}` | `app-rezepte` | tick or remove one item |
 | `DELETE /api/shopping[?done=true]` | `app-rezepte` | empties the list, or only the ticked items |
+| `GET /api/calories/days/{date}` | `app-kalorien` | entries of one day with totals, goals and the number of entries without kcal |
+| `GET /api/calories/days?from&to` | `app-kalorien` | one row per day of the range, also for days without entries (kcal, protein, entries), at most 92 days |
+| `POST /api/calories/entries` | `app-kalorien` | logs a food (`kind: FOOD`, server takes the values) or a recipe (`kind: RECIPE`, name and values per portion in the body), `201` |
+| `PATCH /api/calories/entries/{id}` / `DELETE` | `app-kalorien` | changes amount and meal / deletes, `404` for entries of other users |
+| `GET /api/calories/foods?q` | `app-kalorien` | search in BLS and own foods, 8 to 14 digits search the barcode |
+| `GET /api/calories/foods/recent` / `own` | `app-kalorien` | recently logged foods and recipes / own foods |
+| `POST`, `PUT /api/calories/foods/{id}`, `DELETE` | `app-kalorien` | own foods, values per 100 g, `409` if the barcode is taken |
+| `GET`, `POST /api/calories/templates`, `POST .../{id}/apply`, `DELETE` | `app-kalorien` | saved meals: save a meal of a day, add it to another day |
+| `GET`, `PUT /api/calories/goals` | `app-kalorien` | daily goals (kcal, protein, fat, carbs), empty means no goal |
 
 Without a valid token every endpoint answers `401`. Spring Security guards all of `/api/**`, so new endpoints are covered automatically.
 
@@ -99,6 +108,22 @@ The `dev` profile and the tests use H2 in memory in MariaDB mode (tests through 
 ```bash
 mvn spring-boot:run -Dspring-boot.run.profiles=dev -Dspring-boot.run.arguments="--spring.datasource.url=jdbc:mariadb://localhost:3306/homelab_portal --spring.datasource.username=homelab_portal --spring.datasource.password=<PASSWORD>"
 ```
+
+## Calorie counter
+
+Route `/kalorien` (day and week view), API under `/api/calories`, decision in [ADR 0027](../docs/adr/0027-calorie-counter-with-bls-data-and-entry-snapshots.md). Entries keep the name and values they had when logged, all data belongs to the Entra object id (`oid`).
+
+Food table: BLS 4.0, Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 – Deutsche Nährstoffdatenbank, Karlsruhe, license CC BY 4.0 ([blsdb.de](https://blsdb.de)). The file is not in the repo:
+
+1. download `BLS_4_0_Daten_2025_DE.xlsx` from blsdb.de
+2. put it into `bls/` at the repo root (git-ignored), `deploy.ps1` copies it as `portal-dist/bls.xlsx`, `setup-pi.sh` installs it as `/var/lib/homelab-portal/bls.xlsx`
+3. the portal imports it on start when the file changed (`journalctl -u homelab-portal | grep BLS`)
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `portal.calories.bls-file` | `/var/lib/homelab-portal/bls.xlsx` | BLS export as xlsx or csv; missing file means no import, own foods still work |
+
+The `dev` profile and the tests use `backend/dev/bls-sample.csv`, 37 BLS rows in the same columns.
 
 ## Auth
 

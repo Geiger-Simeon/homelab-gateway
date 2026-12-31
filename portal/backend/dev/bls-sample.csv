@@ -1,0 +1,38 @@
+BLS Code;Lebensmittelbezeichnung;Food name;ENERCC Energie (immer berechnet) [kcal/100g];ENERCC Datenherkunft;PROT625 Protein (Nx6,25) [g/100g];FAT Fett [g/100g];CHO Kohlenhydrate, verfügbar [g/100g];SUGAR Zucker, gesamt [g/100g];FIBT Ballaststoffe, gesamt [g/100g];NACL Salz (Natriumchlorid) [g/100g];FASAT Fettsäuren, gesättigt, gesamt [g/100g]
+C133000;Hafer Flocken;;348;;13,2;6,7;53,3;0,7;11;0;1,3
+C352000;Reis poliert, roh;;351;;7,9;0,6;77,1;0,3;2,5;0;0,1
+E401000;Teigwaren eifrei, roh;;346;;12,4;1,6;68,8;2;3,4;0;0,2
+E111100;Hühnerei roh;;135;;13,2;9;0,3;0,3;0;0,4;2,4
+E113100;Hühnerei Eiklar, roh;;42;;9,9;0;0,4;0,4;0;0,5;0
+F110100;Apfel roh;;58;;0,4;0,5;11,7;10,5;2,3;0;0,2
+F503100;Banane roh;;79;;1,3;0,4;15,9;13,9;2;0;0,1
+F301100;Erdbeere roh;;38;;0,8;0,4;5,9;5,9;2;0;0
+F304100;Heidelbeere roh;;61;;0,5;0,6;9,7;9,7;4,9;0;0,1
+F110600;Apfelsaft;;44;;0,1;-;10,6;9,6;0,3;0;0
+G312100;Broccoli roh;;35;;3,6;0,6;2,3;1,4;3;0,1;0,1
+G561100;Tomate roh;;22;;0,9;0,1;3,2;3,2;1,3;0;0
+G620100;Karotte/Möhre, roh;;40;;0,8;0,4;6,5;6,4;2,9;0,1;0,1
+G480100;Speisezwiebel roh;;34;;1,2;0,1;6;6;1,4;0;0
+K110100;Kartoffel geschält, roh;;83;;1,9;0,1;17,9;0,9;1,4;0;0
+M111300;Vollmilch frisch, 3,5 % Fett, pasteurisiert;;62;;3,5;3,5;4;4;0;0,1;2,2
+M713100;Speisequark Magerstufe, Magerquark < 10 % Fett i. Tr.;;66;;11,8;0,2;3,7;3,7;0;0,1;0,1
+M710100;Skyr, Frischkäse < 10 % Fett i. Tr.;;64;;10,3;0,8;3,2;3,1;0,2;0,1;0,5
+M402600;Gouda 48 % Fett i. Tr.;;379;;22,5;31,6;0;0;0;2,2;22,5
+M141300;Joghurt mild, mind. 3,5 % Fett;;67;;4;3,5;4,1;4,1;0;0,1;2,3
+V416100;Hähnchen Brustfilet, roh;;109;;23,2;1,8;0;0;0;0,1;0,4
+U020100;Schwein Hackfleisch, roh;;271;;17,9;22,1;0;0;0;0,1;7,4
+T410100;Lachs roh;;180;;19,9;11,2;0;0;-;0,1;2,4
+T121902;Thunfisch im eigenen Saft, Konserve, abgetropft;;95;;22,9;0,4;0;0;-;0,9;0,2
+H861000;Tofu;;115;;15,5;5,6;0;0;1,3;0;0,9
+H725100;Linse reif;;323;;23,4;1,7;44,8;1,3;17,6;0;0,2
+H210100;Mandel süß;;544;;22,3;46,6;3,9;3,6;10;0;4
+H880200;Erdnussbutter/Erdnusscreme;;606;;24,1;47,8;16,1;11,7;7,4;0,8;15,7
+Q120000;Olivenöl;;899;;0;99,9;0;0;0;0;12
+Q611000;Butter mild gesäuert;;747;;1,2;82,2;0,6;0,6;0;0;52,7
+B311000;Weizenbrot/Weißbrot;;272;;8,7;3;50,5;4;4;1,4;0,7
+B121000;Roggenvollkornbrot;;193;;6;1,8;32,5;4,6;9,6;1,1;0,2
+S120000;Honig;;305;;0,4;0;74,1;70,8;-;0;0
+S111000;Zucker weiß (Raffinadezucker/Weißzucker);;400;;0;0;100;100;0;0;0
+S711000;Kakaopulver schwach entölt;;365;;22,6;19,8;10,9;0,9;26,3;0,7;12,4
+N410100;Kaffee (Getränk);;1;;0,1;0;0;0;0,3;0;0
+N128000;Natürliches Mineralwasser still;;0;;0;0;0;0;0;0;0

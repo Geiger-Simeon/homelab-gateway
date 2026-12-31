@@ -905,12 +905,29 @@ sudo mariadb -e "SHOW DATABASES LIKE 'homelab_portal'; SELECT version, descripti
 sudo mariadb -e "SELECT COUNT(*) FROM homelab_portal.recipe;"   # 12 after the first start
 ```
 
+## Calorie counter (2026-12-10)
+
+Decision in ADR 0027. Built and tested locally (H2 and MariaDB 10.11), not deployed to `pi-test` yet.
+
+- route `/kalorien`, tile `kalorien` links there with a fixed `ONLINE` status like the recipe book
+- requirements from the browser prototype: day view with goal, macros and meals, week view, search over BLS, recipes and own foods, recently used, saved meals, barcode for own foods, photo button as placeholder
+- BLS 4.0 is not in the repo; the sandbox could not reach blsdb.de, so the importer was only tested with the CSV sample and a minimal xlsx built in the test, not with the real 7,100-row file
+- xlsx is read with the JDK only (zip plus StAX, DTDs off), no Apache POI; rows are converted while the sheet streams, only the 10 needed columns stay in memory (the real file has value, source and reference columns per component); the first sheet with a "BLS Code" header is used, an info sheet in front is skipped; an `OutOfMemoryError` only fails the import, not the start; column headers are matched by the BLS code at the start (`ENERCC`, `PROT625`, `FAT`, `CHO`, `SUGAR`, `FIBT`, `NACL`, `FASAT`), `-` is unknown, `TR`, `<LOQ`, `<LOD` count as 0
+- table and column names avoid SQL keywords (`entry_date`, `item_order`)
+- `BarcodeDetector` is missing in Firefox and in headless Chromium, the button only shows where the browser has it
+
+```bash
+# on the pi after the deploy
+journalctl -u homelab-portal | grep BLS
+sudo mariadb -e "SELECT source, COUNT(*) FROM homelab_portal.cal_food GROUP BY source; SELECT * FROM homelab_portal.cal_import;"
+```
+
 ## Recipe book changes after the first test (2026-12-23)
 
 Decision on tags in ADR 0031.
 
 - free tags instead of categories and fixed tags; `V2_2` turns `SNACK`/`DESSERT` into tags, drops Frühstück and Hauptgericht and the `category` column
-- the recipe changes are numbered after the calorie counter's `V2_1` (one version sequence, ADR 0025), so a database that already has `V2_1` still migrates; the seed moved from 1.2 to 2.3 because it now needs the schema after `V2_2`; `LegacySeedMigration` keeps 1.2 as an empty step, otherwise Flyway refuses databases that applied 1.2 (applied but not resolved)
+- one version sequence for all apps (ADR 0025), 2.1 stays unused: it was the calorie counter's number, which moved to `V2_5` because production already runs 2.3; the seed moved from 1.2 to 2.3 because it now needs the schema after `V2_2`; `LegacySeedMigration` keeps 1.2 as an empty step, otherwise Flyway refuses databases that applied 1.2 (applied but not resolved)
 - 2.3 on a database with recipes refreshes steps and notes of untouched seed recipes (title match, `version = 0`); the photo upload writes JDBC and doesn't bump `version`, an edit in the form does
 - amounts in steps are written in braces, `{250 g} Nudeln`, and scale with the servings; the starting recipes have them, their notes were removed
 - import: "Neues Rezept" → "Aus Datei importieren" parses a Markdown file in the browser and opens the form, nothing is stored before saving; format in `docs/recipe-import-format.md`
@@ -959,6 +976,8 @@ NetworkManager --print-config | grep autoconnect-retries-default   # 0
 - [ ] update Nextcloud to 35.0.3 along the documented update path
 - [ ] backup for the Pi (databases `nextcloud` and `homelab_portal`, config, data)
 - [ ] recipe book: deploy and test on `pi-test` (checks in `Manual_Setup.md` phase 8)
+- [ ] calorie counter: deploy with the real BLS file and test on `pi-test` (import time and memory, checks in `Manual_Setup.md` phase 8)
+- [ ] calorie counter: meal photo analysis (button is a placeholder)
 - [ ] monitoring: Nextcloud update notification, client secret expiry, rate limit counters, certificate renewal (Let's Encrypt sends no expiry mails anymore)
 - [ ] portal updates: `test-rollback` and the first real release on the Pi (`Manual_Setup.md` phase 11)
 - [x] CI pipeline before the go-live (#28)

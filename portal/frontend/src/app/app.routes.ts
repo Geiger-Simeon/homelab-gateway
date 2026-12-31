@@ -10,5 +10,9 @@ export const routes: Routes = [
     path: 'rezepte',
     loadChildren: () => import('./recipes/recipes.routes').then((m) => m.RECIPE_ROUTES),
   },
+  {
+    path: 'kalorien',
+    loadChildren: () => import('./calories/calories.routes').then((m) => m.CALORIES_ROUTES),
+  },
   { path: '**', redirectTo: '' },
 ];
